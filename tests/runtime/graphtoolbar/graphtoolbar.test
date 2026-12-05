@@ -13,7 +13,7 @@ namespace eval graphtoolbar {
 # Numeric case IDs for loop-generated tests.
 array set testCase {20 0 22 0 23 0 26 0 29 0 30 0 31 0 32 0 33 0 58 0 59 0 60 0 123 0 143 0 144 0 145 0 146 0 147 0\
                           148 0 149 0 151 0 152 0 153 0 154 0 155 0 158 0 161 0 162 0 165 0 170 0 176 0 182 0 189\
-                          0 191 0 192 0 193 0}
+                          0 191 0 192 0 193 0 209 0}
 set atol 1e-8
 set rtol 1e-10
 set defaultDelay 100
@@ -6687,6 +6687,26 @@ test graphtoolbar.208.1 {buttons added during disabled toolbar state restore the
     namespace eval $ns {my ChangeToolbarState restore}
     list $during [$run cget -state] [$stop cget -state]
 } -cleanup {destroy $widget} -result {disabled normal disabled}
+
+foreach representation {polar smith} {
+    test graphtoolbar.209.[incr testCase(209)] {polar and Smith autoscale menus offer only the joint action} -setup {
+        set widget [graphtoolbar .gtb -type polar -representation $representation -interactive]
+        set graph [$widget subwidget graph]
+        set toolbar [$widget subwidget autoscaleMenu]
+        set popup [[$widget subwidget contextMenu] entrycget Autoscale -menu]
+    } -body {
+        set result {}
+        foreach menu [list $toolbar $popup] {
+            $graph axis configure x -min -2 -max 2
+            $graph axis configure y -min -2 -max 2
+            uplevel #0 [$menu cget -postcommand]
+            $menu invoke {All axes}
+            lappend result [list [MenuDescription $menu] [$graph axis cget x -min] [$graph axis cget x -max]\
+                                    [$graph axis cget y -min] [$graph axis cget y -max]]
+        }
+        set result
+    } -cleanup {destroy $widget} -result [lrepeat 2 {{{command {All axes}}} {} {} {} {}}]
+}
 
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests

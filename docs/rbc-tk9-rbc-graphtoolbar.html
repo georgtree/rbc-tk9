@@ -847,7 +847,7 @@ surface and a set of coordinated interactive graph-navigation facilities.</p>
 </ul>
 <p>Load this optional package with <code class="docutils literal notranslate"><span class="pre">package</span> <span class="pre">require</span> <span class="pre">rbc::graphtoolbar</span></code>. It loads <code class="docutils literal notranslate"><span class="pre">rbc</span></code>, Tk, and argparse.
 An installed argparse package is preferred. When argparse is missing, the toolbar loads its bundled Tcl-only
-argparse 0.65 implementation. Errors from an installed package are reported without switching to the fallback.
+argparse 0.70 implementation. Errors from an installed package are reported without switching to the fallback.
 The bundled copy is private to toolbar loading; it is not registered in <code class="docutils literal notranslate"><span class="pre">pkgIndex.tcl</span></code>.
 Plain <code class="docutils literal notranslate"><span class="pre">package</span> <span class="pre">require</span> <span class="pre">rbc</span></code> provides the native widgets without loading the toolbar or requiring argparse.
 Require the toolbar package before importing <code class="docutils literal notranslate"><span class="pre">::rbc::*</span></code> so the import includes the toolbar command.</p>
@@ -946,7 +946,8 @@ Choices include visible margin axes and axes mapped by elements or the Polar/Smi
 On a trackgraph, choose the track first. Y choices come from that track’s <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code>, while X choices
 are shared across tracks. The menu follows the current track order and axis mappings each time it opens.</p>
 <p><strong>All axes</strong> autoscales every eligible X and Y axis together. On a trackgraph, choose <strong>All axes</strong>
-and then the track name to autoscale the shared X axes and all Y axes owned by that track.</p>
+and then the track name to autoscale the shared X axes and all Y axes owned by that track.
+Polar and Smith charts offer only <strong>All axes</strong> so their X and Y limits return to automatic scaling together.</p>
 <p>Autoscaling clears <code class="docutils literal notranslate"><span class="pre">-min</span></code> and <code class="docutils literal notranslate"><span class="pre">-max</span></code> on each selected axis so its limits follow the data again.
 With <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> (including <code class="docutils literal notranslate"><span class="pre">-interactive</span></code>), each autoscale that changes a limit adds one navigation step.
 <strong>Previous view</strong> restores the affected axes’ prior limits, including a previously automatic bound.

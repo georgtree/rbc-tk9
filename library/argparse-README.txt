@@ -1,8 +1,8 @@
 Bundled argparse fallback for rbc::graphtoolbar
 
 Upstream: https://github.com/georgtree/argparse
-Version: 0.65
-Commit: 87d05d0a103170288e88e59e3496bfc065893def
+Version: 0.70
+Commit: 3dbcecd19e12f5d3de05a4496b12c37ccd291efc
 File: argparse.tcl (pure Tcl implementation)
 License: MIT; see argparse-LICENSE.txt.
 

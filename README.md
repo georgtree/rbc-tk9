@@ -78,7 +78,7 @@ Detailed description and demonstration of `graphtoolbar` megawidget could be fou
 
 - Tcl and Tk 9.0/9.1
 - The optional toolbar prefers an installed [argparse package](https://github.com/georgtree/argparse). If none is
-  available, it uses the bundled Tcl-only argparse 0.65; no separate installation is required for the graph demos.
+  available, it uses the bundled Tcl-only argparse 0.70; no separate installation is required for the graph demos.
 - A graphical environment supported by the Tk installation.
 
 The build environments described here are Linux with X11 Tk and Windows with MSYS2/UCRT64 or MSVC. Tcl/Tk 8.x

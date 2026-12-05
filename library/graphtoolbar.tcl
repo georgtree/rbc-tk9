@@ -41,7 +41,7 @@ namespace eval ::rbc::graphtoolbar {
 
         Load this optional package with `package require rbc::graphtoolbar`. It loads `rbc`, Tk, and argparse.
         An installed argparse package is preferred. When argparse is missing, the toolbar loads its bundled Tcl-only
-        argparse 0.65 implementation. Errors from an installed package are reported without switching to the fallback.
+        argparse 0.70 implementation. Errors from an installed package are reported without switching to the fallback.
         The bundled copy is private to toolbar loading; it is not registered in `pkgIndex.tcl`.
         Plain `package require rbc` provides the native widgets without loading the toolbar or requiring argparse.
         Require the toolbar package before importing `::rbc::*` so the import includes the toolbar command.
@@ -160,6 +160,7 @@ namespace eval ::rbc::graphtoolbar {
 
         **All axes** autoscales every eligible X and Y axis together. On a trackgraph, choose **All axes**
         and then the track name to autoscale the shared X axes and all Y axes owned by that track.
+        Polar and Smith charts offer only **All axes** so their X and Y limits return to automatic scaling together.
 
         Autoscaling clears `-min` and `-max` on each selected axis so its limits follow the data again.
         With `-zoom` (including `-interactive`), each autoscale that changes a limit adds one navigation step.
@@ -2060,8 +2061,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set xAxes [my UsedAxes x no]
         if {$GraphType ne {trackgraph}} {
             set yAxes [my UsedAxes y no]
-            my AddAutoscaleAxes $menu {Autoscale X} $xAxes
-            my AddAutoscaleAxes $menu {Autoscale Y} $yAxes
+            if {$GraphType ne {polar}} {
+                my AddAutoscaleAxes $menu {Autoscale X} $xAxes
+                my AddAutoscaleAxes $menu {Autoscale Y} $yAxes
+            }
             my AddAutoscaleCommand $menu {All axes} [concat $xAxes $yAxes]
             return
         }

@@ -66,7 +66,7 @@ Either a permanently visible toolbar or a right-click context menu\&.
 .PP
 Load this optional package with package require rbc::graphtoolbar\&. It loads rbc, Tk, and argparse\&.
 An installed argparse package is preferred\&. When argparse is missing, the toolbar loads its bundled Tcl-only
-argparse 0\&.65 implementation\&. Errors from an installed package are reported without switching to the fallback\&.
+argparse 0\&.70 implementation\&. Errors from an installed package are reported without switching to the fallback\&.
 The bundled copy is private to toolbar loading; it is not registered in pkgIndex\&.tcl\&.
 Plain package require rbc provides the native widgets without loading the toolbar or requiring argparse\&.
 Require the toolbar package before importing ::rbc::* so the import includes the toolbar command\&.
@@ -204,6 +204,7 @@ are shared across tracks\&. The menu follows the current track order and axis ma
 .PP
 \fBAll axes\fP autoscales every eligible X and Y axis together\&. On a trackgraph, choose \fBAll axes\fP
 and then the track name to autoscale the shared X axes and all Y axes owned by that track\&.
+Polar and Smith charts offer only \fBAll axes\fP so their X and Y limits return to automatic scaling together\&.
 .PP
 Autoscaling clears -min and -max on each selected axis so its limits follow the data again\&.
 With -zoom (including -interactive), each autoscale that changes a limit adds one navigation step\&.

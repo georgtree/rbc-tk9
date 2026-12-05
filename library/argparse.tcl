@@ -7,7 +7,7 @@
 # See the file "argparse-LICENSE.txt" for information on usage and redistribution
 # of this file, and for a DISCLAIMER OF ALL WARRANTIES.
 package require Tcl 8.6-
-package provide argparse 0.65
+package provide argparse 0.70
 # argparse --
 # Parses an argument list according to a definition list.  The result may be
 # stored into caller variables or returned as a dict.
@@ -43,6 +43,34 @@ proc ::argparse {args} {
         }
         return $args
     }}}
+    ### Invoke value callbacks in the same caller frame used for variable assignment.
+    set callbackHelper {apply {{name opt args} {
+        set prefix {}
+        foreach option {transform action} {
+            if {[dict exists $opt $option]} {
+                set prefix [dict get $opt $option]
+            }
+        }
+        if {![llength $prefix]} {
+            return $args
+        }
+        if {[dict exists $opt withname]} {
+            lappend prefix $name
+        }
+        set values {}
+        foreach value $args {
+            set code [catch {uplevel 2 [list {*}$prefix $value]} value options]
+            if {$code == 1} {
+                dict append options -errorinfo "\n    (argparse callback for $name)"
+                return -options $options $value
+            } elseif {$code != 0} {
+                return -code error -errorcode {ARGPARSE CALLBACK CODE}\
+                        "callback for $name returned unexpected code $code"
+            }
+            lappend values $value
+        }
+        return $values
+    }}}
     ### Check aliases
     set aliasesChecker {apply {{aliases opt} {
         foreach alias [dict get $opt alias] {
@@ -57,7 +85,7 @@ proc ::argparse {args} {
     set enum {}
     set validate {}
     set globalSwitches {-boolean -enum -equalarg -exact -inline -keep -level -long -mixed -normalize -pass -reciprocal\
-                                -template -validate -help -helplevel -pfirst -helpret}
+                                -template -validate -help -helplevel -pfirst -helpret -synopsis -synopsiscmd -transform}
     for {set i 0} {$i<[llength $args]} {incr i} {
         if {[catch {regsub {^-} [tcl::prefix match -message switch $globalSwitches [lindex $args $i]] {} switch}\
                      errorMsg]} {
@@ -97,7 +125,7 @@ proc ::argparse {args} {
                     lappend definition $elem
                 }
             }
-        } elseif {$switch ni {enum level pass template validate help helplevel}} {
+        } elseif {$switch ni {enum level pass template validate help helplevel synopsis synopsiscmd transform}} {
             # Process switches with no arguments.
             set $switch {}
         } elseif {$i == [llength $args]-1} {
@@ -119,6 +147,14 @@ proc ::argparse {args} {
     if {[info exists mixed] && [info exists pfirst]} {
         return -code error {-mixed and -pfirst conflict}
     }
+    foreach option {synopsis synopsiscmd} {
+        if {[info exists $option] && ![info exists help]} {
+            return -code error "-$option requires -help"
+        }
+    }
+    if {[info exists transform] && [catch {llength $transform}]} {
+        return -code error {-transform must be a command prefix list}
+    }
     ### Parse element definition list.
     set def {}
     set aliases {}
@@ -131,8 +167,10 @@ proc ::argparse {args} {
         set opt {}
         set defsSwitches {-alias -argument -boolean -catchall -default -enum -forbid -ignore -imply -keep -key -level\
                                   -optional -parameter -pass -reciprocal -require -required -standalone -switch -upvar\
-                                  -validate -value -type -allow -help -errormsg -hsuppress}
-        set defsSwitchesWArgs {alias default enum forbid imply key pass require validate value type allow help errormsg}
+                                  -validate -value -type -allow -help -errormsg -hsuppress -exclusive -multiple\
+                                  -transform -action -withname}
+        set defsSwitchesWArgs {alias default enum forbid imply key pass require validate value type allow help errormsg\
+                                   transform action}
         for {set i 1} {$i<[llength $elem]} {incr i} {
             if {[set switch [regsub {^-} [tcl::prefix match $defsSwitches [lindex $elem $i]] {}]]\
                         ni $defsSwitchesWArgs} {
@@ -145,6 +183,14 @@ proc ::argparse {args} {
                 incr i
                 dict set opt $switch [lindex $elem $i]
             }
+        }
+        ####  Normalize the no-argument abbreviation before ordinary constraint validation.
+        if {[dict exists $opt exclusive]} {
+            if {[dict exists $opt allow]} {
+                return -code error {-exclusive and -allow conflict}
+            }
+            dict set opt allow {}
+            dict unset opt exclusive
         }
         ####  Process the first element of the element definition.
         if {$elem eq {}} {
@@ -199,6 +245,48 @@ proc ::argparse {args} {
             } else {
                 dict set opt required {}
             }
+        }
+        ####  Repeated values are supported only for ordinary argument-taking switches.
+        if {[dict exists $opt multiple]} {
+            foreach other {parameter optional catchall upvar boolean value} {
+                if {[dict exists $opt $other]} {
+                    return -code error "-multiple and -$other conflict"
+                }
+            }
+            if {![dict exists $opt switch] || ![dict exists $opt argument]} {
+                return -code error {-multiple requires an argument-taking switch}
+            }
+            if {[dict exists $opt default] && [catch {llength [dict get $opt default]}]} {
+                return -code error {-multiple default must be a list}
+            }
+        }
+        ####  Explicit callbacks override the global transformation, including an empty opt-out.
+        if {[dict exists $opt transform] && [dict exists $opt action]} {
+            return -code error {-transform and -action conflict}
+        }
+        foreach option {transform action} {
+            if {[dict exists $opt $option]} {
+                if {[dict exists $opt upvar]} {
+                    return -code error "-$option and -upvar conflict"
+                }
+                if {[dict exists $opt switch] && ![dict exists $opt argument]} {
+                    return -code error "-$option requires an argument-taking switch or parameter"
+                }
+                if {[catch {llength [dict get $opt $option]} length]} {
+                    return -code error "-$option must be a command prefix list"
+                }
+                if {($option eq {action}) && !$length} {
+                    return -code error {-action requires a nonempty command prefix}
+                }
+            }
+        }
+        if {[info exists transform] && ![dict exists $opt transform] && ![dict exists $opt action] &&\
+                    ![dict exists $opt upvar] && ([dict exists $opt parameter] || [dict exists $opt argument])} {
+            dict set opt transform $transform
+        }
+        if {[dict exists $opt withname] && ![dict exists $opt action] &&\
+                    (![dict exists $opt transform] || ![llength [dict get $opt transform]])} {
+            return -code error {-withname requires a nonempty -transform or -action callback}
         }
         ####  Check requirements and conflicts.
         foreach {switch other} {reciprocal require  level upvar  errormsg validate} {
@@ -292,7 +380,7 @@ proc ::argparse {args} {
             lappend switches -[join [list {*}[dict get $opt alias] $name] |]
         }
         ####  Check for collision between alias and other switch name
-        if {$name in [dict keys $aliases]} {
+        if {[dict exists $opt switch] && [dict exists $aliases $name]} {
             return -code error "collision of switch -[dict get $aliases $name] alias with the -$name switch"
         }
         ####  Map from upvar keys back to element names, and forbid collisions.
@@ -382,10 +470,12 @@ proc ::argparse {args} {
         namespace import textutil::adjust::*
         if {({-help} in $argv) || ([info exists long] && ({--help} in $argv))} {
             set enumStrBuild {apply {{name opt} {
+                set conjunction [expr {$name eq {require} ? {and} : {or}}]
                 if {[llength [dict get $opt $name]]>2} {
-                    set str "[join [lrange [dict get $opt $name] 0 end-1] {, }] or [lindex [dict get $opt $name] end]"
+                    set str "[join [lrange [dict get $opt $name] 0 end-1] {, }] $conjunction\
+                                     [lindex [dict get $opt $name] end]"
                 } elseif {[llength [dict get $opt $name]]==2} {
-                    set str "[lindex [dict get $opt $name] 0] or [lindex [dict get $opt $name] end]"
+                    set str "[lindex [dict get $opt $name] 0] $conjunction [lindex [dict get $opt $name] end]"
                 } else {
                     set str [lindex [dict get $opt $name] 0]
                 }
@@ -395,6 +485,14 @@ proc ::argparse {args} {
             set 8spaces {        }
             if {![info exists helplevel]} {
                 set helplevel 2
+            }
+            # Validate as Tcl return does, then reject zero: help must exit at
+            # least the argparse procedure rather than continue normal parsing.
+            if {[catch {return -level $helplevel} levelResult levelOptions] == 1} {
+                return -options $levelOptions $levelResult
+            }
+            if {[dict get $levelOptions -level] == 0} {
+                return -code error {-helplevel must be at least 1}
             }
             if {$help ne {}} {
                 set providedHelp [adjust $help -length 80].
@@ -440,8 +538,13 @@ proc ::argparse {args} {
                 # element constraints string building
                 if {[dict exists $opt require]} {
                     lappend constraints [join [list Requires [{*}$enumStrBuild require $opt]]].
-                } elseif {[dict exists $opt allow]} {
-                    lappend constraints [join [list Allows [{*}$enumStrBuild allow $opt]]].
+                }
+                if {[dict exists $opt allow]} {
+                    if {[llength [dict get $opt allow]] == 0} {
+                        lappend constraints {Allows no other elements.}
+                    } else {
+                        lappend constraints [join [list Allows [{*}$enumStrBuild allow $opt]]].
+                    }
                 }
                 if {[dict exists $opt forbid]} {
                     lappend constraints [join [list Forbids [{*}$enumStrBuild forbid $opt]]].
@@ -455,6 +558,17 @@ proc ::argparse {args} {
                 }
                 if {[info exists constraints]} {
                     lappend combined {*}$constraints
+                }
+                if {[dict exists $opt action]} {
+                    lappend combined {Calls an action instead of assigning a caller variable.}
+                } elseif {[dict exists $opt transform] && [llength [dict get $opt transform]]} {
+                    lappend combined {Transforms each value after validation.}
+                }
+                if {[dict exists $opt withname]} {
+                    lappend combined {Passes the canonical element name before the value to the callback.}
+                }
+                if {[dict exists $opt multiple]} {
+                    lappend combined {May be repeated; collects argument values into a list.}
                 }
                 if {[dict exists $opt default] && [dict exists $opt argument]} {
                     lappend combined "Default value is [dict get $opt default]."
@@ -528,10 +642,96 @@ proc ::argparse {args} {
             } else {
                 set finalHelpStr [string totitle [string map {{,;} {;} {,.} {.}} $providedHelp] 0 1]
             }
+            ####  Infer only the immediate caller; ensemble mappings are not reversible.
+            if {![info exists synopsiscmd]} {
+                # Inspect the caller before uplevel adds its evaluation frame. Only method frames
+                # may use self; an unrelated procedure named self must never be invoked here.
+                # uplevel may retain method metadata from a different scope, so require level 1.
+                set callerFrame [info frame -1]
+                set callerIsMethod [expr {[dict exists $callerFrame method] && [dict exists $callerFrame level]\
+                                                  && [dict get $callerFrame level] == 1}]
+                set synopsiscmd [uplevel 1 [list if $callerIsMethod {
+                    if {[self method] eq {<constructor>}} {
+                        if {([lindex [info level 0] 1] eq {create}) &&\
+                                    ([namespace which -command [lindex [info level 0] 0]] eq\
+                                             [info object class [self object]])} {
+                            list [info object class [self object]] create objectName
+                        } else {
+                            list [info object class [self object]] new
+                        }
+                    } elseif {[self method] eq {<destructor>}} {
+                        lrange [info level 0] 0 0
+                    } else {
+                        list [self object] [self method]
+                    }
+                } elseif {[info level] > 0} {
+                    lrange [info level 0] 0 0
+                } else {
+                    list command
+                }]]
+            }
+            ####  Describe structure, without solving cross-element constraints.
+            if {![info exists synopsis]} {
+                set synopsisSwitches [list]
+                set synopsisParameters [list]
+                set synopsisRequired [list]
+                set synopsisOptional [list]
+                dict for {name opt} $def {
+                    if {[dict exists $opt hsuppress]} {
+                        continue
+                    }
+                    set required [dict exists $opt required]
+                    if {[dict exists $opt switch]} {
+                        set token -$name
+                        if {[dict exists $opt catchall]} {
+                            append token { ?value ...?}
+                        } elseif {[dict exists $opt argument]} {
+                            append token [expr {[dict exists $opt optional] ? { ?value?} : { value}}]
+                        }
+                        if {!$required} {
+                            set token ?$token?
+                        }
+                        if {[dict exists $opt multiple]} {
+                            if {$required} {
+                                append token " ?-$name value?"
+                            }
+                            append token { ...}
+                        }
+                        lappend synopsisSwitches $token
+                    } else {
+                        set token $name
+                        if {[dict exists $opt catchall]} {
+                            set token [expr {$required ? "$name ?$name ...?" : "?$name ...?"}]
+                        } elseif {!$required} {
+                            set token ?$name?
+                        }
+                        lappend synopsisParameters $token
+                        if {$required} {
+                            lappend synopsisRequired $token
+                        } else {
+                            lappend synopsisOptional $token
+                        }
+                    }
+                }
+                if {[info exists pfirst]} {
+                    set tokens [concat $synopsisRequired $synopsisSwitches $synopsisOptional]
+                } else {
+                    set tokens [concat $synopsisSwitches $synopsisParameters]
+                }
+                if {[info exists pass]} {
+                    lappend tokens {?arg ...?}
+                }
+                set synopsis [join $tokens { }]
+            }
+            set synopsisText [string trim "$synopsiscmd $synopsis"]
+            if {$synopsisText ne {}} {
+                set finalHelpStr "[indent [adjust $synopsisText -length 76] $4spaces 1]\n\n$finalHelpStr"
+            }
             if {[info exists helpret]} {
-                return -level $helplevel $finalHelpStr
+                return -options $levelOptions $finalHelpStr
             } else {
-                return -level $helplevel
+                puts $finalHelpStr
+                return -options $levelOptions
             }
         }
     }
@@ -686,8 +886,9 @@ proc ::argparse {args} {
                 # The switch is catchall, so store all remaining arguments.
                 set argv [{*}$validateHelper $normal [dict get $def $name] {*}$argv]
                 set argv [{*}$typeChecker $normal [dict get $def $name] {*}$argv]
+                set callbackValues [{*}$callbackHelper $normal [dict get $def $name] {*}$argv]
                 if {[info exists key]} {
-                    dict set result $key $argv
+                    dict set result $key $callbackValues
                 }
                 if {[info exists pass]} {
                     if {[info exists normalize]} {
@@ -720,11 +921,14 @@ proc ::argparse {args} {
                 # The switch was given the expected argument.
                 set argv0 [lindex [{*}$validateHelper $normal [dict get $def $name] [lindex $argv 0]] 0]
                 set argv0 [lindex [{*}$typeChecker $normal [dict get $def $name] $argv0] 0]
+                set callbackValue [lindex [{*}$callbackHelper $normal [dict get $def $name] $argv0] 0]
                 if {[info exists key]} {
                     if {[dict exists $def $name optional]} {
-                        dict set result $key [list {} $argv0]
+                        dict set result $key [list {} $callbackValue]
+                    } elseif {[dict exists $def $name multiple]} {
+                        dict lappend result $key $callbackValue
                     } else {
-                        dict set result $key $argv0
+                        dict set result $key $callbackValue
                     }
                 }
                 if {[info exists pass]} {
@@ -888,7 +1092,13 @@ proc ::argparse {args} {
         dict for {name opt} $def {
             if {[dict exists $opt switch] && [dict exists $opt pass] && [dict exists $opt argument] &&\
                         [dict exists $opt default] && [dict exists $omitted $name]} {
-                dict lappend result [dict get $opt pass] -$name [dict get $opt default]
+                if {[dict exists $opt multiple]} {
+                    foreach value [dict get $opt default] {
+                        dict lappend result [dict get $opt pass] -$name $value
+                    }
+                } else {
+                    dict lappend result [dict get $opt pass] -$name [dict get $opt default]
+                }
             }
         }
     }
@@ -922,6 +1132,13 @@ proc ::argparse {args} {
                 }
                 incr i $step
             }
+            if {$name ne {}} {
+                if {[dict exists $opt catchall]} {
+                    set val [{*}$callbackHelper $name $opt {*}$val]
+                } else {
+                    set val [lindex [{*}$callbackHelper $name $opt $val] 0]
+                }
+            }
             if {[dict exists $opt key]} {
                 dict set result [dict get $opt key] $val
             }
@@ -949,6 +1166,12 @@ proc ::argparse {args} {
             dict set result [dict get $opt pass] {}
         }
     }
+    set actionKeys {}
+    dict for {name opt} $def {
+        if {[dict exists $opt action] && [dict exists $opt key]} {
+            dict set actionKeys [dict get $opt key] {}
+        }
+    }
     if {[info exists inline]} {
         ####  Return result dict.
         return $result
@@ -957,13 +1180,17 @@ proc ::argparse {args} {
         if {![info exists keep]} {
             dict for {name val} $omitted {
                 set opt [dict get $def $name]
-                if {![dict exists $opt keep] && [dict exists $opt key] && ![dict exists $result [dict get $opt key]]} {
+                if {![dict exists $opt action] && ![dict exists $opt keep] && [dict exists $opt key] &&\
+                            ![dict exists $result [dict get $opt key]]} {
                     uplevel 1 [list ::unset -nocomplain [dict get $opt key]]
                 }
             }
         }
         ####  Process results.
         dict for {key val} $result {
+            if {[dict exists $actionKeys $key]} {
+                continue
+            }
             if {[dict exists $upvars $key]} {
                 # If this element uses -upvar, link to the named variable.
                 uplevel 1 [list ::upvar [dict get $def [dict get $upvars $key] level] $val $key]
