@@ -13,7 +13,7 @@ namespace eval graphtoolbar {
 # Numeric case IDs for loop-generated tests.
 array set testCase {20 0 22 0 23 0 26 0 29 0 30 0 31 0 32 0 33 0 58 0 59 0 60 0 123 0 143 0 144 0 145 0 146 0 147 0\
                           148 0 149 0 151 0 152 0 153 0 154 0 155 0 158 0 161 0 162 0 165 0 170 0 176 0 182 0 189\
-                          0 191 0 192 0}
+                          0 191 0 192 0 193 0}
 set atol 1e-8
 set rtol 1e-10
 set defaultDelay 100
@@ -870,7 +870,7 @@ foreach control {toolbar contextmenu} {
 ### interactive preset
 test graphtoolbar.21.1 {preset matches explicit features and defaults to both control surfaces} -body {
     set presetStates {}
-    foreach options {{-interactive} {-zoom -pan -zoomwheel -crosshairs -activelegend -scaletoggle {x y}}} {
+    foreach options {{-interactive} {-zoom -pan -zoomwheel -crosshairs -autoscale -activelegend -scaletoggle {x y}}} {
         set widget [graphtoolbar .gtb {*}$options]
         set graph [$widget subwidget graph]
         set bindings {}
@@ -6389,6 +6389,136 @@ foreach gesture {zoom pan} {
             [namespace eval $objectNs {llength $ZoomInfo(stack)}] [llength [$graph marker names gtbZoom*]]
     } -cleanup {destroy $widget} -result {{0.0 10.0} {-1.0 1.0} 0 0}
 }
+
+#### per-axis autoscale
+# Populate menus through their posting callback before invoking entries. Posting a native popup waits for input.
+foreach mode {toolbar contextmenu both} {
+    test graphtoolbar.193.[incr testCase(193)] {autoscale follows the selected control mode} -setup {
+        set widget [graphtoolbar .gtb -controlmode $mode -autoscale]
+        set graph [$widget subwidget graph]
+        $graph x2axis use {}
+        $graph y2axis use {}
+    } -body {
+        set menus {}
+        if {$mode in {toolbar both}} {
+            set button [$widget subwidget autoscaleMenuButton]
+            lappend menus [$button cget -menu]
+        }
+        if {$mode in {contextmenu both}} {
+            set context [$widget subwidget contextMenu]
+            lappend menus [$context entrycget Autoscale -menu]
+        }
+        set result {}
+        foreach menu $menus {
+            $graph axis configure x -min 2 -max 8
+            $graph axis configure y -min 1 -max 9
+            uplevel #0 [$menu cget -postcommand]
+            $menu invoke {Autoscale X}
+            lappend result [list [MenuDescription $menu] [$graph axis cget x -min] [$graph axis cget x -max]\
+                                    [$graph axis cget y -min] [$graph axis cget y -max]]
+        }
+        set result
+    } -cleanup {
+        destroy $widget
+    } -result [lrepeat [expr {$mode eq {both} ? 2 : 1}] {{{command {Autoscale X}} {command {Autoscale Y}}} {} {} 1 9}]
+}
+
+test graphtoolbar.194.1 {refreshing the menu picks up a hidden element axis and drops its choice after removal} -setup {
+    set widget [graphtoolbar .gtb -autoscale]
+    set graph [$widget subwidget graph]
+    set menu [$widget subwidget autoscaleMenu]
+    $graph y2axis use {}
+    $graph axis configure y -min -10 -max 10
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    set before [$menu type {Autoscale Y}]
+    $graph axis create {gain (dB)} -hide yes -min 1 -max 100 -logscale yes
+    $graph line create gain -mapy {gain (dB)} -data {0 1 1 10}
+    uplevel #0 [$menu cget -postcommand]
+    set choices [$menu entrycget {Autoscale Y} -menu]
+    set labels [MenuDescription $choices]
+    $choices invoke {gain (dB)}
+    set limits [list [$graph axis cget {gain (dB)} -min] [$graph axis cget {gain (dB)} -max]\
+                     [$graph axis cget {gain (dB)} -logscale] [$graph axis cget y -max]]
+    $graph element delete gain
+    uplevel #0 [$menu cget -postcommand]
+    list $before $labels $limits [$menu type {Autoscale Y}]
+} -cleanup {
+    destroy $widget
+} -result {command {{command y} {command {gain (dB)}}} {{} {} 1 10} command}
+
+test graphtoolbar.195.1 {track choices follow order, owned Y axes and shared X axes} -setup {
+    lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
+    set menu [[$widget subwidget contextMenu] entrycget Autoscale -menu]
+    $graph axis create power -min 1 -max 5
+    $graph track configure upper -yaxes {volts power}
+    $graph track order {lower upper}
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    set rows [$menu entrycget {Autoscale Y} -menu]
+    set yMenu [$rows entrycget upper -menu]
+    set xRows [$menu entrycget {Autoscale X} -menu]
+    set xMenu [$xRows entrycget lower -menu]
+    $yMenu invoke power
+    $xMenu invoke samples
+    list [MenuDescription $rows] [MenuDescription $yMenu] [MenuDescription $xMenu]\
+            [$graph axis cget power -max] [$graph axis cget samples -max] [$graph axis cget x -max]\
+            [$graph axis cget volts -max] [$graph axis cget amps -max]
+} -cleanup {
+    destroy $widget
+} -result [list {{command lower} {cascade upper}} {{command volts} {command power}}\
+                {{command x} {command samples}} {} {} 10 1 10]
+
+test graphtoolbar.196.1 {empty trackgraph disables both autoscale choices} -setup {
+    set widget [graphtoolbar .gtb -type trackgraph -autoscale]
+    set menu [$widget subwidget autoscaleMenu]
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    list [$menu entrycget {Autoscale X} -state] [$menu entrycget {Autoscale Y} -state]
+} -cleanup {
+    destroy $widget
+} -result {disabled disabled}
+
+test graphtoolbar.197.1 {Previous view restores a half-automatic axis and ignores repeated autoscale} -setup {
+    set widget [graphtoolbar .gtb -interactive]
+    set graph [$widget subwidget graph]
+    set menu [$widget subwidget autoscaleMenu]
+    $graph x2axis use {}
+    $graph y2axis use {}
+    $graph axis configure x -min {} -max 9
+    $graph axis configure y -min -3 -max 7
+    uplevel #0 [$menu cget -postcommand]
+} -body {
+    $menu invoke {Autoscale Y}
+    $menu invoke {Autoscale X}
+    $menu invoke {Autoscale X}
+    set previous [$widget subwidget revertZoomBut]
+    $previous invoke
+    set afterX [list [$graph axis cget x -min] [$graph axis cget x -max] [$graph axis cget y -max]]
+    $previous invoke
+    list $afterX [$graph axis cget y -min] [$graph axis cget y -max]
+} -cleanup {destroy $widget} -result {{{} 9 {}} -3 7}
+
+test graphtoolbar.198.1 {Reset view restores autoscaled axes from different tracks and shared X} -setup {
+    lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
+    set context [$widget subwidget contextMenu]
+    set menu [$context entrycget Autoscale -menu]
+    uplevel #0 [$menu cget -postcommand]
+} -body {
+    set rows [$menu entrycget {Autoscale Y} -menu]
+    $rows invoke upper
+    $rows invoke lower
+    set tracks [$menu entrycget {Autoscale X} -menu]
+    [$tracks entrycget upper -menu] invoke samples
+    $graph axis configure x -max 23
+    update idletasks
+    lassign [TrackToolbarPoint $graph lower] x y
+    GenerateGraphWheelEvent $graph $x $y 120 0
+    set zoomed [expr {[$graph axis cget x -max] != 23}]
+    $context invoke {Reset view}
+    list $zoomed [$graph axis cget volts -max] [$graph axis cget amps -max] [$graph axis cget samples -max]\
+            [$graph axis cget x -max] [namespace eval $objectNs {llength $ZoomInfo(stack)}]
+} -cleanup {destroy $widget} -result {1 1 10 100 23 0}
 
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests

@@ -4355,7 +4355,7 @@ Queries or changes the vector length\&. If newSize is supplied, the vector is re
 Interleaves values from two or more vectors and stores the result in this vector\&. All input vectors must contain the same number of selected values\&. All input vectors must have the same numeric type as this vector\&.
 .TP
 \fInormalize\fP
-Normalizes real vector values to the range 0\&.0 through 1\&.0 using:
+Normalizes real vector values to the range 0\&.0 through 1\&.0 using: (value - minimum) / (maximum - minimum)\&. This operation is not supported for complex vectors because complex values have no natural minimum/maximum ordering\&.  With no destination vector, returns the normalized values as a Tcl list\&. If vecName is supplied, that vector is created or resized and the normalized values are stored there\&.
 .TP
 \fIoffset\fP
 Queries or changes the external index offset of the vector\&. The offset changes the numeric indices through which the vector is addressed without moving the underlying data\&.
@@ -4870,7 +4870,10 @@ Nothing\&.
 \fBVECINST normalize\fR (::rbc)
 .RE
 .PP
-Normalizes real vector values to the range 0\&.0 through 1\&.0 using:
+Normalizes real vector values to the range 0\&.0 through 1\&.0 using: (value - minimum) / (maximum - minimum)\&.
+This operation is not supported for complex vectors because complex values have no natural minimum/maximum
+ordering\&.  With no destination vector, returns the normalized values as a Tcl list\&. If vecName is supplied,
+that vector is created or resized and the normalized values are stored there\&.
 .RS 4n
 \fBVECINST normalize\fP \fIvecName\fP
 .br
@@ -4878,9 +4881,6 @@ Normalizes real vector values to the range 0\&.0 through 1\&.0 using:
 .PP
 \fBParameters\fR
 .RS 4n
-.TP
-`(value
-Minimum) / (maximum - minimum)\&. This operation is not supported for complex vectors because complex values have no natural minimum/maximum ordering\&. With no destination vector, returns the normalized values as a Tcl list\&. IfvecName` is supplied, that vector is created or resized and the normalized values are stored there\&.
 .TP
 vecName
 Optional destination vector\&.

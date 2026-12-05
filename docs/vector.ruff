@@ -1756,12 +1756,10 @@ namespace eval ::rbc::VECINST {
     }
 
     proc normalize {args} {
-        # Normalizes real vector values to the range 0.0 through 1.0 using:
-        # `(value - minimum) / (maximum - minimum)`.
+        # Normalizes real vector values to the range 0.0 through 1.0 using: `(value - minimum) / (maximum - minimum)`.
         # This operation is not supported for complex vectors because complex values have no natural minimum/maximum
-        # ordering.
-        # With no destination vector, returns the normalized values as a Tcl list. If `vecName` is supplied, that
-        # vector is created or resized and the normalized values are stored there.
+        # ordering.  With no destination vector, returns the normalized values as a Tcl list. If `vecName` is supplied,
+        # that vector is created or resized and the normalized values are stored there.
         # vecName - optional destination vector.
         # Returns: Normalized list when no destination is specified; otherwise nothing.
         # Synopsis:

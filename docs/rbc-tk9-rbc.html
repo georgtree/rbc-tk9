@@ -3368,7 +3368,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avecinst20merge"><span class="std std-ref">merge</span></a></dt><dd><p>Interleaves values from two or more vectors and stores the result in this vector. All input vectors must contain the same number of selected values. All input vectors must have the same numeric type as this vector.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avecinst20normalize"><span class="std std-ref">normalize</span></a></dt><dd><p>Normalizes real vector values to the range 0.0 through 1.0 using:</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avecinst20normalize"><span class="std std-ref">normalize</span></a></dt><dd><p>Normalizes real vector values to the range 0.0 through 1.0 using: <code class="docutils literal notranslate"><span class="pre">(value</span> <span class="pre">-</span> <span class="pre">minimum)</span> <span class="pre">/</span> <span class="pre">(maximum</span> <span class="pre">-</span> <span class="pre">minimum)</span></code>. This operation is not supported for complex vectors because complex values have no natural minimum/maximum ordering.  With no destination vector, returns the normalized values as a Tcl list. If <code class="docutils literal notranslate"><span class="pre">vecName</span></code> is supplied, that vector is created or resized and the normalized values are stored there.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avecinst20offset"><span class="std std-ref">offset</span></a></dt><dd><p>Queries or changes the external index offset of the vector. The offset changes the numeric indices through which the vector is addressed without moving the underlying data.</p>
 </dd>
@@ -3710,15 +3710,15 @@ contain the same number of selected values. All input vectors must have the same
 </section>
 <section id="vecinst-normalize">
 <span id="r-symbolqz3a3arbc3a3avecinst20normalize"></span><span id="index-314"></span><span id="index-313"></span><h3><code class="docutils literal notranslate"><span class="pre">VECINST</span> <span class="pre">normalize</span></code><a class="headerlink" href="#vecinst-normalize" title="Link to this heading"></a></h3>
-<p>Normalizes real vector values to the range 0.0 through 1.0 using:</p>
+<p>Normalizes real vector values to the range 0.0 through 1.0 using: <code class="docutils literal notranslate"><span class="pre">(value</span> <span class="pre">-</span> <span class="pre">minimum)</span> <span class="pre">/</span> <span class="pre">(maximum</span> <span class="pre">-</span> <span class="pre">minimum)</span></code>.
+This operation is not supported for complex vectors because complex values have no natural minimum/maximum
+ordering.  With no destination vector, returns the normalized values as a Tcl list. If <code class="docutils literal notranslate"><span class="pre">vecName</span></code> is supplied,
+that vector is created or resized and the normalized values are stored there.</p>
 <pre class="literal-block"><strong>VECINST normalize</strong> <em>vecName</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="field-list simple">
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">`(value</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Minimum) / (maximum - minimum)``. This operation is not supported for complex vectors because complex values have no natural minimum/maximum ordering. With no destination vector, returns the normalized values as a Tcl list. If``vecName` is supplied, that vector is created or resized and the normalized values are stored there.</p>
-</dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">vecName</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Optional destination vector.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">vecName</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Optional destination vector.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>

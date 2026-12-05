@@ -112,15 +112,15 @@ namespace eval ::rbc::graphtoolbar {
         - **Current point** reports shared visible X axes and the pointed track's visible Y axes. When every owned
           Y axis is hidden, its first Y axis is used. **Closest point** searches the pointed track's elements.
           Text, backgrounds and point markers are clipped to their owning row. Gaps have no coordinate annotation.
-        - **Active legend** operates on the global legend and any visible track-local legends. **Scale toggling** operates on each enabled
-          axis separately. `-interactive` initially enables scale toggling for `x` and `y`; call
-          `setAxisActiveScale all` after creating custom axes, or pass an explicit list of names. Newly created
-          axes are not automatically added to that list.
+        - **Active legend** operates on the global legend and any visible track-local legends. 
+        - **Scale toggling** operates on each enabled axis separately. `-interactive` initially enables scale toggling
+         for `x` and `y`; call `setAxisActiveScale all` after creating custom axes, or pass an explicit list of
+         names. Newly created axes are not automatically added to that list.
 
-        Separator gaps do not start toolbar navigation. Native separator dragging remains available when
-        `-trackresize yes` is configured. Changing track order, ownership, weights, minimum heights, orientation, or widget size
-        during a box selection or pan cancels the gesture on its next motion or release. A cancelled pan restores
-        its saved limits. Toolbar and context-menu modes share these behaviors, including `-controlmode both`.
+        Separator gaps do not start toolbar navigation. Native separator dragging remains available when `-trackresize
+        yes` is configured. Changing track order, ownership, weights, minimum heights, orientation, or widget size
+        during a box selection or pan cancels the gesture on its next motion or release. A cancelled pan restores its
+        saved limits. Toolbar and context-menu modes share these behaviors, including `-controlmode both`.
 
         Track zoom boxes use clipped redraws, including when `-zoomboxopts {-xor yes}` selects native XOR drawing.
         With `-invertxy yes`, tracks become columns: shared X navigation is vertical and local Y navigation
@@ -139,11 +139,11 @@ namespace eval ::rbc::graphtoolbar {
         ::rbc::graphtoolbar .gtb -interactive
         ```
 
-        This is shorthand for `-zoom -pan -zoomwheel -crosshairs -activelegend -scaletoggle {x y}`.
-        Explicit feature options override the defaults, before or after `-interactive`. For example,
-        `-interactive -scaletoggle x -activelegendmode show-hide` limits scale toggling to X and selects
-        the two-state legend cycle. Providing `-scaletoggle {}` disables scale toggling.
-        The switch selects features at construction time; it does not change the control mode.
+        This is shorthand for `-zoom -pan -zoomwheel -crosshairs -autoscale -activelegend -scaletoggle {x y}`.
+        Explicit feature options override the defaults, before or after `-interactive`. For example, `-interactive
+        -scaletoggle x -activelegendmode show-hide` limits scale toggling to X and selects the two-state legend
+        cycle. Providing `-scaletoggle {}` disables scale toggling.  The switch selects features at construction time;
+        it does not change the control mode.
 
         `-controlmode toolbar` creates a visible toolbar. One **Export** menu button is always present,
         with **PNG snapshot...**, **PostScript...**, **SVG...**, and **PDF...** choices. Enabling `-zoom` adds **Reset
@@ -152,6 +152,18 @@ namespace eval ::rbc::graphtoolbar {
         crosshairs format** submenu is enabled only in Closest point mode.  Formats follow the current graph
         representation, including Polar radians/degrees and configured Custom text.
 
+        Enable `-autoscale` to add an **Autoscale** menu button. Choose **Autoscale X** or **Autoscale Y**.
+        A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
+        Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
+        On a trackgraph, choose the track first. Y choices come from that track's `-yaxes`, while X choices
+        are shared across tracks. The menu follows the current track order and axis mappings each time it opens.
+
+        Autoscaling clears the selected axis's `-min` and `-max` so its limits follow the data again.
+        With `-zoom` (including `-interactive`), each autoscale that changes a limit adds one navigation step.
+        **Previous view** restores the selected axis’s prior limits, including a previously automatic bound.
+        **Reset view** restores the earliest saved limits for each axis in the history.
+        The toolbar button and menu are available as `autoscaleMenuButton` and `autoscaleMenu` through `subwidget`.
+
         Toolbar instances with `-crosshairs` expose `crosshairsMenuButton` and `crosshairsMenu` through `subwidget`.
         These replace the former crosshair comboboxes and their labels. Menu selections and configuration properties
         stay synchronized; changing representation updates the available formats when the menu is opened.
@@ -159,6 +171,7 @@ namespace eval ::rbc::graphtoolbar {
         `-controlmode contextmenu` leaves the graph occupying the entire megawidget. Right-clicking the graph displays
         the corresponding controls in a popup menu:
         - **Export**, a submenu with the same four output formats as the toolbar.
+        - **Autoscale**, when `-autoscale` is enabled, with the same choices as the toolbar.
         - **Reset view**, when `-zoom` is enabled.
         - **Previous view**, when `-zoom` is enabled.
         - **Crosshairs mode**, when `-crosshairs` is enabled.
@@ -364,11 +377,11 @@ namespace eval ::rbc::graphtoolbar {
         with arrowheads spanning the displayed bar. Very short bars use external arrowheads when two internal heads
         would overlap.
 
-        Closest annotations also show configured source-point errors when available: symmetric errors appear
-        as x error=±value or y error=±value; asymmetric bounds appear as `x bounds=[low, high]` or `y bounds=[low, high]`.
+        Closest annotations also show configured source-point errors when available: symmetric errors appear as x
+        error=±value or y error=±value; asymmetric bounds appear as `x bounds=[low, high]` or `y bounds=[low, high]`.
         The existing -formatx and -formaty settings format these numbers. Bounds remain in their original data
-        coordinates, including in polar/Smith display modes. Custom closest callbacks receive the same optional
-        xerror, yerror, xlow, xhigh, ylow and yhigh fields and control their own text.
+        coordinates, including in polar/Smith display modes. Custom closest callbacks receive the same optional xerror,
+        yerror, xlow, xhigh, ylow and yhigh fields and control their own text.
 
         When an element has a valid `-param` mapping, the parameter value reported by `element closest` is appended to
         the closest annotation. Its format is controlled by `-formatparam`.
@@ -961,7 +974,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             }
 
             options {
-                -interactive - Enables zoom, pan, wheel zoom, crosshairs, active legend and scale toggling on
+                -interactive - Enables zoom, pan, wheel zoom, crosshairs, autoscale, active legend and scale toggling on
                  axes `x` and `y`, with their default options. Explicit feature options, including `-scaletoggle`,
                  override these defaults regardless of argument order. This is a construction-time switch.
                 -width pixels - Initial requested width of the embedded RBC graph. The default is `800`.
@@ -1005,6 +1018,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 -panendbut event - Event component which finishes a pan. The default is `ButtonRelease-1`. It is
                  intentionally not combined with `-panmod`.
                 -panmod modifier - Modifier prefix required to start panning. The default is `Shift-`.
+                -autoscale - Enables menu controls for restoring automatic limits on a selected axis.
                 -crosshairs - Enables enhanced crosshair interaction.
                 -pointeropts dictionary - Initial `-pointeropts` property. Configures the bitmap pointer used to mark
                  closest line, strip, and Polar points. Recognized keys are `-outline` and `-rotate`.
@@ -1549,7 +1563,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             {-coordclosestmark= -default axis}
             {-toolbarside= -default bottom -enum {bottom top}}
             {-pointeropts= -type dict -default {}}
-            {-interactive -imply {-zoom -pan -zoomwheel -crosshairs -activelegend}}
+            {-interactive -imply {-zoom -pan -zoomwheel -crosshairs -autoscale -activelegend}}
             -zoom
             {-zoomstartbut= -default {ButtonPress-1}}
             {-zoomendbut= -default {ButtonRelease-1}}
@@ -1568,6 +1582,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             {-panstartbut= -require pan -default {ButtonPress-1}}
             {-panendbut= -require pan -default {ButtonRelease-1}}
             {-panmod= -require pan -default {Shift-}}
+            -autoscale
             -crosshairs
             {-crosshairsmode= -require crosshairs -default closest}
             {-crosshairsopts= -require crosshairs -type dict -default {}}
@@ -1708,6 +1723,14 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my ApplyCrosshairsMode
             my InstallCrosshairsRefresh
         }
+        ##### autoscale activation
+        set hasAutoscale [dict exists $arguments autoscale]
+        if {$hasAutoscale && ($ControlMode in {toolbar both})} {
+            set button $Subwidgets(toolbarFrame).autoscaleMenuButton
+            set Subwidgets(autoscaleMenuButton) [ttk::menubutton $button -text Autoscale -menu $button.menu]
+            set Subwidgets(autoscaleMenu) [my CreateAutoscaleMenu $button.menu]
+            grid $button -row 0 -column [incr butCount] -sticky ns -padx {6 0}
+        }
         ##### axes scale-toggle activation
         if {[dict exists $arguments scaletoggle]} {
             my setAxisActiveScale [dict get $arguments scaletoggle]
@@ -1718,7 +1741,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         ##### context-menu control surface
         if {$ControlMode in {contextmenu both}} {
-            my CreateContextMenu [dict exists $arguments zoom] [dict exists $arguments crosshairs]
+            my CreateContextMenu [dict exists $arguments zoom] [dict exists $arguments crosshairs] $hasAutoscale
         }
         # Right-click is installed in all control modes.
         #
@@ -1831,13 +1854,13 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     }
 
     #### general private methods
-    method CreateContextMenu {hasZoom hasCrosshairs} {
+    method CreateContextMenu {hasZoom hasCrosshairs hasAutoscale} {
         # Creates the right-click control menu for context-menu and both modes.
         #  hasZoom - true when zoom/navigation controls were enabled.
         #  hasCrosshairs - true when enhanced crosshair controls were enabled.
+        #  hasAutoscale - true when per-axis autoscale controls were enabled.
         #
-        # The menu always contains an Export submenu. Zoom and crosshair-related entries are
-        # added only when the corresponding # facilities were enabled at construction time.
+        # The menu always contains Export. Other entries follow the features enabled at construction time.
         #
         # Returns: Nothing.
         set graph $Subwidgets(graph)
@@ -1866,6 +1889,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             $menu add separator
             my AddCrosshairsMenuEntries $menu
         }
+        if {$hasAutoscale} {
+            $menu add cascade -label Autoscale -menu [my CreateAutoscaleMenu $menu.autoscale]
+        }
     }
     method CreateExportMenu {menu} {
         # Creates the shared format menu for the toolbar and context-menu control surfaces.
@@ -1878,6 +1904,85 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             $menu add command -label $label -command [namespace code [list my $method]]
         }
         return $menu
+    }
+    method CreateAutoscaleMenu {menu} {
+        # Creates the axis selector for either control surface.
+        #  menu - menu pathname.
+        #
+        # Returns: Menu pathname.
+        return [menu $menu -tearoff no -postcommand [namespace code [list my UpdateAutoscaleMenu $menu]]]
+    }
+    method UpdateAutoscaleMenu {menu} {
+        # Rebuilds choices from the current axis mappings and track order before posting.
+        #  menu - autoscale menu pathname.
+        #
+        # Returns: Nothing.
+        $menu delete 0 end
+        foreach child [winfo children $menu] {
+            destroy $child
+        }
+        set graph $Subwidgets(graph)
+        foreach dimension {x y} {
+            set label "Autoscale [string toupper $dimension]"
+            if {$GraphType ne {trackgraph}} {
+                my AddAutoscaleAxes $menu $label [my UsedAxes $dimension no]
+                continue
+            }
+            set tracks [$graph track order]
+            if {![llength $tracks]} {
+                $menu add command -label $label -state disabled
+                continue
+            }
+            set trackMenu [menu $menu.$dimension -tearoff no]
+            $menu add cascade -label $label -menu $trackMenu
+            if {$dimension eq {x}} {
+                set axes [my UsedAxes x no]
+            }
+            foreach track $tracks {
+                if {$dimension eq {y}} {
+                    set axes [$graph track cget $track -yaxes]
+                }
+                my AddAutoscaleAxes $trackMenu $track $axes
+            }
+        }
+    }
+    method AddAutoscaleAxes {menu label axes} {
+        # Adds a command for one axis or a submenu for multiple axes.
+        #  menu - parent menu pathname.
+        #  label - dimension or track label.
+        #  axes - ordered axis names for this choice.
+        #
+        # Returns: Nothing.
+        switch -- [llength $axes] {
+            0 {
+                $menu add command -label $label -state disabled
+            }
+            1 {
+                $menu add command -label $label -command [namespace code [list my AutoscaleAxis [lindex $axes 0]]]
+            }
+            default {
+                set axisMenu [menu $menu.axes[llength [winfo children $menu]] -tearoff no]
+                $menu add cascade -label $label -menu $axisMenu
+                foreach axis $axes {
+                    $axisMenu add command -label $axis -command [namespace code [list my AutoscaleAxis $axis]]
+                }
+            }
+        }
+    }
+    method AutoscaleAxis {axis} {
+        # Restores automatic limits and records the affected axis when zoom history is enabled.
+        set graph $Subwidgets(graph)
+        if {([$graph axis cget $axis -min] eq {}) && ([$graph axis cget $axis -max] eq {})} {
+            return
+        }
+        if {[info exists ZoomInfo(stack)]} {
+            my SaveZoomState [list $axis]
+            my ClearWheelAxisTarget
+        }
+        $graph axis configure $axis -min {} -max {}
+        if {[info exists ZoomInfo(stack)]} {
+            my FinishZoomTitle
+        }
     }
     method AddCrosshairsMenuEntries {menu} {
         # Adds mode and closest-format submenus to a control menu.
@@ -2321,9 +2426,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         return $state
     }
-    method UsedAxes {dimension} {
+    method UsedAxes {dimension {includeHiddenMargins yes}} {
         # Returns every axis participating in the displayed graph for one data dimension.
         #  dimension - data dimension, `x` or `y`.
+        #  includeHiddenMargins - include hidden margin axes even when no element or grid maps to them.
         #
         # An axis is considered used when it is:
         # - installed in the corresponding graph margin;
@@ -2356,7 +2462,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #
         foreach margin $margins {
             foreach axis [$graph $margin use] {
-                if {($axis ne {}) && ($axis ni $axes)} {
+                if {($axis ne {}) && ($axis ni $axes) && ($includeHiddenMargins || ![$graph axis cget $axis -hide])} {
                     lappend axes $axis
                 }
             }
@@ -4840,59 +4946,42 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             if {$single} {
                 set cmds [lindex $zoomStack 0]
                 set ZoomInfo(stack) [lrange $zoomStack 1 end]
-                # A pop happens while the pointer is still in the
-                # plot area. Remove the old graph-coordinate representation of
-                # the pixel-sized crosshair marker before changing the transform.
-                set refreshCrosshairs [my CanRefreshCrosshairsMarker $x $y]
-                if {$refreshCrosshairs} {
-                    my DeleteCrosshairsMarkers
-                }
-                foreach cmd $cmds {
-                    if {($GraphType ne {trackgraph}) || ([lindex $cmd 3] in [$graph axis names])} {
-                        {*}$cmd
-                    }
-                }
-                if {[my configure -zoomtitle]} {
-                    my ZoomTitleLast
-                }
-                tk busy hold $graph
-                event generate $graph <Configure>
-                update idletasks
-                tk busy forget $graph
-                if {$refreshCrosshairs} {
-                    my RefreshCrosshairsMarker $x $y
-                }
-                if {[my configure -zoomtitle]} {
-                    my FinishZoomTitle
-                }
             } else {
-                set cmds [lindex $zoomStack end]
-                set ZoomInfo(stack) {}
-                # A pop happens while the pointer is still in the
-                # plot area. Remove the old graph-coordinate representation of
-                # the pixel-sized crosshair marker before changing the transform.
-                set refreshCrosshairs [my CanRefreshCrosshairsMarker $x $y]
-                if {$refreshCrosshairs} {
-                    my DeleteCrosshairsMarkers
-                }
-                foreach cmd $cmds {
-                    if {($GraphType ne {trackgraph}) || ([lindex $cmd 3] in [$graph axis names])} {
-                        {*}$cmd
+                # Entries may cover different axes. Keep the earliest saved command for each axis.
+                set initialState {}
+                foreach entry $zoomStack {
+                    foreach cmd $entry {
+                        dict set initialState [lindex $cmd 3] $cmd
                     }
                 }
-                if {[my configure -zoomtitle]} {
-                    my ZoomTitleLast
+                set cmds [dict values $initialState]
+                set ZoomInfo(stack) {}
+            }
+            # A pop happens while the pointer is still in the
+            # plot area. Remove the old graph-coordinate representation of
+            # the pixel-sized crosshair marker before changing the transform.
+            set refreshCrosshairs [my CanRefreshCrosshairsMarker $x $y]
+            if {$refreshCrosshairs} {
+                my DeleteCrosshairsMarkers
+            }
+            set axes [$graph axis names]
+            foreach cmd $cmds {
+                if {[lindex $cmd 3] in $axes} {
+                    {*}$cmd
                 }
-                tk busy hold $graph
-                event generate $graph <Configure>
-                update idletasks
-                tk busy forget $graph
-                if {$refreshCrosshairs} {
-                    my RefreshCrosshairsMarker $x $y
-                }
-                if {[my configure -zoomtitle]} {
-                    my FinishZoomTitle
-                }
+            }
+            if {[my configure -zoomtitle]} {
+                my ZoomTitleLast
+            }
+            tk busy hold $graph
+            event generate $graph <Configure>
+            update idletasks
+            tk busy forget $graph
+            if {$refreshCrosshairs} {
+                my RefreshCrosshairsMarker $x $y
+            }
+            if {[my configure -zoomtitle]} {
+                my FinishZoomTitle
             }
         } else {
             if {[my configure -zoomtitle]} {

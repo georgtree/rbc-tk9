@@ -149,12 +149,15 @@ pack \&.gtb -fill both -expand yes
 \fBCurrent point\fP reports shared visible X axes and the pointed track's visible Y axes\&. When every owned Y axis is hidden, its first Y axis is used\&. \fBClosest point\fP searches the pointed track's elements\&. Text, backgrounds and point markers are clipped to their owning row\&. Gaps have no coordinate annotation\&.
 .TP
 \(bu
-\fBActive legend\fP operates on the global legend and any visible track-local legends\&. \fBScale toggling\fP operates on each enabled axis separately\&. -interactive initially enables scale toggling for x and y; call setAxisActiveScale all after creating custom axes, or pass an explicit list of names\&. Newly created axes are not automatically added to that list\&.
+\fBActive legend\fP operates on the global legend and any visible track-local legends\&.
+.TP
+\(bu
+\fBScale toggling\fP operates on each enabled axis separately\&. -interactive initially enables scale toggling for x and y; call setAxisActiveScale all after creating custom axes, or pass an explicit list of names\&. Newly created axes are not automatically added to that list\&.
 .PP
-Separator gaps do not start toolbar navigation\&. Native separator dragging remains available when
--trackresize yes is configured\&. Changing track order, ownership, weights, minimum heights, orientation, or widget size
-during a box selection or pan cancels the gesture on its next motion or release\&. A cancelled pan restores
-its saved limits\&. Toolbar and context-menu modes share these behaviors, including -controlmode both\&.
+Separator gaps do not start toolbar navigation\&. Native separator dragging remains available when -trackresize
+yes is configured\&. Changing track order, ownership, weights, minimum heights, orientation, or widget size
+during a box selection or pan cancels the gesture on its next motion or release\&. A cancelled pan restores its
+saved limits\&. Toolbar and context-menu modes share these behaviors, including -controlmode both\&.
 .PP
 Track zoom boxes use clipped redraws, including when -zoomboxopts {-xor yes} selects native XOR drawing\&.
 With -invertxy yes, tracks become columns: shared X navigation is vertical and local Y navigation
@@ -176,11 +179,11 @@ Use -interactive to enable the standard graph interactions with their defaults:
 .fi
 .RE
 .PP
-This is shorthand for -zoom -pan -zoomwheel -crosshairs -activelegend -scaletoggle {x y}\&.
-Explicit feature options override the defaults, before or after -interactive\&. For example,
--interactive -scaletoggle x -activelegendmode show-hide limits scale toggling to X and selects
-the two-state legend cycle\&. Providing -scaletoggle {} disables scale toggling\&.
-The switch selects features at construction time; it does not change the control mode\&.
+This is shorthand for -zoom -pan -zoomwheel -crosshairs -autoscale -activelegend -scaletoggle {x y}\&.
+Explicit feature options override the defaults, before or after -interactive\&. For example, -interactive
+-scaletoggle x -activelegendmode show-hide limits scale toggling to X and selects the two-state legend
+cycle\&. Providing -scaletoggle {} disables scale toggling\&.  The switch selects features at construction time;
+it does not change the control mode\&.
 .PP
 -controlmode toolbar creates a visible toolbar\&. One \fBExport\fP menu button is always present,
 with \fBPNG snapshot\&.\&.\&.\fP, \fBPostScript\&.\&.\&.\fP, \fBSVG\&.\&.\&.\fP, and \fBPDF\&.\&.\&.\fP choices\&. Enabling -zoom adds \fBReset
@@ -188,6 +191,18 @@ view\fP and \fBPrevious view\fP controls\&. Enabling -crosshairs adds one \fBCro
 \fBCrosshairs mode\fP submenu selects Current point, Closest point, No marker, or Disabled\&. Its \fBClosest
 crosshairs format\fP submenu is enabled only in Closest point mode\&.  Formats follow the current graph
 representation, including Polar radians/degrees and configured Custom text\&.
+.PP
+Enable -autoscale to add an \fBAutoscale\fP menu button\&. Choose \fBAutoscale X\fP or \fBAutoscale Y\fP\&.
+A single eligible axis is rescaled immediately\&. With multiple axes, select the axis by name\&.
+Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid\&.
+On a trackgraph, choose the track first\&. Y choices come from that track's -yaxes, while X choices
+are shared across tracks\&. The menu follows the current track order and axis mappings each time it opens\&.
+.PP
+Autoscaling clears the selected axis's -min and -max so its limits follow the data again\&.
+With -zoom (including -interactive), each autoscale that changes a limit adds one navigation step\&.
+\fBPrevious view\fP restores the selected axis’s prior limits, including a previously automatic bound\&.
+\fBReset view\fP restores the earliest saved limits for each axis in the history\&.
+The toolbar button and menu are available as autoscaleMenuButton and autoscaleMenu through subwidget\&.
 .PP
 Toolbar instances with -crosshairs expose crosshairsMenuButton and crosshairsMenu through subwidget\&.
 These replace the former crosshair comboboxes and their labels\&. Menu selections and configuration properties
@@ -198,6 +213,9 @@ the corresponding controls in a popup menu:
 .TP
 \(bu
 \fBExport\fP, a submenu with the same four output formats as the toolbar\&.
+.TP
+\(bu
+\fBAutoscale\fP, when -autoscale is enabled, with the same choices as the toolbar\&.
 .TP
 \(bu
 \fBReset view\fP, when -zoom is enabled\&.
@@ -430,11 +448,11 @@ A closest line, strip, or Polar point is marked by a bitmap pointer together wit
 with arrowheads spanning the displayed bar\&. Very short bars use external arrowheads when two internal heads
 would overlap\&.
 .PP
-Closest annotations also show configured source-point errors when available: symmetric errors appear
-as x error=±value or y error=±value; asymmetric bounds appear as x bounds=[low, high] or y bounds=[low, high]\&.
+Closest annotations also show configured source-point errors when available: symmetric errors appear as x
+error=±value or y error=±value; asymmetric bounds appear as x bounds=[low, high] or y bounds=[low, high]\&.
 The existing -formatx and -formaty settings format these numbers\&. Bounds remain in their original data
-coordinates, including in polar/Smith display modes\&. Custom closest callbacks receive the same optional
-xerror, yerror, xlow, xhigh, ylow and yhigh fields and control their own text\&.
+coordinates, including in polar/Smith display modes\&. Custom closest callbacks receive the same optional xerror,
+yerror, xlow, xhigh, ylow and yhigh fields and control their own text\&.
 .PP
 When an element has a valid -param mapping, the parameter value reported by element closest is appended to
 the closest annotation\&. Its format is controlled by -formatparam\&.
@@ -935,7 +953,7 @@ Invokes a command on a named graphtoolbar subwidget\&.
 .RS 4n
 .TP
 -interactive
-Enables zoom, pan, wheel zoom, crosshairs, active legend and scale toggling on axes x and y, with their default options\&. Explicit feature options, including -scaletoggle, override these defaults regardless of argument order\&. This is a construction-time switch\&.
+Enables zoom, pan, wheel zoom, crosshairs, autoscale, active legend and scale toggling on axes x and y, with their default options\&. Explicit feature options, including -scaletoggle, override these defaults regardless of argument order\&. This is a construction-time switch\&.
 .TP
 -width pixels
 Initial requested width of the embedded RBC graph\&. The default is 800\&.
@@ -1020,6 +1038,9 @@ Event component which finishes a pan\&. The default is ButtonRelease-1\&. It is 
 .TP
 -panmod modifier
 Modifier prefix required to start panning\&. The default is Shift-\&.
+.TP
+-autoscale
+Enables menu controls for restoring automatic limits on a selected axis\&.
 .TP
 -crosshairs
 Enables enhanced crosshair interaction\&.

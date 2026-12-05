@@ -903,12 +903,13 @@ the embedded graph command, then enable scale toggling for the custom axis names
 <li><p><strong>Wheel zoom</strong> inside a track changes shared X axes and that track’s Y axes. Over an axis it changes only that axis, using the usual axis-targeting rules. Empty tracks permit shared-X wheel zoom and pan; box zoom requires at least one owned Y axis.</p></li>
 <li><p><strong>Previous view</strong> and <strong>Reset view</strong> restore the axes saved by navigation, by name. Reordering tracks does not change their identity. An axis deleted after navigation is skipped during restoration; unrelated rows’ limits are not restored by an entry that did not affect them.</p></li>
 <li><p><strong>Current point</strong> reports shared visible X axes and the pointed track’s visible Y axes. When every owned Y axis is hidden, its first Y axis is used. <strong>Closest point</strong> searches the pointed track’s elements. Text, backgrounds and point markers are clipped to their owning row. Gaps have no coordinate annotation.</p></li>
-<li><p><strong>Active legend</strong> operates on the global legend and any visible track-local legends. <strong>Scale toggling</strong> operates on each enabled axis separately. <code class="docutils literal notranslate"><span class="pre">-interactive</span></code> initially enables scale toggling for <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code>; call <code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span> <span class="pre">all</span></code> after creating custom axes, or pass an explicit list of names. Newly created axes are not automatically added to that list.</p></li>
+<li><p><strong>Active legend</strong> operates on the global legend and any visible track-local legends.</p></li>
+<li><p><strong>Scale toggling</strong> operates on each enabled axis separately. <code class="docutils literal notranslate"><span class="pre">-interactive</span></code> initially enables scale toggling for <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code>; call <code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span> <span class="pre">all</span></code> after creating custom axes, or pass an explicit list of names. Newly created axes are not automatically added to that list.</p></li>
 </ul>
-<p>Separator gaps do not start toolbar navigation. Native separator dragging remains available when
-<code class="docutils literal notranslate"><span class="pre">-trackresize</span> <span class="pre">yes</span></code> is configured. Changing track order, ownership, weights, minimum heights, orientation, or widget size
-during a box selection or pan cancels the gesture on its next motion or release. A cancelled pan restores
-its saved limits. Toolbar and context-menu modes share these behaviors, including <code class="docutils literal notranslate"><span class="pre">-controlmode</span> <span class="pre">both</span></code>.</p>
+<p>Separator gaps do not start toolbar navigation. Native separator dragging remains available when <code class="docutils literal notranslate"><span class="pre">-trackresize</span>
+<span class="pre">yes</span></code> is configured. Changing track order, ownership, weights, minimum heights, orientation, or widget size
+during a box selection or pan cancels the gesture on its next motion or release. A cancelled pan restores its
+saved limits. Toolbar and context-menu modes share these behaviors, including <code class="docutils literal notranslate"><span class="pre">-controlmode</span> <span class="pre">both</span></code>.</p>
 <p>Track zoom boxes use clipped redraws, including when <code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span> <span class="pre">{-xor</span> <span class="pre">yes}</span></code> selects native XOR drawing.
 With <code class="docutils literal notranslate"><span class="pre">-invertxy</span> <span class="pre">yes</span></code>, tracks become columns: shared X navigation is vertical and local Y navigation
 is horizontal. Point selection and separator dragging follow the columns. Window markers retain ordinary
@@ -925,17 +926,27 @@ global legend explicitly if only local legends are desired. See <a class="refere
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="o">::</span><span class="nv">rbc</span><span class="o">::</span>graphtoolbar<span class="w"> </span>.gtb<span class="w"> </span><span class="o">-</span>interactive
 </pre></div>
 </div>
-<p>This is shorthand for <code class="docutils literal notranslate"><span class="pre">-zoom</span> <span class="pre">-pan</span> <span class="pre">-zoomwheel</span> <span class="pre">-crosshairs</span> <span class="pre">-activelegend</span> <span class="pre">-scaletoggle</span> <span class="pre">{x</span> <span class="pre">y}</span></code>.
-Explicit feature options override the defaults, before or after <code class="docutils literal notranslate"><span class="pre">-interactive</span></code>. For example,
-<code class="docutils literal notranslate"><span class="pre">-interactive</span> <span class="pre">-scaletoggle</span> <span class="pre">x</span> <span class="pre">-activelegendmode</span> <span class="pre">show-hide</span></code> limits scale toggling to X and selects
-the two-state legend cycle. Providing <code class="docutils literal notranslate"><span class="pre">-scaletoggle</span> <span class="pre">{}</span></code> disables scale toggling.
-The switch selects features at construction time; it does not change the control mode.</p>
+<p>This is shorthand for <code class="docutils literal notranslate"><span class="pre">-zoom</span> <span class="pre">-pan</span> <span class="pre">-zoomwheel</span> <span class="pre">-crosshairs</span> <span class="pre">-autoscale</span> <span class="pre">-activelegend</span> <span class="pre">-scaletoggle</span> <span class="pre">{x</span> <span class="pre">y}</span></code>.
+Explicit feature options override the defaults, before or after <code class="docutils literal notranslate"><span class="pre">-interactive</span></code>. For example, <code class="docutils literal notranslate"><span class="pre">-interactive</span>
+<span class="pre">-scaletoggle</span> <span class="pre">x</span> <span class="pre">-activelegendmode</span> <span class="pre">show-hide</span></code> limits scale toggling to X and selects the two-state legend
+cycle. Providing <code class="docutils literal notranslate"><span class="pre">-scaletoggle</span> <span class="pre">{}</span></code> disables scale toggling.  The switch selects features at construction time;
+it does not change the control mode.</p>
 <p><code class="docutils literal notranslate"><span class="pre">-controlmode</span> <span class="pre">toolbar</span></code> creates a visible toolbar. One <strong>Export</strong> menu button is always present,
 with <strong>PNG snapshot…</strong>, <strong>PostScript…</strong>, <strong>SVG…</strong>, and <strong>PDF…</strong> choices. Enabling <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> adds <strong>Reset
 view</strong> and <strong>Previous view</strong> controls. Enabling <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code> adds one <strong>Crosshairs</strong> menu button. Its
 <strong>Crosshairs mode</strong> submenu selects Current point, Closest point, No marker, or Disabled. Its <strong>Closest
 crosshairs format</strong> submenu is enabled only in Closest point mode.  Formats follow the current graph
 representation, including Polar radians/degrees and configured Custom text.</p>
+<p>Enable <code class="docutils literal notranslate"><span class="pre">-autoscale</span></code> to add an <strong>Autoscale</strong> menu button. Choose <strong>Autoscale X</strong> or <strong>Autoscale Y</strong>.
+A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
+Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
+On a trackgraph, choose the track first. Y choices come from that track’s <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code>, while X choices
+are shared across tracks. The menu follows the current track order and axis mappings each time it opens.</p>
+<p>Autoscaling clears the selected axis’s <code class="docutils literal notranslate"><span class="pre">-min</span></code> and <code class="docutils literal notranslate"><span class="pre">-max</span></code> so its limits follow the data again.
+With <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> (including <code class="docutils literal notranslate"><span class="pre">-interactive</span></code>), each autoscale that changes a limit adds one navigation step.
+<strong>Previous view</strong> restores the selected axis’s prior limits, including a previously automatic bound.
+<strong>Reset view</strong> restores the earliest saved limits for each axis in the history.
+The toolbar button and menu are available as <code class="docutils literal notranslate"><span class="pre">autoscaleMenuButton</span></code> and <code class="docutils literal notranslate"><span class="pre">autoscaleMenu</span></code> through <code class="docutils literal notranslate"><span class="pre">subwidget</span></code>.</p>
 <p>Toolbar instances with <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code> expose <code class="docutils literal notranslate"><span class="pre">crosshairsMenuButton</span></code> and <code class="docutils literal notranslate"><span class="pre">crosshairsMenu</span></code> through <code class="docutils literal notranslate"><span class="pre">subwidget</span></code>.
 These replace the former crosshair comboboxes and their labels. Menu selections and configuration properties
 stay synchronized; changing representation updates the available formats when the menu is opened.</p>
@@ -943,6 +954,7 @@ stay synchronized; changing representation updates the available formats when th
 the corresponding controls in a popup menu:</p>
 <ul class="simple">
 <li><p><strong>Export</strong>, a submenu with the same four output formats as the toolbar.</p></li>
+<li><p><strong>Autoscale</strong>, when <code class="docutils literal notranslate"><span class="pre">-autoscale</span></code> is enabled, with the same choices as the toolbar.</p></li>
 <li><p><strong>Reset view</strong>, when <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> is enabled.</p></li>
 <li><p><strong>Previous view</strong>, when <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> is enabled.</p></li>
 <li><p><strong>Crosshairs mode</strong>, when <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code> is enabled.</p></li>
@@ -1098,11 +1110,11 @@ changes are suppressed. Normal legend interaction resumes when the transient ope
 <code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code> property controls the appearance of this pointer. A closest bar instead uses a dimension line
 with arrowheads spanning the displayed bar. Very short bars use external arrowheads when two internal heads
 would overlap.</p>
-<p>Closest annotations also show configured source-point errors when available: symmetric errors appear
-as x error=±value or y error=±value; asymmetric bounds appear as <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">bounds=[low,</span> <span class="pre">high]</span></code> or <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">bounds=[low,</span> <span class="pre">high]</span></code>.
+<p>Closest annotations also show configured source-point errors when available: symmetric errors appear as x
+error=±value or y error=±value; asymmetric bounds appear as <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">bounds=[low,</span> <span class="pre">high]</span></code> or <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">bounds=[low,</span> <span class="pre">high]</span></code>.
 The existing -formatx and -formaty settings format these numbers. Bounds remain in their original data
-coordinates, including in polar/Smith display modes. Custom closest callbacks receive the same optional
-xerror, yerror, xlow, xhigh, ylow and yhigh fields and control their own text.</p>
+coordinates, including in polar/Smith display modes. Custom closest callbacks receive the same optional xerror,
+yerror, xlow, xhigh, ylow and yhigh fields and control their own text.</p>
 <p>When an element has a valid <code class="docutils literal notranslate"><span class="pre">-param</span></code> mapping, the parameter value reported by <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">closest</span></code> is appended to
 the closest annotation. Its format is controlled by <code class="docutils literal notranslate"><span class="pre">-formatparam</span></code>.</p>
 <p>In axis-format closest mode, an axis <code class="docutils literal notranslate"><span class="pre">-command</span></code> formatter is honoured. If the formatter fails, the
@@ -1720,7 +1732,7 @@ the embedded graph.</p>
 <p class="rubric">Options</p>
 <dl class="field-list simple">
 <dt class="field-odd">-interactive<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables zoom, pan, wheel zoom, crosshairs, active legend and scale toggling on axes <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code>, with their default options. Explicit feature options, including <code class="docutils literal notranslate"><span class="pre">-scaletoggle</span></code>, override these defaults regardless of argument order. This is a construction-time switch.</p>
+<dd class="field-odd"><p>Enables zoom, pan, wheel zoom, crosshairs, autoscale, active legend and scale toggling on axes <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code>, with their default options. Explicit feature options, including <code class="docutils literal notranslate"><span class="pre">-scaletoggle</span></code>, override these defaults regardless of argument order. This is a construction-time switch.</p>
 </dd>
 <dt class="field-even">-width pixels<span class="colon">:</span></dt>
 <dd class="field-even"><p>Initial requested width of the embedded RBC graph. The default is <code class="docutils literal notranslate"><span class="pre">800</span></code>.</p>
@@ -1806,38 +1818,41 @@ the embedded graph.</p>
 <dt class="field-odd">-panmod modifier<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Modifier prefix required to start panning. The default is <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairs<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables enhanced crosshair interaction.</p>
+<dt class="field-even">-autoscale<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables menu controls for restoring automatic limits on a selected axis.</p>
 </dd>
-<dt class="field-odd">-pointeropts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code> property. Configures the bitmap pointer used to mark closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>.</p>
+<dt class="field-odd">-crosshairs<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables enhanced crosshair interaction.</p>
 </dd>
-<dt class="field-even">-crosshairsmode mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial crosshair mode. Must be <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">closest</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-even">-pointeropts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code> property. Configures the bitmap pointer used to mark closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>.</p>
 </dd>
-<dt class="field-odd">-crosshairsopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial RBC crosshair line options. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-odd">-crosshairsmode mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial crosshair mode. Must be <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">closest</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairsmarkopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial text-marker and numeric-format options used by current and closest annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-even">-crosshairsopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial RBC crosshair line options. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-odd">-crosshairsmarkboxopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial background-box options for crosshair annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-odd">-crosshairsmarkopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial text-marker and numeric-format options used by current and closest annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairsclosestopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial closest-search options. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code>, <code class="docutils literal notranslate"><span class="pre">-halo</span></code>, <code class="docutils literal notranslate"><span class="pre">-single</span></code>, and <code class="docutils literal notranslate"><span class="pre">-hide</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-even">-crosshairsmarkboxopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial background-box options for crosshair annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-odd">-crosshairsbarlineopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial line-marker options for closest-bar dimension annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-odd">-crosshairsclosestopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial closest-search options. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code>, <code class="docutils literal notranslate"><span class="pre">-halo</span></code>, <code class="docutils literal notranslate"><span class="pre">-single</span></code>, and <code class="docutils literal notranslate"><span class="pre">-hide</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-even">-scaletoggle axes<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables interactive linear/logarithmic scale toggling on the specified axis list. <code class="docutils literal notranslate"><span class="pre">all</span></code> selects all axes existing at construction time.</p>
+<dt class="field-even">-crosshairsbarlineopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial line-marker options for closest-bar dimension annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-odd">-activelegend<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables hover activation and Button-1 interaction on legend entries.</p>
+<dt class="field-odd">-scaletoggle axes<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables interactive linear/logarithmic scale toggling on the specified axis list. <code class="docutils literal notranslate"><span class="pre">all</span></code> selects all axes existing at construction time.</p>
 </dd>
-<dt class="field-even">-activelegendmode mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Selects the persistent legend click cycle. Must be <code class="docutils literal notranslate"><span class="pre">show-active-hide</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">show-hide</span></code>, or <code class="docutils literal notranslate"><span class="pre">show-active</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-activelegend</span></code>.</p>
+<dt class="field-even">-activelegend<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables hover activation and Button-1 interaction on legend entries.</p>
+</dd>
+<dt class="field-odd">-activelegendmode mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Selects the persistent legend click cycle. Must be <code class="docutils literal notranslate"><span class="pre">show-active-hide</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">show-hide</span></code>, or <code class="docutils literal notranslate"><span class="pre">show-active</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-activelegend</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Properties</p>
