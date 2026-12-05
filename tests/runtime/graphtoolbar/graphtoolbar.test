@@ -6627,6 +6627,67 @@ test graphtoolbar.204.1 {option database and explicit overrides work in context-
     image delete $photo
 } -result {1 1 {}}
 
+#### application controls
+test graphtoolbar.205.1 {application buttons append in order and invoke the supplied callback} -setup {
+    set widget [graphtoolbar .gtb -controlmode toolbar]
+    set export [$widget subwidget exportButton]
+    set photo [image create photo]
+    set first [$widget addToolbarButton -image $photo -command [list $widget graph configure -title {Custom title}]]
+    set second [$widget addToolbarButton -text Clear]
+} -body {
+    $first invoke
+    list [expr {[dict get [grid info $export] -column] < [dict get [grid info $first] -column]}]\
+            [expr {[dict get [grid info $first] -column] < [dict get [grid info $second] -column]}]\
+            [expr {[$first cget -image] eq $photo}] [$second cget -text] [$widget graph cget -title]
+} -cleanup {
+    destroy $widget
+    image delete $photo
+} -result {1 1 1 Clear {Custom title}}
+
+test graphtoolbar.206.1 {custom cascades keep their items and callbacks when the popup is refreshed} -setup {
+    set widget [graphtoolbar .gtb -controlmode contextmenu -interactive]
+    set context [$widget subwidget contextMenu]
+    set first [$widget addContextMenu {Trace tools}]
+    set second [$widget addContextMenu View -tearoff no]
+    $first add command -label Rename -command [list $widget graph configure -title {Updated trace}]
+    $second add checkbutton -label Grid -variable ::gtbCustomGrid
+    set ::gtbCustomGrid 0
+} -body {
+    namespace eval [info object namespace $widget] {my UpdateContextMenu}
+    [$context entrycget {Trace tools} -menu] invoke Rename
+    [$context entrycget View -menu] invoke Grid
+    list [$widget graph cget -title] $::gtbCustomGrid [expr {[$context index View] == [$context index end]}]\
+            [expr {[$context index {Trace tools}] > [$context index Autoscale]}]
+} -cleanup {
+    destroy $widget
+    unset ::gtbCustomGrid
+} -result {{Updated trace} 1 1 1}
+
+test graphtoolbar.207.1 {custom controls require their surface and are destroyed with their widget} -setup {
+    set toolbar [graphtoolbar .tb -controlmode toolbar]
+    set popup [graphtoolbar .pop -controlmode contextmenu]
+    set both [graphtoolbar .gtb]
+} -body {
+    set button [$both addToolbarButton -text Run]
+    set menu [$both addContextMenu Actions]
+    destroy $both
+    list [catch {$toolbar addContextMenu Actions} a] $a [catch {$popup addToolbarButton -text Run} b] $b\
+            [winfo exists $button] [winfo exists $menu]
+} -cleanup {destroy .tb .pop .gtb} -result [list 1 {addContextMenu requires -controlmode contextmenu or both}\
+                                               1 {addToolbarButton requires -controlmode toolbar or both} 0 0]
+
+test graphtoolbar.208.1 {buttons added during disabled toolbar state restore their requested state} -setup {
+    set widget [graphtoolbar .gtb -zoom]
+    set ns [info object namespace $widget]
+    namespace eval $ns {my ChangeToolbarState disable}
+} -body {
+    set run [$widget addToolbarButton -text Run]
+    set stop [$widget addToolbarButton -text Stop -state disabled]
+    set during [$run cget -state]
+    namespace eval $ns {my ChangeToolbarState restore}
+    list $during [$run cget -state] [$stop cget -state]
+} -cleanup {destroy $widget} -result {disabled normal disabled}
+
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests
 }

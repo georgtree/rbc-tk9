@@ -362,6 +362,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#basic-example">Basic example</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#stacked-track-interaction">Stacked-track interaction</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#control-surfaces">Control surfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#application-buttons-and-context-menus">Application buttons and context menus</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#zooming-and-navigation">Zooming and navigation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#wheel-zoom">Wheel zoom</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#panning">Panning</a></li>
@@ -389,6 +390,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar"><code class="docutils literal notranslate"><span class="pre">graphtoolbar</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#addcontextmenu"><code class="docutils literal notranslate"><span class="pre">addContextMenu</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#addtoolbarbutton"><code class="docutils literal notranslate"><span class="pre">addToolbarButton</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#getaxisactivescale"><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#graph"><code class="docutils literal notranslate"><span class="pre">graph</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#names"><code class="docutils literal notranslate"><span class="pre">names</span></code></a></li>
@@ -985,6 +988,27 @@ SVG and <strong>yes</strong> for PDF. <strong>Reset</strong> reloads the current
 opens the save-file chooser. <strong>Cancel</strong> closes the dialog without applying unsubmitted changes.
 SVG embedding requires a viewer supporting CSS webfonts and data URLs. PDF without embedding uses standard
 fonts with Windows-1252 text; other characters require embedding. See <a class="reference internal" href="rbc-tk9-rbc-SVG.html#r-namespaceqz3a3arbc3a3asvg"><span class="std std-ref">::rbc::SVG</span></a> and <a class="reference internal" href="rbc-tk9-rbc-PDF.html#r-namespaceqz3a3arbc3a3apdf"><span class="std std-ref">::rbc::PDF</span></a>.</p>
+</section>
+<section id="application-buttons-and-context-menus">
+<span id="r-rbc-graphtoolbar-application-buttons-and-context-menus"></span><span id="r-3a3arbc3a3agraphtoolbarqzapplication20buttons20and20context20menus"></span><h2>Application buttons and context menus<a class="headerlink" href="#application-buttons-and-context-menus" title="Link to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">addToolbarButton</span></code> to append a ttk button and <code class="docutils literal notranslate"><span class="pre">addContextMenu</span></code> to append a named submenu to the graph’s
+right-click menu. Each method returns the Tk widget pathname. Supply the action through the standard
+<code class="docutils literal notranslate"><span class="pre">-command</span></code> option. For example, the toolbar and submenu can run the same command on the same graph:</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="o">::</span><span class="nv">rbc</span><span class="o">::</span>graphtoolbar<span class="w"> </span>.gtb<span class="w"> </span><span class="o">-</span>interactive
+<span class="k">set</span><span class="w"> </span>action<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>.gtb<span class="w"> </span>graph<span class="w"> </span>legend<span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>hide<span class="w"> </span>yes<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>button<span class="w"> </span><span class="k">[</span><span class="nv">.gtb</span><span class="w"> </span>addToolbarButton<span class="w"> </span><span class="o">-</span>text<span class="w"> </span><span class="k">{</span><span class="nv">Hide</span><span class="w"> </span>legend<span class="k">}</span><span class="w"> </span><span class="o">-</span>command<span class="w"> </span><span class="nv">$action</span><span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>view<span class="w"> </span><span class="k">[</span><span class="nv">.gtb</span><span class="w"> </span>addContextMenu<span class="w"> </span>View<span class="k">]</span>
+<span class="nv">$view</span><span class="w"> </span><span class="nv">add</span><span class="w"> </span>command<span class="w"> </span><span class="o">-</span>label<span class="w"> </span><span class="k">{</span><span class="nv">Hide</span><span class="w"> </span>legend<span class="k">}</span><span class="w"> </span><span class="o">-</span>command<span class="w"> </span><span class="nv">$action</span>
+<span class="nv">$view</span><span class="w"> </span><span class="nv">add</span><span class="w"> </span>command<span class="w"> </span><span class="o">-</span>label<span class="w"> </span><span class="k">{</span><span class="nv">Show</span><span class="w"> </span>legend<span class="k">}</span><span class="w"> </span><span class="o">-</span>command<span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span>.gtb<span class="w"> </span>graph<span class="w"> </span>legend<span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>hide<span class="w"> </span>no<span class="k">]</span>
+</pre></div>
+</div>
+<p>Buttons accept ttk options such as <code class="docutils literal notranslate"><span class="pre">-image</span></code>, <code class="docutils literal notranslate"><span class="pre">-compound</span></code>, and <code class="docutils literal notranslate"><span class="pre">-style</span></code>. The returned submenu is a Tk menu
+and supports commands, checkbuttons, radiobuttons, separators, and nested cascades. For a single action
+directly in the popup, use <code class="docutils literal notranslate"><span class="pre">.gtb</span> <span class="pre">widgetcommand</span> <span class="pre">contextMenu</span> <span class="pre">add</span> <span class="pre">command</span> <span class="pre">-label</span> <span class="pre">{Hide</span> <span class="pre">legend}</span> <span class="pre">-command</span> <span class="pre">$action</span></code>.
+Callbacks follow Tk’s normal global evaluation rules. In a TclOO method, use <code class="docutils literal notranslate"><span class="pre">-command</span> <span class="pre">[namespace</span> <span class="pre">code</span> <span class="pre">{my</span>
+<span class="pre">HideLegend}]</span></code> to retain the object’s namespace.</p>
+<p>Each method requires its corresponding control surface. In the default <code class="docutils literal notranslate"><span class="pre">both</span></code> mode, both are available.
+Custom controls belong to the graphtoolbar and are destroyed with it.</p>
 </section>
 <section id="zooming-and-navigation">
 <span id="r-rbc-graphtoolbar-zooming-and-navigation"></span><span id="r-3a3arbc3a3agraphtoolbarqzzooming20and20navigation"></span><h2>Zooming and navigation<a class="headerlink" href="#zooming-and-navigation" title="Link to this heading"></a></h2>
@@ -1758,6 +1782,10 @@ the embedded graph.</p>
 </dd>
 <dt><a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">configure</a></dt><dd><p>Configure properties. See <a class="reference external" href="https://www.tcl-lang.org/man/tcl9.0/TclCmd/index.html">::oo::configuresupport::configurable</a>.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aaddcontextmenu"><span class="std std-ref">addContextMenu</span></a></dt><dd><p>Appends a cascade to the graph’s context menu.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aaddtoolbarbutton"><span class="std std-ref">addToolbarButton</span></a></dt><dd><p>Appends an application button to the toolbar.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"><span class="std std-ref">getAxisActiveScale</span></a></dt><dd><p>Returns axes currently enabled for interactive scale toggling. List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"><span class="std std-ref">graph</span></a></dt><dd><p>Forwards a command directly to the embedded RBC graph widget.</p>
@@ -1974,8 +2002,39 @@ with a pathname, the command result is the widget pathname.</p>
 <p>Cancel asynchronous work before the object namespace disappears.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ destroy</strong></pre>
 </section>
+<section id="addcontextmenu">
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aaddcontextmenu"></span><span id="index-7"></span><span id="index-6"></span><h4><code class="docutils literal notranslate"><span class="pre">addContextMenu</span></code><a class="headerlink" href="#addcontextmenu" title="Link to this heading"></a></h4>
+<p>Appends a cascade to the graph’s context menu.</p>
+<pre class="literal-block"><strong>GRAPHTOOLBAROBJ addContextMenu</strong> <em>label ?option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">label</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Cascade label shown in the popup.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">args</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Tk menu option/value pairs for the new submenu.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Populate the returned menu with the standard Tk <code class="docutils literal notranslate"><span class="pre">add</span></code> command.</p>
+<p class="rubric">Return value</p>
+<p>Tk submenu pathname.</p>
+</section>
+<section id="addtoolbarbutton">
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aaddtoolbarbutton"></span><span id="index-9"></span><span id="index-8"></span><h4><code class="docutils literal notranslate"><span class="pre">addToolbarButton</span></code><a class="headerlink" href="#addtoolbarbutton" title="Link to this heading"></a></h4>
+<p>Appends an application button to the toolbar.</p>
+<pre class="literal-block"><strong>GRAPHTOOLBAROBJ addToolbarButton</strong> <em>?option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">args</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Ttk::button option/value pairs, including the application’s <code class="docutils literal notranslate"><span class="pre">-command</span></code> script.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Tk button pathname.</p>
+</section>
 <section id="getaxisactivescale">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"></span><span id="index-7"></span><span id="index-6"></span><h4><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code><a class="headerlink" href="#getaxisactivescale" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"></span><span id="index-11"></span><span id="index-10"></span><h4><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code><a class="headerlink" href="#getaxisactivescale" title="Link to this heading"></a></h4>
 <p>Returns axes currently enabled for interactive scale toggling.
 List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ getAxisActiveScale</strong></pre>
@@ -1984,7 +2043,7 @@ List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 </section>
 <section id="graph">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"></span><span id="index-8"></span><h4><code class="docutils literal notranslate"><span class="pre">graph</span></code><a class="headerlink" href="#graph" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"></span><span id="index-12"></span><h4><code class="docutils literal notranslate"><span class="pre">graph</span></code><a class="headerlink" href="#graph" title="Link to this heading"></a></h4>
 <p>Forwards a command directly to the embedded RBC graph widget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ graph</strong> <em>?graphCommand ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2003,7 +2062,7 @@ List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 <p>Result returned by the embedded graph command.</p>
 </section>
 <section id="names">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3anames"></span><span id="index-9"></span><h4><code class="docutils literal notranslate"><span class="pre">names</span></code><a class="headerlink" href="#names" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3anames"></span><span id="index-13"></span><h4><code class="docutils literal notranslate"><span class="pre">names</span></code><a class="headerlink" href="#names" title="Link to this heading"></a></h4>
 <p>Returns the names of all subwidgets created for this instance.
 List of subwidget names.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ names</strong></pre>
@@ -2015,7 +2074,7 @@ and <code class="docutils literal notranslate"><span class="pre">toolbarFrame</s
 List of subwidget names.</p>
 </section>
 <section id="setaxisactivescale">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-11"></span><span id="index-10"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-15"></span><span id="index-14"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
 <p>Configures interactive linear/logarithmic scale toggling for axes.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ setAxisActiveScale</strong> <em>axes ?-disabled? ?-event event? ?-background color?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2044,7 +2103,7 @@ finishes.</p>
 <p>Nothing.</p>
 </section>
 <section id="subwidget">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-13"></span><span id="index-12"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-17"></span><span id="index-16"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
 <p>Returns the Tk pathname of a named subwidget.
 Tk pathname of the requested subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ subwidget</strong> <em>name</em></pre>
@@ -2063,7 +2122,7 @@ In both mode, contextExportMenu identifies the separate context-menu export subm
 Tk pathname of the requested subwidget.</p>
 </section>
 <section id="widgetcommand">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-15"></span><span id="index-14"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-19"></span><span id="index-18"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
 <p>Invokes a command on a named graphtoolbar subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ widgetcommand</strong> <em>subwidgetName ?command ...?</em></pre>
 <p class="rubric">Parameters</p>

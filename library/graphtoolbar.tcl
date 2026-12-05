@@ -208,6 +208,29 @@ namespace eval ::rbc::graphtoolbar {
         SVG embedding requires a viewer supporting CSS webfonts and data URLs. PDF without embedding uses standard
         fonts with Windows-1252 text; other characters require embedding. See [::rbc::SVG] and [::rbc::PDF].
 
+        ## Application buttons and context menus
+        Use `addToolbarButton` to append a ttk button and `addContextMenu` to append a named submenu to the graph's
+        right-click menu. Each method returns the Tk widget pathname. Supply the action through the standard
+        `-command` option. For example, the toolbar and submenu can run the same command on the same graph:
+
+        ```tcl
+        ::rbc::graphtoolbar .gtb -interactive
+        set action [list .gtb graph legend configure -hide yes]
+        set button [.gtb addToolbarButton -text {Hide legend} -command $action]
+        set view [.gtb addContextMenu View]
+        $view add command -label {Hide legend} -command $action
+        $view add command -label {Show legend} -command [list .gtb graph legend configure -hide no]
+        ```
+
+        Buttons accept ttk options such as `-image`, `-compound`, and `-style`. The returned submenu is a Tk menu
+        and supports commands, checkbuttons, radiobuttons, separators, and nested cascades. For a single action
+        directly in the popup, use `.gtb widgetcommand contextMenu add command -label {Hide legend} -command $action`.
+        Callbacks follow Tk's normal global evaluation rules. In a TclOO method, use `-command [namespace code {my
+        HideLegend}]` to retain the object's namespace.
+
+        Each method requires its corresponding control surface. In the default `both` mode, both are available.
+        Custom controls belong to the graphtoolbar and are destroyed with it.
+
         ## Zooming and navigation
         With `-zoom`, rectangle zoom is performed by pressing the event selected by `-zoomstartbut`, together with
         `-zoommod`, dragging over the plot, and releasing the event selected by `-zoomendbut`.
@@ -1573,13 +1596,11 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     }
     variable PsData ZoomInfo ZoomMod zoomtitle ZoomMark zoomtitleopts zoomboxopts zoommarkopts ZoomTransientChecks\
             zoommarkboxopts GraphType coordmark coordclosestmark crosshairsmode PanInfo PanTransientChecks ControlMode\
-            ActiveLegendMode ExportData
-    variable CrosshairsSelector crosshairsmarkopts crosshairsmarkboxopts crosshairsclosestopts crosshairsopts
-    variable crosshairsbarlineopts CrosshairsMarkerInfo pointeropts closestcommand
-    variable CrosshairsSelector ClosestCoordSelector
-    variable CrosshairsRefreshAfter CrosshairsRefreshTag CrosshairsRefreshTop CrosshairsCleanupAfter
-    variable AxisScaleInfo SavedToolbarStates
-    variable ContextMenuPosted
+            ActiveLegendMode ExportData CrosshairsSelector crosshairsmarkopts crosshairsmarkboxopts\
+            crosshairsclosestopts crosshairsopts crosshairsbarlineopts CrosshairsMarkerInfo pointeropts closestcommand\
+            CrosshairsSelector ClosestCoordSelector CrosshairsRefreshAfter CrosshairsRefreshTag CrosshairsRefreshTop\
+            CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted
+
     classmethod unknown {w args} {
         # Implements Tk-style pathname construction for the graphtoolbar class.
         #  w - requested object/widget pathname.
@@ -1885,6 +1906,41 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         } else {
             return -code error "Widget with name '$name' does not exist in a list of availible subwidgets"
         }
+    }
+    method addToolbarButton {args} {
+        # Appends an application button to the toolbar.
+        #  args - ttk::button option/value pairs, including the application's `-command` script.
+        #
+        # Returns: Tk button pathname.
+        # Synopsis: ?option value ...?
+        if {$ControlMode eq {contextmenu}} {
+            return -code error {addToolbarButton requires -controlmode toolbar or both}
+        }
+        set toolbar $Subwidgets(toolbarFrame)
+        set button [ttk::button $toolbar.custom[incr CustomControlSerial] {*}$args]
+        if {[array size SavedToolbarStates]} {
+            set SavedToolbarStates($button) [$button cget -state]
+            $button configure -state disabled
+        }
+        grid $button -row 0 -column [lindex [grid size $toolbar] 0] -sticky ns
+        return $button
+    }
+    method addContextMenu {label args} {
+        # Appends a cascade to the graph's context menu.
+        #  label - cascade label shown in the popup.
+        #  args - Tk menu option/value pairs for the new submenu.
+        #
+        # Populate the returned menu with the standard Tk `add` command.
+        #
+        # Returns: Tk submenu pathname.
+        # Synopsis: label ?option value ...?
+        if {$ControlMode eq {toolbar}} {
+            return -code error {addContextMenu requires -controlmode contextmenu or both}
+        }
+        set parent $Subwidgets(contextMenu)
+        set menu [menu $parent.custom[incr CustomControlSerial] -tearoff no {*}$args]
+        $parent add cascade -label $label -menu $menu
+        return $menu
     }
     method graph {args} {
         # Forwards a command directly to the embedded RBC graph widget.
@@ -2196,9 +2252,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             foreach w [winfo children $Subwidgets(toolbarFrame)] {
                 if {[info exists SavedToolbarStates($w)]} {
                     $w configure -state $SavedToolbarStates($w)
-                    unset SavedToolbarStates($w)
                 }
             }
+            array unset SavedToolbarStates
         } elseif {$action eq {disable}} {
             foreach w [winfo children $Subwidgets(toolbarFrame)] {
                 if {[catch {$w cget -state} state]} {
