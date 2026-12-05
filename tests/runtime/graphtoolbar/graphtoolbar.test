@@ -6420,7 +6420,8 @@ foreach mode {toolbar contextmenu both} {
         set result
     } -cleanup {
         destroy $widget
-    } -result [lrepeat [expr {$mode eq {both} ? 2 : 1}] {{{command {Autoscale X}} {command {Autoscale Y}}} {} {} 1 9}]
+    } -result [lrepeat [expr {$mode eq {both} ? 2 : 1}]\
+                {{{command {Autoscale X}} {command {Autoscale Y}} {command {All axes}}} {} {} 1 9}]
 }
 
 test graphtoolbar.194.1 {refreshing the menu picks up a hidden element axis and drops its choice after removal} -setup {
@@ -6469,15 +6470,15 @@ test graphtoolbar.195.1 {track choices follow order, owned Y axes and shared X a
 } -result [list {{command lower} {cascade upper}} {{command volts} {command power}}\
                 {{command x} {command samples}} {} {} 10 1 10]
 
-test graphtoolbar.196.1 {empty trackgraph disables both autoscale choices} -setup {
+test graphtoolbar.196.1 {empty trackgraph disables all three autoscale choices} -setup {
     set widget [graphtoolbar .gtb -type trackgraph -autoscale]
     set menu [$widget subwidget autoscaleMenu]
 } -body {
     uplevel #0 [$menu cget -postcommand]
-    list [$menu entrycget {Autoscale X} -state] [$menu entrycget {Autoscale Y} -state]
+    list [$menu entrycget {Autoscale X} -state] [$menu entrycget {Autoscale Y} -state] [$menu entrycget {All axes} -state]
 } -cleanup {
     destroy $widget
-} -result {disabled disabled}
+} -result {disabled disabled disabled}
 
 test graphtoolbar.197.1 {Previous view restores a half-automatic axis and ignores repeated autoscale} -setup {
     set widget [graphtoolbar .gtb -interactive]
@@ -6519,6 +6520,49 @@ test graphtoolbar.198.1 {Reset view restores autoscaled axes from different trac
     list $zoomed [$graph axis cget volts -max] [$graph axis cget amps -max] [$graph axis cget samples -max]\
             [$graph axis cget x -max] [namespace eval $objectNs {llength $ZoomInfo(stack)}]
 } -cleanup {destroy $widget} -result {1 1 10 100 23 0}
+
+test graphtoolbar.199.1 {All axes includes mapped axes and undoes all changed bounds in one step} -setup {
+    set widget [graphtoolbar .gtb -interactive]
+    set graph [$widget subwidget graph]
+    set menu [$widget subwidget autoscaleMenu]
+    $graph axis configure x -min 2 -max 8
+    $graph axis configure y -max 9
+    $graph axis create {second axis} -hide yes -min 1 -max 7
+    $graph line create trace -mapy {second axis} -data {1 2 3 4}
+    uplevel #0 [$menu cget -postcommand]
+} -body {
+    $menu invoke {All axes}
+    set automatic [list [$graph axis cget x -min] [$graph axis cget x -max] [$graph axis cget y -max]\
+                       [$graph axis cget {second axis} -min] [$graph axis cget {second axis} -max]]
+    $menu invoke {All axes}
+    [$widget subwidget revertZoomBut] invoke
+    list $automatic [$graph axis cget x -min] [$graph axis cget x -max] [$graph axis cget y -min]\
+            [$graph axis cget y -max] [$graph axis cget {second axis} -min] [$graph axis cget {second axis} -max]
+} -cleanup {destroy $widget} -result {{{} {} {} {} {}} 2 8 {} 9 1 7}
+
+test graphtoolbar.200.1 {All axes autoscales shared X and every Y axis of the selected track together} -setup {
+    lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
+    set context [$widget subwidget contextMenu]
+    set menu [$context entrycget Autoscale -menu]
+    $graph axis create power -min 1 -max 5
+    $graph track configure upper -yaxes {volts power}
+    $graph track order {lower upper}
+    uplevel #0 [$menu cget -postcommand]
+} -body {
+    set tracks [$menu entrycget {All axes} -menu]
+    $tracks invoke upper
+    set limits {}
+    foreach axis {x samples volts power amps} {
+        lappend limits [$graph axis cget $axis -max]
+    }
+    $graph axis configure amps -max 20
+    $context invoke {Previous view}
+    set restored {}
+    foreach axis {x samples volts power amps} {
+        lappend restored [$graph axis cget $axis -max]
+    }
+    list [MenuDescription $tracks] $limits $restored
+} -cleanup {destroy $widget} -result {{{command lower} {command upper}} {{} {} {} {} 10} {10 100 1 5 20}}
 
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests

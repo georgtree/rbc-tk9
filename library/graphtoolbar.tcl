@@ -152,15 +152,18 @@ namespace eval ::rbc::graphtoolbar {
         crosshairs format** submenu is enabled only in Closest point mode.  Formats follow the current graph
         representation, including Polar radians/degrees and configured Custom text.
 
-        Enable `-autoscale` to add an **Autoscale** menu button. Choose **Autoscale X** or **Autoscale Y**.
+        Enable `-autoscale` to add an **Autoscale** menu button. Use **Autoscale X** or **Autoscale Y** to select one axis.
         A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
         Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
         On a trackgraph, choose the track first. Y choices come from that track's `-yaxes`, while X choices
         are shared across tracks. The menu follows the current track order and axis mappings each time it opens.
 
-        Autoscaling clears the selected axis's `-min` and `-max` so its limits follow the data again.
+        **All axes** autoscales every eligible X and Y axis together. On a trackgraph, choose **All axes**
+        and then the track name to autoscale the shared X axes and all Y axes owned by that track.
+
+        Autoscaling clears `-min` and `-max` on each selected axis so its limits follow the data again.
         With `-zoom` (including `-interactive`), each autoscale that changes a limit adds one navigation step.
-        **Previous view** restores the selected axis’s prior limits, including a previously automatic bound.
+        **Previous view** restores the affected axes’ prior limits, including a previously automatic bound.
         **Reset view** restores the earliest saved limits for each axis in the history.
         The toolbar button and menu are available as `autoscaleMenuButton` and `autoscaleMenu` through `subwidget`.
 
@@ -1018,7 +1021,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 -panendbut event - Event component which finishes a pan. The default is `ButtonRelease-1`. It is
                  intentionally not combined with `-panmod`.
                 -panmod modifier - Modifier prefix required to start panning. The default is `Shift-`.
-                -autoscale - Enables menu controls for restoring automatic limits on a selected axis.
+                -autoscale - Enables menu controls for restoring automatic limits on one axis or all axes.
                 -crosshairs - Enables enhanced crosshair interaction.
                 -pointeropts dictionary - Initial `-pointeropts` property. Configures the bitmap pointer used to mark
                  closest line, strip, and Polar points. Recognized keys are `-outline` and `-rotate`.
@@ -1922,28 +1925,28 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             destroy $child
         }
         set graph $Subwidgets(graph)
-        foreach dimension {x y} {
-            set label "Autoscale [string toupper $dimension]"
-            if {$GraphType ne {trackgraph}} {
-                my AddAutoscaleAxes $menu $label [my UsedAxes $dimension no]
-                continue
-            }
-            set tracks [$graph track order]
+        set xAxes [my UsedAxes x no]
+        if {$GraphType ne {trackgraph}} {
+            set yAxes [my UsedAxes y no]
+            my AddAutoscaleAxes $menu {Autoscale X} $xAxes
+            my AddAutoscaleAxes $menu {Autoscale Y} $yAxes
+            my AddAutoscaleCommand $menu {All axes} [concat $xAxes $yAxes]
+            return
+        }
+        set tracks [$graph track order]
+        foreach {key label} {x {Autoscale X} y {Autoscale Y} all {All axes}} {
             if {![llength $tracks]} {
                 $menu add command -label $label -state disabled
-                continue
+            } else {
+                set trackMenu($key) [menu $menu.$key -tearoff no]
+                $menu add cascade -label $label -menu $trackMenu($key)
             }
-            set trackMenu [menu $menu.$dimension -tearoff no]
-            $menu add cascade -label $label -menu $trackMenu
-            if {$dimension eq {x}} {
-                set axes [my UsedAxes x no]
-            }
-            foreach track $tracks {
-                if {$dimension eq {y}} {
-                    set axes [$graph track cget $track -yaxes]
-                }
-                my AddAutoscaleAxes $trackMenu $track $axes
-            }
+        }
+        foreach track $tracks {
+            set yAxes [$graph track cget $track -yaxes]
+            my AddAutoscaleAxes $trackMenu(x) $track $xAxes
+            my AddAutoscaleAxes $trackMenu(y) $track $yAxes
+            my AddAutoscaleCommand $trackMenu(all) $track [concat $xAxes $yAxes]
         }
     }
     method AddAutoscaleAxes {menu label axes} {
@@ -1953,33 +1956,43 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #  axes - ordered axis names for this choice.
         #
         # Returns: Nothing.
-        switch -- [llength $axes] {
-            0 {
-                $menu add command -label $label -state disabled
-            }
-            1 {
-                $menu add command -label $label -command [namespace code [list my AutoscaleAxis [lindex $axes 0]]]
-            }
-            default {
-                set axisMenu [menu $menu.axes[llength [winfo children $menu]] -tearoff no]
-                $menu add cascade -label $label -menu $axisMenu
-                foreach axis $axes {
-                    $axisMenu add command -label $axis -command [namespace code [list my AutoscaleAxis $axis]]
-                }
-            }
+        if {[llength $axes] <= 1} {
+            my AddAutoscaleCommand $menu $label $axes
+            return
+        }
+        set axisMenu [menu $menu.axes[llength [winfo children $menu]] -tearoff no]
+        $menu add cascade -label $label -menu $axisMenu
+        foreach axis $axes {
+            my AddAutoscaleCommand $axisMenu $axis [list $axis]
         }
     }
-    method AutoscaleAxis {axis} {
-        # Restores automatic limits and records the affected axis when zoom history is enabled.
+    method AddAutoscaleCommand {menu label axes} {
+        # Adds one action for the supplied axes, disabled when there are no eligible axes.
+        if {[llength $axes]} {
+            $menu add command -label $label -command [namespace code [list my AutoscaleAxes $axes]]
+        } else {
+            $menu add command -label $label -state disabled
+        }
+    }
+    method AutoscaleAxes {axes} {
+        # Restores automatic limits and records the changed axes as one navigation step.
         set graph $Subwidgets(graph)
-        if {([$graph axis cget $axis -min] eq {}) && ([$graph axis cget $axis -max] eq {})} {
+        set changed {}
+        foreach axis $axes {
+            if {([$graph axis cget $axis -min] ne {}) || ([$graph axis cget $axis -max] ne {})} {
+                lappend changed $axis
+            }
+        }
+        if {![llength $changed]} {
             return
         }
         if {[info exists ZoomInfo(stack)]} {
-            my SaveZoomState [list $axis]
+            my SaveZoomState $changed
             my ClearWheelAxisTarget
         }
-        $graph axis configure $axis -min {} -max {}
+        foreach axis $changed {
+            $graph axis configure $axis -min {} -max {}
+        }
         if {[info exists ZoomInfo(stack)]} {
             my FinishZoomTitle
         }

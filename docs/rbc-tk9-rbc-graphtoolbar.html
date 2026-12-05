@@ -937,14 +937,16 @@ view</strong> and <strong>Previous view</strong> controls. Enabling <code class=
 <strong>Crosshairs mode</strong> submenu selects Current point, Closest point, No marker, or Disabled. Its <strong>Closest
 crosshairs format</strong> submenu is enabled only in Closest point mode.  Formats follow the current graph
 representation, including Polar radians/degrees and configured Custom text.</p>
-<p>Enable <code class="docutils literal notranslate"><span class="pre">-autoscale</span></code> to add an <strong>Autoscale</strong> menu button. Choose <strong>Autoscale X</strong> or <strong>Autoscale Y</strong>.
+<p>Enable <code class="docutils literal notranslate"><span class="pre">-autoscale</span></code> to add an <strong>Autoscale</strong> menu button. Use <strong>Autoscale X</strong> or <strong>Autoscale Y</strong> to select one axis.
 A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
 Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
 On a trackgraph, choose the track first. Y choices come from that track’s <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code>, while X choices
 are shared across tracks. The menu follows the current track order and axis mappings each time it opens.</p>
-<p>Autoscaling clears the selected axis’s <code class="docutils literal notranslate"><span class="pre">-min</span></code> and <code class="docutils literal notranslate"><span class="pre">-max</span></code> so its limits follow the data again.
+<p><strong>All axes</strong> autoscales every eligible X and Y axis together. On a trackgraph, choose <strong>All axes</strong>
+and then the track name to autoscale the shared X axes and all Y axes owned by that track.</p>
+<p>Autoscaling clears <code class="docutils literal notranslate"><span class="pre">-min</span></code> and <code class="docutils literal notranslate"><span class="pre">-max</span></code> on each selected axis so its limits follow the data again.
 With <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> (including <code class="docutils literal notranslate"><span class="pre">-interactive</span></code>), each autoscale that changes a limit adds one navigation step.
-<strong>Previous view</strong> restores the selected axis’s prior limits, including a previously automatic bound.
+<strong>Previous view</strong> restores the affected axes’ prior limits, including a previously automatic bound.
 <strong>Reset view</strong> restores the earliest saved limits for each axis in the history.
 The toolbar button and menu are available as <code class="docutils literal notranslate"><span class="pre">autoscaleMenuButton</span></code> and <code class="docutils literal notranslate"><span class="pre">autoscaleMenu</span></code> through <code class="docutils literal notranslate"><span class="pre">subwidget</span></code>.</p>
 <p>Toolbar instances with <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code> expose <code class="docutils literal notranslate"><span class="pre">crosshairsMenuButton</span></code> and <code class="docutils literal notranslate"><span class="pre">crosshairsMenu</span></code> through <code class="docutils literal notranslate"><span class="pre">subwidget</span></code>.
@@ -1819,7 +1821,7 @@ the embedded graph.</p>
 <dd class="field-odd"><p>Modifier prefix required to start panning. The default is <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
 </dd>
 <dt class="field-even">-autoscale<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables menu controls for restoring automatic limits on a selected axis.</p>
+<dd class="field-even"><p>Enables menu controls for restoring automatic limits on one axis or all axes.</p>
 </dd>
 <dt class="field-odd">-crosshairs<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Enables enhanced crosshair interaction.</p>

@@ -192,15 +192,18 @@ view\fP and \fBPrevious view\fP controls\&. Enabling -crosshairs adds one \fBCro
 crosshairs format\fP submenu is enabled only in Closest point mode\&.  Formats follow the current graph
 representation, including Polar radians/degrees and configured Custom text\&.
 .PP
-Enable -autoscale to add an \fBAutoscale\fP menu button\&. Choose \fBAutoscale X\fP or \fBAutoscale Y\fP\&.
+Enable -autoscale to add an \fBAutoscale\fP menu button\&. Use \fBAutoscale X\fP or \fBAutoscale Y\fP to select one axis\&.
 A single eligible axis is rescaled immediately\&. With multiple axes, select the axis by name\&.
 Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid\&.
 On a trackgraph, choose the track first\&. Y choices come from that track's -yaxes, while X choices
 are shared across tracks\&. The menu follows the current track order and axis mappings each time it opens\&.
 .PP
-Autoscaling clears the selected axis's -min and -max so its limits follow the data again\&.
+\fBAll axes\fP autoscales every eligible X and Y axis together\&. On a trackgraph, choose \fBAll axes\fP
+and then the track name to autoscale the shared X axes and all Y axes owned by that track\&.
+.PP
+Autoscaling clears -min and -max on each selected axis so its limits follow the data again\&.
 With -zoom (including -interactive), each autoscale that changes a limit adds one navigation step\&.
-\fBPrevious view\fP restores the selected axis’s prior limits, including a previously automatic bound\&.
+\fBPrevious view\fP restores the affected axes’ prior limits, including a previously automatic bound\&.
 \fBReset view\fP restores the earliest saved limits for each axis in the history\&.
 The toolbar button and menu are available as autoscaleMenuButton and autoscaleMenu through subwidget\&.
 .PP
@@ -1040,7 +1043,7 @@ Event component which finishes a pan\&. The default is ButtonRelease-1\&. It is 
 Modifier prefix required to start panning\&. The default is Shift-\&.
 .TP
 -autoscale
-Enables menu controls for restoring automatic limits on a selected axis\&.
+Enables menu controls for restoring automatic limits on one axis or all axes\&.
 .TP
 -crosshairs
 Enables enhanced crosshair interaction\&.
