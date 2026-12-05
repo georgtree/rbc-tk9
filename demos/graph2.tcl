@@ -32,7 +32,7 @@ ExpandableText .details 800 {Availible actions} {
 
 ### Create the graph.
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark\
-                   -crosshairs -crosshairsmode current -scaletoggle y -activelegend -zoomwheel -pan]
+                   -crosshairs -crosshairsmode current -scaletoggle y -activelegend -zoomwheel -pan -autoscale]
 
 ### The configuration of the graph .g
 ####  (1) Set values for use as option defaults for the graph and its components

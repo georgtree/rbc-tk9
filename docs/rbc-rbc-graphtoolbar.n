@@ -207,6 +207,21 @@ With -zoom (including -interactive), each autoscale that changes a limit adds on
 \fBReset view\fP restores the earliest saved limits for each axis in the history\&.
 The toolbar button and menu are available as autoscaleMenuButton and autoscaleMenu through subwidget\&.
 .PP
+All toolbar buttons display only their monochrome SVG icons by default\&. To supply your own Tk images,
+pass a -buttonimages dictionary when creating the widget or update it later:
+.PP
+.RS 4n
+.nf
+set sight [image create photo -file sight\&.svg]
+::rbc::graphtoolbar \&.gtb -interactive -buttonimages [dict create crosshairs $sight]
+\&.gtb configure -buttonimages {crosshairs {}}
+.fi
+.RE
+.PP
+Keys are export, reset, previous, crosshairs, and autoscale\&. A partial update changes only
+the supplied keys\&. An empty image name restores that button's built-in icon\&. Keep application-owned images
+alive while the toolbar uses them\&. Context menu entries retain their text labels\&.
+.PP
 Toolbar instances with -crosshairs expose crosshairsMenuButton and crosshairsMenu through subwidget\&.
 These replace the former crosshair comboboxes and their labels\&. Menu selections and configuration properties
 stay synchronized; changing representation updates the available formats when the menu is opened\&.
@@ -810,6 +825,11 @@ for subsequently created elements, use option add *Element\&.ScaleSymbols yes us
 ┌─────────────────┬─────────────┬─────────────────────────┬─────────────────────────┬─────────────────┐
 │ Property        │ Key         │ Database name           │ Database class          │ Default         │
 ├─────────────────┼─────────────┼─────────────────────────┼─────────────────────────┼─────────────────┤
+│ buttonimages    │ export      │ gtbExportImage          │ GtbExportImage          │ {}              │
+│ buttonimages    │ reset       │ gtbResetImage           │ GtbResetImage           │ {}              │
+│ buttonimages    │ previous    │ gtbPreviousImage        │ GtbPreviousImage        │ {}              │
+│ buttonimages    │ crosshairs  │ gtbCrosshairsImage      │ GtbCrosshairsImage      │ {}              │
+│ buttonimages    │ autoscale   │ gtbAutoscaleImage       │ GtbAutoscaleImage       │ {}              │
 │ zoomtitleopts   │ -font       │ gtbZoomTitleFont        │ GtbZoomTitleFont        │ {Arial 18}      │
 │ zoomtitleopts   │ -foreground │ gtbZoomTitleForeground  │ GtbZoomTitleForeground  │ black           │
 │ zoomtitleopts   │ -shadow     │ gtbZoomTitleShadow      │ GtbZoomTitleShadow      │ yellow4         │
@@ -964,6 +984,9 @@ Initial requested width of the embedded RBC graph\&. The default is 800\&.
 -height pixels
 Initial requested height of the embedded RBC graph\&. The default is 600\&.
 .TP
+-buttonimages dictionary
+Initial Tk image overrides for toolbar buttons\&.
+.TP
 -controlmode mode
 Selects the user-interface control surface\&. Must be toolbar, contextmenu, or both\&. The default is both\&.
 .TP
@@ -1081,6 +1104,9 @@ Selects the persistent legend click cycle\&. Must be show-active-hide (the defau
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-buttonimages
+Readable, writable\&. Dictionary of application-owned Tk image names keyed by export, reset, previous, crosshairs, and autoscale\&. An empty value selects the built-in SVG\&. Querying returns all five keys\&. Partial updates preserve other overrides\&.
 .TP
 -closestcommand
 Readable, writable\&. Tcl command prefix for Custom closest-point text\&. Receives element x y info and returns the complete annotation\&. An empty prefix removes Custom from the available formats\&. See the Custom closest-point text section for coordinate semantics\&.

@@ -30,7 +30,7 @@ ExpandableText .details 800 {Availible actions} {
 
 ### Create the graph and configure its options
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode context -zoom -zoomtitle -zoommark\
-                   -crosshairs -crosshairsmode current -scaletoggle y -activelegend -zoomwheel -pan]
+                   -crosshairs -crosshairsmode current -scaletoggle y -activelegend -zoomwheel -pan -autoscale]
 proc MultiplexView {widget args} {
     $widget graph axis view y {*}$args
 }

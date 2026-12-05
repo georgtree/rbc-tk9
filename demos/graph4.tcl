@@ -115,7 +115,7 @@ set attributes {
     V39 v39 cyan    green  
 }
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark\
-                   -crosshairs -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan\
+                   -crosshairs -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan -autoscale\
                    -zoomboxopts {-outline white} -pointeropts {-outline white} -zoomtitleopts {-foreground white}]
 foreach {label yData outline color} $attributes {
     $graph graph element create $label -x x -y $yData -outline $outline -color $color -linewidth 2

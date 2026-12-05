@@ -167,6 +167,17 @@ namespace eval ::rbc::graphtoolbar {
         **Reset view** restores the earliest saved limits for each axis in the history.
         The toolbar button and menu are available as `autoscaleMenuButton` and `autoscaleMenu` through `subwidget`.
 
+        All toolbar buttons display only their monochrome SVG icons by default. To supply your own Tk images,
+        pass a `-buttonimages` dictionary when creating the widget or update it later:
+        ```tcl
+        set sight [image create photo -file sight.svg]
+        ::rbc::graphtoolbar .gtb -interactive -buttonimages [dict create crosshairs $sight]
+        .gtb configure -buttonimages {crosshairs {}}
+        ```
+        Keys are `export`, `reset`, `previous`, `crosshairs`, and `autoscale`. A partial update changes only
+        the supplied keys. An empty image name restores that button's built-in icon. Keep application-owned images
+        alive while the toolbar uses them. Context menu entries retain their text labels.
+
         Toolbar instances with `-crosshairs` expose `crosshairsMenuButton` and `crosshairsMenu` through `subwidget`.
         These replace the former crosshair comboboxes and their labels. Menu selections and configuration properties
         stay synchronized; changing representation updates the available formats when the menu is opened.
@@ -759,6 +770,11 @@ namespace eval ::rbc::graphtoolbar {
 
         | Property               | Key             | Database name                 | Database class                 | Default            |
         | ---------------------- | --------------- | ----------------------------- | ------------------------------ | ------------------ |
+        | `buttonimages`         | `export`        | `gtbExportImage`              | `GtbExportImage`               | `{}`               |
+        | `buttonimages`         | `reset`         | `gtbResetImage`               | `GtbResetImage`                | `{}`               |
+        | `buttonimages`         | `previous`      | `gtbPreviousImage`            | `GtbPreviousImage`             | `{}`               |
+        | `buttonimages`         | `crosshairs`    | `gtbCrosshairsImage`          | `GtbCrosshairsImage`           | `{}`               |
+        | `buttonimages`         | `autoscale`     | `gtbAutoscaleImage`           | `GtbAutoscaleImage`            | `{}`               |
         | `zoomtitleopts`        | `-font`         | `gtbZoomTitleFont`            | `GtbZoomTitleFont`             | `{Arial 18}`       |
         | `zoomtitleopts`        | `-foreground`   | `gtbZoomTitleForeground`      | `GtbZoomTitleForeground`       | `black`            |
         | `zoomtitleopts`        | `-shadow`       | `gtbZoomTitleShadow`          | `GtbZoomTitleShadow`           | `yellow4`          |
@@ -888,39 +904,38 @@ namespace eval ::rbc::graphtoolbar {
 }
 
 namespace eval ::rbc::graphtoolbar::icons {
-    image create photo [namespace current]::revertZoomIcon -data {
-        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA80lEQVQ4T6XS
-        vyvFURjH8dcdGJQy2G10J5NCksGkLAYZZDdQdzJYZPYXWCSL8hdISincslDy
-        H/gXkB/pyfke9367fW99vevU6fOc3vU8z2n4J418q0kvwQgm0M5JBWXBMK4w
-        irGcVtApGMIlxjGH51ypoBAM4gKTmMdjyvtSCG4wk+6dvOMBTzjCda4kCsEq
-        TtLjXXykPNqaTi0tYD+d71TvmsEsznGPJbzmyi/LOMQtVoqwvIVoI2Zxh8Wc
-        /hGbieFu4jiCsiCYwhY2ctJNC3to4qWXoB8DeMMODuoIglhzfLjtuoIzfGGt
-        rmAdnzitK8j8AHuAJRHeDpzYAAAAEGRlQkdCMjM3OUQzNTgxMUY5RThD0hfN
-        kgAAAABJRU5ErkJggg==
+    image create photo [namespace current]::revertZoomIcon -format $::tk::svgFmt -data {
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+            <path d="M5.5 2.4 1.4 6.6l4.1 3.9 M1.8 6.6h5.4c4.1 0 7 3.4 7 7.9"
+                  fill="none" stroke="black" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
     }
-    image create photo [namespace current]::resetZoomIcon -data {
-        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABMUlEQVQ4T6XS
-        u0oYURCH8Z9WKWy84BOIWhhFsMorpEyneAEjCEHEEEERTGFARFAL0UY0EO3S
-        2PoENhZGU6XRBLGwsLITkbPMHhcvSPSr/mdm99thztZ4JTU53dGGQXTiDHvY
-        xXV+okJV8AbrGMqVO47xHn9zJagKljCRTw9J07zFZa5UBGncw8hXkd/hD+rR
-        FL05zEYuKAXzmIp8gB6MYwujWIjeL3RFLigFO+iNnPiMZbTgKPaTSNPVRS4o
-        BSvxxcQputGOffxAX/Qu0By5oBR8wM/IJ5jG97iVBgxEbxv9kQtKQW0sriPO
-        j3ETy/6dKxVBojVGTlt/ihFs5NM9QaIRX/ExFvcvpIux5PSffMJa+cJ9wXMk
-        0ReMYTUV/leQ+IYZDGPzJYLEJM7TrbxUkLkFUMcyEU6YUh0AAAAQZGVCRzUz
-        MUU3ODlFMTQ5NkNCODeGbqU0AAAAAElFTkSuQmCC
+    image create photo [namespace current]::resetZoomIcon -format $::tk::svgFmt -data {
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+            <path d="m10.2 10.2 4.3 4.3" stroke="black" stroke-width="1.4" stroke-linecap="round"/>
+            <path fill-rule="evenodd" d="M12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z
+                M4.6 5.3l.8-.8 1.2 1.2 1.2-1.2.8.8-1.2 1.2 1.2 1.2-.8.8-1.2-1.2-1.2 1.2-.8-.8 1.2-1.2Z"/>
+        </svg>
     }
-    image create photo [namespace current]::exportDialogIcon -data {
-        iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABbklEQVQ4T43T
-        v0uWYRTG8Y9GFLg11BTRUhYRtEUOElRDSNbSENIeNAgtUVEKuvUPKNUWTkaL
-        gyVFNLhFDZZTREOQFSSUoanE4T2e9xV7we90n+u+7us894+nw/bYh69VtdBR
-        o61cw3scxQ10Y7Vmk3YBfbiIJ3iMU/hQsy1sBBxJ037swHGM4CUu4Xn6TqMX
-        C3iB+Qi4hdE0BNHpci4awljq4Z3HoayDwRBncTKFn9lhIgMGUw/O4llVDWYj
-        4BMOYCVN0XUJF7BeVqZwvqoGHyPgF7pwBcdwEwfxuWycwJuqmixGwN88g+jc
-        mad/Pb8gwoOn6M9xK8sbAWvYhdeYxDQGcCdv5F0t2cxqBPzB7pIavMU4HuFB
-        hv2PpQj4gT0lNbmLV5jBzlI3sxABcbeHS2pyH79xr5StzEVA3PeZkpqcw8N8
-        ne2YjoB4OMPYm0/6S9ZX0VPWBvEzfce33PrtCGhH7DsC44DDHAsXazb5B0mP
-        Sqp3iN9DAAAAEGRlQkdENUI2Mzk2QjM2MjhGMjJEQ8kP+QAAAABJRU5ErkJg
-        gg==
+    image create photo [namespace current]::exportDialogIcon -format $::tk::svgFmt -data {
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+            <path d="M2 3.4 10.2.6 3.3 8.1l3.7.3 3.2 4L13 3.1h.6c1.3 0 2.1.9 2.1 2.1v8.4
+                     c0 1.3-.9 2.2-2.2 2.2H2.3c-1.3 0-2.1-.9-2.1-2.2V5.5c0-1 .7-1.8 1.8-2.1Z
+                     M4.4 7.7 10.8.6 6.1 7.7Z"/>
+        </svg>
+    }
+    image create photo [namespace current]::crosshairsIcon -format $::tk::svgFmt -data {
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"
+             fill="none" stroke="black" stroke-width="1.4" stroke-linecap="round">
+            <circle cx="8" cy="8" r="4.8"/>
+            <path d="M8 1v4 M8 11v4 M1 8h4 M11 8h4"/>
+        </svg>
+    }
+    image create photo [namespace current]::autoscaleIcon -format $::tk::svgFmt -data {
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"
+             fill="none" stroke="black" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 10v4h4 M2 14l4.5-4.5 M10 2h4v4 M14 2 9.5 6.5"/>
+        </svg>
     }
 }
 
@@ -930,8 +945,16 @@ namespace eval ::rbc::graphtoolbar::icons {
 # xValue / yValue       data value on a particular named X/Y axis
 
 oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
-    variable Subwidgets
+    variable Subwidgets buttonimages
     initialize {
+        variable ButtonIcons
+        const ButtonIcons {
+            export     {exportButton exportDialogIcon}
+            reset      {resetZoomBut resetZoomIcon}
+            previous   {revertZoomBut revertZoomIcon}
+            crosshairs {crosshairsMenuButton crosshairsIcon}
+            autoscale  {autoscaleMenuButton autoscaleIcon}
+        }
         variable CrosshairsModeNames
         const CrosshairsModeNames {current closest none disabled}
         variable CrosshairsModeLabels
@@ -982,6 +1005,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                  override these defaults regardless of argument order. This is a construction-time switch.
                 -width pixels - Initial requested width of the embedded RBC graph. The default is `800`.
                 -height pixels - Initial requested height of the embedded RBC graph. The default is `600`.
+                -buttonimages dictionary - Initial Tk image overrides for toolbar buttons.
                 -controlmode mode - Selects the user-interface control surface. Must be `toolbar`, `contextmenu`, or\
                  `both`. The default is `both`.
                 -type type - Selects the embedded RBC widget. Must be `graph`, `barchart`, `stripchart`,
@@ -1043,6 +1067,11 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 (the default), `show-hide`, or `show-active`. Requires `-activelegend`.
             }
             propertydescriptions {
+                -buttonimages {
+                    Dictionary of application-owned Tk image names keyed by `export`, `reset`, `previous`,
+                    `crosshairs`, and `autoscale`. An empty value selects the built-in SVG. Querying returns all
+                    five keys. Partial updates preserve other overrides.
+                }
                 -crosshairsmode {
                     Selects enhanced crosshair behaviour.
 
@@ -1198,6 +1227,31 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 }
             }
         }
+    }
+    property buttonimages -set {
+        classvariable ButtonIcons
+        if {[info exists buttonimages]} {
+            set images $buttonimages
+        } else {
+            set images {}
+            foreach key [dict keys $ButtonIcons] {
+                set resource gtb[string totitle $key]Image
+                dict set images $key [option get $Subwidgets(toolbarFrame) $resource [string toupper $resource 0 0]]
+            }
+        }
+        dict for {key image} $value {
+            if {![dict exists $ButtonIcons $key]} {
+                return -code error "unknown -buttonimages key '$key'"
+            }
+            dict set images $key $image
+        }
+        dict for {key image} $images {
+            if {($image ne {}) && [catch {image type $image}]} {
+                return -code error "unknown Tk image '$image' for -buttonimages $key"
+            }
+        }
+        set buttonimages $images
+        my ApplyButtonImages
     }
     property crosshairsmode -set {
         classvariable CrosshairsModeNames
@@ -1557,6 +1611,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             path
             {-width= -default 800}
             {-height= -default 600}
+            {-buttonimages= -type dict -default {}}
             {-controlmode= -default both -enum {toolbar contextmenu both}}
             {-type= -default graph -enum {graph barchart stripchart polar trackgraph}}
             {-representation= -default polar -enum {polar smith}}
@@ -1616,6 +1671,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # available means general toolbar-state code does not need special
         # cases for the selected control surface.
         set Subwidgets(toolbarFrame) [ttk::frame $frameName.toolbarFr]
+        try {
+            my configure -buttonimages [dict get $arguments buttonimages]
+        } on error {message options} {
+            destroy $frameName
+            return -options $options $message
+        }
         set Subwidgets(graph) [::rbc::$GraphType $frameName.graph -width [dict get $arguments width]\
                                        -height [dict get $arguments height]]
         if {$GraphType eq {polar}} {
@@ -1647,7 +1708,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {$ControlMode in {toolbar both}} {
             set butCount -1
             set Subwidgets(exportButton) [ttk::menubutton $Subwidgets(toolbarFrame).exportButton -text Export\
-                                                  -image ::rbc::graphtoolbar::icons::exportDialogIcon -compound left]
+                                                  -compound image]
             set Subwidgets(exportMenu) [my CreateExportMenu $Subwidgets(exportButton).menu]
             $Subwidgets(exportButton) configure -menu $Subwidgets(exportMenu)
             grid $Subwidgets(exportButton) -row 0 -column [incr butCount] -sticky ns
@@ -1681,11 +1742,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             }
             if {$ControlMode in {toolbar both}} {
                 set Subwidgets(resetZoomBut) [ttk::button $Subwidgets(toolbarFrame).resetZoomBut -width 14\
-                                                      -image ::rbc::graphtoolbar::icons::resetZoomIcon\
                                                       -command [namespace code {my ResetAllZoom}] -style Toolbutton]
                 grid $Subwidgets(resetZoomBut) -row 0 -column [incr butCount] -sticky ns
                 set Subwidgets(revertZoomBut) [ttk::button $Subwidgets(toolbarFrame).revertZoomBut -width 14\
-                                                       -image ::rbc::graphtoolbar::icons::revertZoomIcon\
                                                        -command [namespace code {my ResetZoom}] -style Toolbutton]
                 grid $Subwidgets(revertZoomBut) -row 0 -column [incr butCount] -sticky ns
             }
@@ -1715,7 +1774,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             if {$ControlMode in {toolbar both}} {
                 set button $Subwidgets(toolbarFrame).crosshairsMenuButton
                 set menu $button.menu
-                set Subwidgets(crosshairsMenuButton) [ttk::menubutton $button -text Crosshairs -menu $menu]
+                set Subwidgets(crosshairsMenuButton) [ttk::menubutton $button -text Crosshairs -compound image\
+                                                          -menu $menu]
                 set Subwidgets(crosshairsMenu) [menu $menu -tearoff no]
                 $menu configure -postcommand [namespace code [list my UpdateCrosshairsControlMenu $menu]]
                 my AddCrosshairsMenuEntries $menu
@@ -1730,7 +1790,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set hasAutoscale [dict exists $arguments autoscale]
         if {$hasAutoscale && ($ControlMode in {toolbar both})} {
             set button $Subwidgets(toolbarFrame).autoscaleMenuButton
-            set Subwidgets(autoscaleMenuButton) [ttk::menubutton $button -text Autoscale -menu $button.menu]
+            set Subwidgets(autoscaleMenuButton) [ttk::menubutton $button -text Autoscale -compound image\
+                                                     -menu $button.menu]
             set Subwidgets(autoscaleMenu) [my CreateAutoscaleMenu $button.menu]
             grid $button -row 0 -column [incr butCount] -sticky ns -padx {6 0}
         }
@@ -1746,6 +1807,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {$ControlMode in {contextmenu both}} {
             my CreateContextMenu [dict exists $arguments zoom] [dict exists $arguments crosshairs] $hasAutoscale
         }
+        my ApplyButtonImages
         # Right-click is installed in all control modes.
         #
         # During a transient zoom/pan operation it cancels that operation
@@ -1857,6 +1919,20 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     }
 
     #### general private methods
+    method ApplyButtonImages {} {
+        # Applies the effective image to each button present on this toolbar.
+        classvariable ButtonIcons
+        dict for {key spec} $ButtonIcons {
+            lassign $spec button icon
+            if {[info exists Subwidgets($button)]} {
+                set image [dict get $buttonimages $key]
+                if {$image eq {}} {
+                    set image ::rbc::graphtoolbar::icons::$icon
+                }
+                $Subwidgets($button) configure -image [list $image]
+            }
+        }
+    }
     method CreateContextMenu {hasZoom hasCrosshairs hasAutoscale} {
         # Creates the right-click control menu for context-menu and both modes.
         #  hasZoom - true when zoom/navigation controls were enabled.
@@ -5433,8 +5509,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #
         # Returns: Nothing.
         set graph $Subwidgets(graph)
-        if {![info exists ZoomInfo(corner)] ||
-            ($ZoomInfo(corner) ne {B})} {
+        if {![info exists ZoomInfo(corner)] || ($ZoomInfo(corner) ne {B})} {
             return
         }
         # The pointer may leave the plotting area while dragging.

@@ -38,7 +38,7 @@ option add *activeLine.LineWidth 0
 ### Define graph and its elements:
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark\
                    -crosshairs -crosshairsmode closest -crosshairsclosestopts {-interpolate no} -scaletoggle all\
-                   -activelegend -zoomwheel -pan]
+                   -activelegend -zoomwheel -pan -autoscale]
 set length 250000
 $graph graph configure -title "Scatter Plot\n$length points"
 $graph graph xaxis configure -loose no -title {X Axis Label}

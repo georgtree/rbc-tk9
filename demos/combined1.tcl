@@ -63,7 +63,7 @@ ExpandableText .details 800 {Availible actions for scatter plot} {
 ### create the graph and configure its options
 . configure -background white
 set scatterGraph [graphtoolbar .gScatter -width 500 -height 500 -type graph -controlmode context -zoom -crosshairs\
-                          -crosshairsmode closest -crosshairsclosestopts {-interpolate no} -pan -zoomwheel]
+                          -crosshairsmode closest -crosshairsclosestopts {-interpolate no} -pan -zoomwheel -autoscale]
 $scatterGraph graph legend configure -hide yes 
 $scatterGraph graph configure -plotpadx 0 -plotpady 0 -background white
 $scatterGraph graph grid on

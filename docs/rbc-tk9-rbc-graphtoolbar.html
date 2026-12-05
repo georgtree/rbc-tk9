@@ -949,6 +949,16 @@ With <code class="docutils literal notranslate"><span class="pre">-zoom</span></
 <strong>Previous view</strong> restores the affected axes’ prior limits, including a previously automatic bound.
 <strong>Reset view</strong> restores the earliest saved limits for each axis in the history.
 The toolbar button and menu are available as <code class="docutils literal notranslate"><span class="pre">autoscaleMenuButton</span></code> and <code class="docutils literal notranslate"><span class="pre">autoscaleMenu</span></code> through <code class="docutils literal notranslate"><span class="pre">subwidget</span></code>.</p>
+<p>All toolbar buttons display only their monochrome SVG icons by default. To supply your own Tk images,
+pass a <code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code> dictionary when creating the widget or update it later:</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>sight<span class="w"> </span><span class="k">[</span><span class="nv">image</span><span class="w"> </span>create<span class="w"> </span>photo<span class="w"> </span><span class="o">-</span>file<span class="w"> </span>sight.svg<span class="k">]</span>
+<span class="o">::</span><span class="nv">rbc</span><span class="o">::</span>graphtoolbar<span class="w"> </span>.gtb<span class="w"> </span><span class="o">-</span>interactive<span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>create<span class="w"> </span>crosshairs<span class="w"> </span><span class="nv">$sight</span><span class="k">]</span>
+<span class="nv">.gtb</span><span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>buttonimages<span class="w"> </span><span class="k">{</span><span class="nv">crosshairs</span><span class="w"> </span><span class="k">{}}</span>
+</pre></div>
+</div>
+<p>Keys are <code class="docutils literal notranslate"><span class="pre">export</span></code>, <code class="docutils literal notranslate"><span class="pre">reset</span></code>, <code class="docutils literal notranslate"><span class="pre">previous</span></code>, <code class="docutils literal notranslate"><span class="pre">crosshairs</span></code>, and <code class="docutils literal notranslate"><span class="pre">autoscale</span></code>. A partial update changes only
+the supplied keys. An empty image name restores that button’s built-in icon. Keep application-owned images
+alive while the toolbar uses them. Context menu entries retain their text labels.</p>
 <p>Toolbar instances with <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code> expose <code class="docutils literal notranslate"><span class="pre">crosshairsMenuButton</span></code> and <code class="docutils literal notranslate"><span class="pre">crosshairsMenu</span></code> through <code class="docutils literal notranslate"><span class="pre">subwidget</span></code>.
 These replace the former crosshair comboboxes and their labels. Menu selections and configuration properties
 stay synchronized; changing representation updates the available formats when the menu is opened.</p>
@@ -1407,121 +1417,151 @@ for subsequently created elements, use <code class="docutils literal notranslate
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">buttonimages</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">export</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gtbExportImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GtbExportImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">buttonimages</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">reset</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gtbResetImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GtbResetImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">buttonimages</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">previous</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gtbPreviousImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GtbPreviousImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">buttonimages</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">crosshairs</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gtbCrosshairsImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GtbCrosshairsImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">buttonimages</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">autoscale</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">gtbAutoscaleImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GtbAutoscaleImage</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">{}</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-font</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTitleFont</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTitleFont</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{Arial</span> <span class="pre">18}</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-foreground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTitleForeground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTitleForeground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">black</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-shadow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTitleShadow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTitleShadow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">yellow4</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-anchor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTitleAnchor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTitleAnchor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">nw</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomtitleopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-coords</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTitleCoords</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTitleCoords</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{-Inf</span> <span class="pre">Inf}</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-dashes</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomOutlineDashes</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomOutlineDashes</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-linewidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomOutlineLineWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomOutlineLineWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-outline</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomOutlineColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomOutlineColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">grey</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoomboxopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-xor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomOutlineXor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomOutlineXor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">no</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-font</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextFont</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextFont</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">{ArialNarrow</span> <span class="pre">8}</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-anchor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextAnchor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextAnchor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ne</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-foreground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextForeground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextForeground</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">black</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-justify</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextJustify</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextJustify</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">left</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-padx</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextPadX</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextPadX</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-pady</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextPadY</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextPadY</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">4</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-formatx</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextXFormat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextXFormat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.4g</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-formaty</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextYFormat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextYFormat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">.4g</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkboxopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkboxopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-fill</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextBoxFill</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextBoxFill</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">#FFEB3B</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkboxopts</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkboxopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-outline</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextBoxOutline</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextBoxOutline</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">grey</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkboxopts</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">zoommarkboxopts</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-linewidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">gtbZoomTextBoxLineWidth</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GtbZoomTextBoxLineWidth</span></code></p></td>
@@ -1742,167 +1782,173 @@ the embedded graph.</p>
 <dt class="field-odd">-height pixels<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Initial requested height of the embedded RBC graph. The default is <code class="docutils literal notranslate"><span class="pre">600</span></code>.</p>
 </dd>
-<dt class="field-even">-controlmode mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Selects the user-interface control surface. Must be <code class="docutils literal notranslate"><span class="pre">toolbar</span></code>, <code class="docutils literal notranslate"><span class="pre">contextmenu</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p>
+<dt class="field-even">-buttonimages dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial Tk image overrides for toolbar buttons.</p>
 </dd>
-<dt class="field-odd">-type type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Selects the embedded RBC widget. Must be <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">barchart</span></code>, <code class="docutils literal notranslate"><span class="pre">stripchart</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, or <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
+<dt class="field-odd">-controlmode mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Selects the user-interface control surface. Must be <code class="docutils literal notranslate"><span class="pre">toolbar</span></code>, <code class="docutils literal notranslate"><span class="pre">contextmenu</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p>
 </dd>
-<dt class="field-even">-representation mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>For <code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">polar</span></code>, selects <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code> representation. The default is <code class="docutils literal notranslate"><span class="pre">polar</span></code>. It is ignored by the other graph types.</p>
+<dt class="field-even">-type type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Selects the embedded RBC widget. Must be <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">barchart</span></code>, <code class="docutils literal notranslate"><span class="pre">stripchart</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, or <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
 </dd>
-<dt class="field-odd">-smithgrid mode<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initializes the graph grid component’s <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code> option. For a Smith representation, selects <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">impedance</span></code>. Later changes use <code class="docutils literal notranslate"><span class="pre">$toolbar</span> <span class="pre">graph</span> <span class="pre">grid</span> <span class="pre">configure</span> <span class="pre">-smithgrid</span> <span class="pre">mode</span></code>.</p>
+<dt class="field-odd">-representation mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>For <code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">polar</span></code>, selects <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code> representation. The default is <code class="docutils literal notranslate"><span class="pre">polar</span></code>. It is ignored by the other graph types.</p>
 </dd>
-<dt class="field-even">-coordmark mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial value of the <code class="docutils literal notranslate"><span class="pre">-coordmark</span></code> configurable property. The default is <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p>
+<dt class="field-even">-smithgrid mode<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initializes the graph grid component’s <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code> option. For a Smith representation, selects <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">impedance</span></code>. Later changes use <code class="docutils literal notranslate"><span class="pre">$toolbar</span> <span class="pre">graph</span> <span class="pre">grid</span> <span class="pre">configure</span> <span class="pre">-smithgrid</span> <span class="pre">mode</span></code>.</p>
 </dd>
-<dt class="field-odd">-closestcommand commandPrefix<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Custom closest-point text callback. Receives <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">info</span></code>. The default is empty.</p>
+<dt class="field-odd">-coordmark mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial value of the <code class="docutils literal notranslate"><span class="pre">-coordmark</span></code> configurable property. The default is <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p>
 </dd>
-<dt class="field-even">-coordclosestmark mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial closest-point coordinate format. The default is <code class="docutils literal notranslate"><span class="pre">axis</span></code>. For a Smith widget with crosshairs enabled, initialization selects the normalized impedance or admittance format appropriate to <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code>.</p>
+<dt class="field-even">-closestcommand commandPrefix<span class="colon">:</span></dt>
+<dd class="field-even"><p>Custom closest-point text callback. Receives <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">info</span></code>. The default is empty.</p>
 </dd>
-<dt class="field-odd">-toolbarside side<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Places the visible toolbar at <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">top</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. This has no visible effect in context-menu mode.</p>
+<dt class="field-odd">-coordclosestmark mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial closest-point coordinate format. The default is <code class="docutils literal notranslate"><span class="pre">axis</span></code>. For a Smith widget with crosshairs enabled, initialization selects the normalized impedance or admittance format appropriate to <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code>.</p>
 </dd>
-<dt class="field-even">-zoom<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables rectangle zoom and navigation history.</p>
+<dt class="field-even">-toolbarside side<span class="colon">:</span></dt>
+<dd class="field-even"><p>Places the visible toolbar at <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">top</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. This has no visible effect in context-menu mode.</p>
 </dd>
-<dt class="field-odd">-zoomstartbut event<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Event component which starts rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
+<dt class="field-odd">-zoom<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables rectangle zoom and navigation history.</p>
 </dd>
-<dt class="field-even">-zoomendbut event<span class="colon">:</span></dt>
-<dd class="field-even"><p>Event component which finishes rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. The finish event is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-zoommod</span></code>.</p>
+<dt class="field-even">-zoomstartbut event<span class="colon">:</span></dt>
+<dd class="field-even"><p>Event component which starts rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoombackbut event<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Event component which restores the previous view. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-2</span></code>.</p>
+<dt class="field-odd">-zoomendbut event<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Event component which finishes rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. The finish event is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-zoommod</span></code>.</p>
 </dd>
-<dt class="field-even">-zoommod modifier<span class="colon">:</span></dt>
-<dd class="field-even"><p>Tk event modifier prefix used for the zoom start and previous-view bindings. The default is <code class="docutils literal notranslate"><span class="pre">Any-</span></code>.</p>
+<dt class="field-even">-zoombackbut event<span class="colon">:</span></dt>
+<dd class="field-even"><p>Event component which restores the previous view. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-2</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoomwheel<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables mouse-wheel zoom. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-odd">-zoommod modifier<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Tk event modifier prefix used for the zoom start and previous-view bindings. The default is <code class="docutils literal notranslate"><span class="pre">Any-</span></code>.</p>
 </dd>
-<dt class="field-even">-zoomwheelscale factor<span class="colon">:</span></dt>
-<dd class="field-even"><p>Multiplicative wheel-zoom step. Must be a finite number greater than <code class="docutils literal notranslate"><span class="pre">1.0</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">1.1</span></code>.</p>
+<dt class="field-even">-zoomwheel<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables mouse-wheel zoom. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoomwheelmod modifier<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Modifier prefix for MouseWheel zoom. The default is <code class="docutils literal notranslate"><span class="pre">Control-</span></code>.</p>
+<dt class="field-odd">-zoomwheelscale factor<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Multiplicative wheel-zoom step. Must be a finite number greater than <code class="docutils literal notranslate"><span class="pre">1.0</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">1.1</span></code>.</p>
 </dd>
-<dt class="field-even">-zoomtitle<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> marker. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-even">-zoomwheelmod modifier<span class="colon">:</span></dt>
+<dd class="field-even"><p>Modifier prefix for MouseWheel zoom. The default is <code class="docutils literal notranslate"><span class="pre">Control-</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoomtitleopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-odd">-zoomtitle<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> marker. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
 </dd>
-<dt class="field-even">-zoomboxopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-even">-zoomtitleopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoommark<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Displays coordinate annotations at rectangle-zoom corners. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-odd">-zoomboxopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
 </dd>
-<dt class="field-even">-zoommarkopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-even">-zoommark<span class="colon">:</span></dt>
+<dd class="field-even"><p>Displays coordinate annotations at rectangle-zoom corners. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoommarkboxopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-odd">-zoommarkopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
 </dd>
-<dt class="field-even">-pan<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables plot-area panning. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> because panning shares the zoom navigation history.</p>
+<dt class="field-even">-zoommarkboxopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code> property. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
 </dd>
-<dt class="field-odd">-panstartbut event<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Event component which starts a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
+<dt class="field-odd">-pan<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables plot-area panning. Requires <code class="docutils literal notranslate"><span class="pre">-zoom</span></code> because panning shares the zoom navigation history.</p>
 </dd>
-<dt class="field-even">-panendbut event<span class="colon">:</span></dt>
-<dd class="field-even"><p>Event component which finishes a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. It is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-panmod</span></code>.</p>
+<dt class="field-even">-panstartbut event<span class="colon">:</span></dt>
+<dd class="field-even"><p>Event component which starts a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
 </dd>
-<dt class="field-odd">-panmod modifier<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Modifier prefix required to start panning. The default is <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
+<dt class="field-odd">-panendbut event<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Event component which finishes a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. It is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-panmod</span></code>.</p>
 </dd>
-<dt class="field-even">-autoscale<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables menu controls for restoring automatic limits on one axis or all axes.</p>
+<dt class="field-even">-panmod modifier<span class="colon">:</span></dt>
+<dd class="field-even"><p>Modifier prefix required to start panning. The default is <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
 </dd>
-<dt class="field-odd">-crosshairs<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables enhanced crosshair interaction.</p>
+<dt class="field-odd">-autoscale<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables menu controls for restoring automatic limits on one axis or all axes.</p>
 </dd>
-<dt class="field-even">-pointeropts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code> property. Configures the bitmap pointer used to mark closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>.</p>
+<dt class="field-even">-crosshairs<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables enhanced crosshair interaction.</p>
 </dd>
-<dt class="field-odd">-crosshairsmode mode<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial crosshair mode. Must be <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">closest</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-odd">-pointeropts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code> property. Configures the bitmap pointer used to mark closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairsopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial RBC crosshair line options. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-even">-crosshairsmode mode<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial crosshair mode. Must be <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">closest</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-odd">-crosshairsmarkopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial text-marker and numeric-format options used by current and closest annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-odd">-crosshairsopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial RBC crosshair line options. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairsmarkboxopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial background-box options for crosshair annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-even">-crosshairsmarkopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial text-marker and numeric-format options used by current and closest annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-odd">-crosshairsclosestopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial closest-search options. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code>, <code class="docutils literal notranslate"><span class="pre">-halo</span></code>, <code class="docutils literal notranslate"><span class="pre">-single</span></code>, and <code class="docutils literal notranslate"><span class="pre">-hide</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-odd">-crosshairsmarkboxopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial background-box options for crosshair annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairsbarlineopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial line-marker options for closest-bar dimension annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-even">-crosshairsclosestopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial closest-search options. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code>, <code class="docutils literal notranslate"><span class="pre">-halo</span></code>, <code class="docutils literal notranslate"><span class="pre">-single</span></code>, and <code class="docutils literal notranslate"><span class="pre">-hide</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-odd">-scaletoggle axes<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables interactive linear/logarithmic scale toggling on the specified axis list. <code class="docutils literal notranslate"><span class="pre">all</span></code> selects all axes existing at construction time.</p>
+<dt class="field-odd">-crosshairsbarlineopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial line-marker options for closest-bar dimension annotations. Requires <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-even">-activelegend<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables hover activation and Button-1 interaction on legend entries.</p>
+<dt class="field-even">-scaletoggle axes<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables interactive linear/logarithmic scale toggling on the specified axis list. <code class="docutils literal notranslate"><span class="pre">all</span></code> selects all axes existing at construction time.</p>
 </dd>
-<dt class="field-odd">-activelegendmode mode<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Selects the persistent legend click cycle. Must be <code class="docutils literal notranslate"><span class="pre">show-active-hide</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">show-hide</span></code>, or <code class="docutils literal notranslate"><span class="pre">show-active</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-activelegend</span></code>.</p>
+<dt class="field-odd">-activelegend<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables hover activation and Button-1 interaction on legend entries.</p>
+</dd>
+<dt class="field-even">-activelegendmode mode<span class="colon">:</span></dt>
+<dd class="field-even"><p>Selects the persistent legend click cycle. Must be <code class="docutils literal notranslate"><span class="pre">show-active-hide</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">show-hide</span></code>, or <code class="docutils literal notranslate"><span class="pre">show-active</span></code>. Requires <code class="docutils literal notranslate"><span class="pre">-activelegend</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Properties</p>
 <dl class="field-list simple">
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-closestcommand</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Tcl command prefix for Custom closest-point text. Receives <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">info</span></code> and returns the complete annotation. An empty prefix removes Custom from the available formats. See the Custom closest-point text section for coordinate semantics.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-buttonimages</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary of application-owned Tk image names keyed by <code class="docutils literal notranslate"><span class="pre">export</span></code>, <code class="docutils literal notranslate"><span class="pre">reset</span></code>, <code class="docutils literal notranslate"><span class="pre">previous</span></code>, <code class="docutils literal notranslate"><span class="pre">crosshairs</span></code>, and <code class="docutils literal notranslate"><span class="pre">autoscale</span></code>. An empty value selects the built-in SVG. Querying returns all five keys. Partial updates preserve other overrides.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-coordclosestmark</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Selects the value representation used for closest-point annotations. The valid values depend on the current graph representation: - ordinary graph/barchart/stripchart: <code class="docutils literal notranslate"><span class="pre">axis</span></code> - Polar: <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">complex</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">polardegrees</span></code> - Smith: <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">gamma</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedimpedance</span></code>, <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedadmittance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code> <code class="docutils literal notranslate"><span class="pre">custom</span></code> is also available when <code class="docutils literal notranslate"><span class="pre">-closestcommand</span></code> is nonempty. The toolbar and context-menu selectors are synchronized with this property.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-closestcommand</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Tcl command prefix for Custom closest-point text. Receives <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">info</span></code> and returns the complete annotation. An empty prefix removes Custom from the available formats. See the Custom closest-point text section for coordinate semantics.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-coordmark</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Selects the coordinate representation used by current-position crosshair markers and rectangle-zoom corner markers. Accepted values are <code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">complex</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">polardegrees</span></code>, <code class="docutils literal notranslate"><span class="pre">gamma</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedimpedance</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedimpedanceri</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedadmittance</span></code>, and <code class="docutils literal notranslate"><span class="pre">normalizedadmittanceri</span></code>. <code class="docutils literal notranslate"><span class="pre">auto</span></code> uses ordinary axis values except on a Smith chart, where normalized impedance/admittance real and imaginary components are selected according to the Smith grid.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-coordclosestmark</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Selects the value representation used for closest-point annotations. The valid values depend on the current graph representation: - ordinary graph/barchart/stripchart: <code class="docutils literal notranslate"><span class="pre">axis</span></code> - Polar: <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">complex</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">polardegrees</span></code> - Smith: <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">gamma</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedimpedance</span></code>, <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedadmittance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code> <code class="docutils literal notranslate"><span class="pre">custom</span></code> is also available when <code class="docutils literal notranslate"><span class="pre">-closestcommand</span></code> is nonempty. The toolbar and context-menu selectors are synchronized with this property.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-crosshairsbarlineopts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary configuring the dimension line used when the closest result is a bar. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, and <code class="docutils literal notranslate"><span class="pre">-arrowshape</span></code>. <code class="docutils literal notranslate"><span class="pre">-arrowshape</span></code> contains the three screen distances used by an RBC line-marker arrowhead. Initial values come from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsBarLine*</span></code> Tk option-database resources.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-coordmark</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Selects the coordinate representation used by current-position crosshair markers and rectangle-zoom corner markers. Accepted values are <code class="docutils literal notranslate"><span class="pre">auto</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">complex</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">polardegrees</span></code>, <code class="docutils literal notranslate"><span class="pre">gamma</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedimpedance</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedimpedanceri</span></code>, <code class="docutils literal notranslate"><span class="pre">normalizedadmittance</span></code>, and <code class="docutils literal notranslate"><span class="pre">normalizedadmittanceri</span></code>. <code class="docutils literal notranslate"><span class="pre">auto</span></code> uses ordinary axis values except on a Smith chart, where normalized impedance/admittance real and imaginary components are selected according to the Smith grid.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsclosestopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Dictionary controlling closest-element searches. Recognized keys and defaults are: <code class="docutils literal notranslate"><span class="pre">tcl</span> <span class="pre">-interpolate</span> <span class="pre">yes</span> <span class="pre">-halo</span> <span class="pre">10</span> <span class="pre">-single</span> <span class="pre">yes</span> <span class="pre">-hide</span> <span class="pre">yes</span></code> <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code> is forwarded to <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">closest</span></code>. <code class="docutils literal notranslate"><span class="pre">-halo</span></code> is the search distance in pixels. <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">yes</span></code> selects one globally closest result; <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">no</span></code> searches every visible element separately. <code class="docutils literal notranslate"><span class="pre">-hide</span></code> controls visibility of the ordinary RBC crosshair lines while closest annotations are displayed.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsbarlineopts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary configuring the dimension line used when the closest result is a bar. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, and <code class="docutils literal notranslate"><span class="pre">-arrowshape</span></code>. <code class="docutils literal notranslate"><span class="pre">-arrowshape</span></code> contains the three screen distances used by an RBC line-marker arrowhead. Initial values come from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsBarLine*</span></code> Tk option-database resources.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-crosshairsmarkboxopts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary configuring the polygon background behind current and closest text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-fill</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>. If fill and outline are both empty, no background is drawn. Initial values come from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsTextBox*</span></code> Tk option-database resources.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-crosshairsclosestopts</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Dictionary controlling closest-element searches. Recognized keys and defaults are: <code class="docutils literal notranslate"><span class="pre">tcl</span> <span class="pre">-interpolate</span> <span class="pre">yes</span> <span class="pre">-halo</span> <span class="pre">10</span> <span class="pre">-single</span> <span class="pre">yes</span> <span class="pre">-hide</span> <span class="pre">yes</span></code> <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code> is forwarded to <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">closest</span></code>. <code class="docutils literal notranslate"><span class="pre">-halo</span></code> is the search distance in pixels. <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">yes</span></code> selects one globally closest result; <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">no</span></code> searches every visible element separately. <code class="docutils literal notranslate"><span class="pre">-hide</span></code> controls visibility of the ordinary RBC crosshair lines while closest annotations are displayed.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsmarkopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Dictionary configuring current/closest text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, <code class="docutils literal notranslate"><span class="pre">-justify</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-padx</span></code>, <code class="docutils literal notranslate"><span class="pre">-pady</span></code>, <code class="docutils literal notranslate"><span class="pre">-formatx</span></code>, <code class="docutils literal notranslate"><span class="pre">-formaty</span></code>, and <code class="docutils literal notranslate"><span class="pre">-formatparam</span></code>. The three format keys are <code class="docutils literal notranslate"><span class="pre">format</span></code> conversion bodies, for example <code class="docutils literal notranslate"><span class="pre">.4g</span></code>. <code class="docutils literal notranslate"><span class="pre">-formatparam</span></code> is used when a closest element supplies <code class="docutils literal notranslate"><span class="pre">info(param)</span></code>. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsText*</span></code> Tk option-database resources.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsmarkboxopts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary configuring the polygon background behind current and closest text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-fill</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>. If fill and outline are both empty, no background is drawn. Initial values come from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsTextBox*</span></code> Tk option-database resources.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-crosshairsmode</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Selects enhanced crosshair behaviour. Accepted values are <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, and <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. <code class="docutils literal notranslate"><span class="pre">current</span></code> annotates the current pointer coordinates. <code class="docutils literal notranslate"><span class="pre">closest</span></code> annotates nearby plotted data. <code class="docutils literal notranslate"><span class="pre">none</span></code> leaves only ordinary RBC crosshair lines. <code class="docutils literal notranslate"><span class="pre">disabled</span></code> suppresses both lines and annotation markers. This property is intended for an instance created with <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-crosshairsmarkopts</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Dictionary configuring current/closest text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, <code class="docutils literal notranslate"><span class="pre">-justify</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-padx</span></code>, <code class="docutils literal notranslate"><span class="pre">-pady</span></code>, <code class="docutils literal notranslate"><span class="pre">-formatx</span></code>, <code class="docutils literal notranslate"><span class="pre">-formaty</span></code>, and <code class="docutils literal notranslate"><span class="pre">-formatparam</span></code>. The three format keys are <code class="docutils literal notranslate"><span class="pre">format</span></code> conversion bodies, for example <code class="docutils literal notranslate"><span class="pre">.4g</span></code>. <code class="docutils literal notranslate"><span class="pre">-formatparam</span></code> is used when a closest element supplies <code class="docutils literal notranslate"><span class="pre">info(param)</span></code>. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsText*</span></code> Tk option-database resources.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Dictionary configuring the underlying RBC crosshair lines. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-color</span></code>, and <code class="docutils literal notranslate"><span class="pre">-dashes</span></code>. Initial values come from <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsLineWidth</span></code>, <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsColor</span></code>, and <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsDashes</span></code>.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsmode</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Selects enhanced crosshair behaviour. Accepted values are <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, and <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. <code class="docutils literal notranslate"><span class="pre">current</span></code> annotates the current pointer coordinates. <code class="docutils literal notranslate"><span class="pre">closest</span></code> annotates nearby plotted data. <code class="docutils literal notranslate"><span class="pre">none</span></code> leaves only ordinary RBC crosshair lines. <code class="docutils literal notranslate"><span class="pre">disabled</span></code> suppresses both lines and annotation markers. This property is intended for an instance created with <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code>.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary configuring the bitmap pointer used to identify closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>. <code class="docutils literal notranslate"><span class="pre">-outline</span></code> specifies the bitmap foreground color. <code class="docutils literal notranslate"><span class="pre">-rotate</span></code> specifies its rotation angle in degrees. Initial values come from <code class="docutils literal notranslate"><span class="pre">gtbPointerOutline</span></code> and <code class="docutils literal notranslate"><span class="pre">gtbPointerRotate</span></code>.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-crosshairsopts</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Dictionary configuring the underlying RBC crosshair lines. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-color</span></code>, and <code class="docutils literal notranslate"><span class="pre">-dashes</span></code>. Initial values come from <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsLineWidth</span></code>, <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsColor</span></code>, and <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsDashes</span></code>.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Dictionary configuring the rectangle-zoom outline. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-dashes</span></code>, <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-xor</span></code>. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomOutline*</span></code> Tk option-database resources.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary configuring the bitmap pointer used to identify closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>. <code class="docutils literal notranslate"><span class="pre">-outline</span></code> specifies the bitmap foreground color. <code class="docutils literal notranslate"><span class="pre">-rotate</span></code> specifies its rotation angle in degrees. Initial values come from <code class="docutils literal notranslate"><span class="pre">gtbPointerOutline</span></code> and <code class="docutils literal notranslate"><span class="pre">gtbPointerRotate</span></code>.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary configuring the polygon drawn behind each rectangle-corner text marker. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-fill</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>. If both fill and outline are empty, no background polygon is drawn. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomTextBox*</span></code> option-database resources.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Dictionary configuring the rectangle-zoom outline. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-dashes</span></code>, <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-xor</span></code>. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomOutline*</span></code> Tk option-database resources.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Dictionary configuring rectangle-corner text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, <code class="docutils literal notranslate"><span class="pre">-justify</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-padx</span></code>, <code class="docutils literal notranslate"><span class="pre">-pady</span></code>, <code class="docutils literal notranslate"><span class="pre">-formatx</span></code>, and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code>. <code class="docutils literal notranslate"><span class="pre">-formatx</span></code> and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code> are <code class="docutils literal notranslate"><span class="pre">format</span></code> conversion bodies such as <code class="docutils literal notranslate"><span class="pre">.4g</span></code>; the leading <code class="docutils literal notranslate"><span class="pre">%</span></code> is supplied internally. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomText*</span></code> option-database resources.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary configuring the polygon drawn behind each rectangle-corner text marker. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-fill</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>. If both fill and outline are empty, no background polygon is drawn. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomTextBox*</span></code> option-database resources.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomtitle</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Boolean controlling the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> annotation produced after a completed navigation operation. This property is meaningful for instances created with <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Dictionary configuring rectangle-corner text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, <code class="docutils literal notranslate"><span class="pre">-justify</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-padx</span></code>, <code class="docutils literal notranslate"><span class="pre">-pady</span></code>, <code class="docutils literal notranslate"><span class="pre">-formatx</span></code>, and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code>. <code class="docutils literal notranslate"><span class="pre">-formatx</span></code> and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code> are <code class="docutils literal notranslate"><span class="pre">format</span></code> conversion bodies such as <code class="docutils literal notranslate"><span class="pre">.4g</span></code>; the leading <code class="docutils literal notranslate"><span class="pre">%</span></code> is supplied internally. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomText*</span></code> option-database resources.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Dictionary of RBC text-marker options used for the transient zoom-level title. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-shadow</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, and <code class="docutils literal notranslate"><span class="pre">-coords</span></code>. Initial values are obtained from the corresponding <code class="docutils literal notranslate"><span class="pre">gtbZoomTitle*</span></code> Tk option-database resources.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomtitle</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Boolean controlling the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> annotation produced after a completed navigation operation. This property is meaningful for instances created with <code class="docutils literal notranslate"><span class="pre">-zoom</span></code>.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Dictionary of RBC text-marker options used for the transient zoom-level title. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-shadow</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, and <code class="docutils literal notranslate"><span class="pre">-coords</span></code>. Initial values are obtained from the corresponding <code class="docutils literal notranslate"><span class="pre">gtbZoomTitle*</span></code> Tk option-database resources.</p>
 </dd>
 </dl>
 <section id="constructor">

@@ -32,7 +32,7 @@ option add *HighlightThickness 0
 
 ### Define graph:
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark\
-                   -crosshairs -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan]
+                   -crosshairs -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan -autoscale]
 
 $graph graph legend configure -font {TkFixedFont 10} -position plotarea -anchor nw -background white
 $graph graph axis configure y -logscale yes

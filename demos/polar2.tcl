@@ -23,7 +23,7 @@ ExpandableText .details 600 {Availible actions} {
 
 ### Create the graph and configure its options
 set graph [graphtoolbar .g -width 700 -height 600 -type polar -representation smith -controlmode context -zoom\
-                   -zoomtitle -zoommark -crosshairs -crosshairsmode closest -activelegend -zoomwheel -pan]
+                   -zoomtitle -zoommark -crosshairs -crosshairsmode closest -activelegend -zoomwheel -pan -autoscale]
 
 ### read data from file
 set data [ReadCsv [file join $DemoDir data filter_s11.csv]]

@@ -67,7 +67,7 @@ source $DemoDir/scripts/graph46.tcl
 
 ### Define graph and its elements:
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark\
-                   -crosshairs -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan\
+                   -crosshairs -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan -autoscale\
                    -zoomboxopts {-outline white} -pointeropts {-outline white} -zoomtitleopts {-foreground white}]
 $graph graph legend configure -anchor nw -position .legend
 for {set i 1} {$i<=39} {incr i} {

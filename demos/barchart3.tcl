@@ -48,7 +48,7 @@ proc FormatLabel {w value} {
     return [lindex $info 4]
 }
 set barchart [graphtoolbar .bc -width 800 -height 500 -type barchart -zoom -zoomtitle -zoommark -crosshairs\
-                      -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan]
+                      -crosshairsmode closest -scaletoggle y -activelegend -zoomwheel -pan -autoscale]
 
 $barchart graph configure -invert true -baseline 1.2
 $barchart graph xaxis configure -command FormatLabel -descending true

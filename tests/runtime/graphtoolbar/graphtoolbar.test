@@ -6564,6 +6564,69 @@ test graphtoolbar.200.1 {All axes autoscales shared X and every Y axis of the se
     list [MenuDescription $tracks] $limits $restored
 } -cleanup {destroy $widget} -result {{{command lower} {command upper}} {{} {} {} {} 10} {10 100 1 5 20}}
 
+#### toolbar button images
+test graphtoolbar.201.1 {toolbar buttons use SVG defaults and display only their icons} -setup {
+    set widget [graphtoolbar .gtb -interactive]
+} -body {
+    set formats {}
+    foreach button {exportButton resetZoomBut revertZoomBut crosshairsMenuButton autoscaleMenuButton} {
+        set image [lindex [[$widget subwidget $button] cget -image] 0]
+        lappend formats [lindex [$image cget -format] 0]
+    }
+    list $formats [[$widget subwidget exportButton] cget -compound]\
+            [[$widget subwidget crosshairsMenuButton] cget -compound]\
+            [[$widget subwidget autoscaleMenuButton] cget -compound]
+} -cleanup {destroy $widget} -result {{svg svg svg svg svg} image image image}
+
+test graphtoolbar.202.1 {per-instance image overrides support partial updates and restoring built-ins} -setup {
+    set photo [image create photo {custom toolbar image} -width 18 -height 18]
+    set bitmap [image create bitmap]
+    set plain [graphtoolbar .plain -interactive]
+    set widget [graphtoolbar .gtb -interactive -buttonimages [dict create reset $photo autoscale $photo]]
+} -body {
+    set reset [$widget subwidget resetZoomBut]
+    set autoscale [$widget subwidget autoscaleMenuButton]
+    set before [lindex [$reset cget -image] 0]
+    $widget configure -buttonimages [dict create reset {} previous $bitmap]
+    set current [$widget configure -buttonimages]
+    set result [list $before [expr {[$reset cget -image] eq [[$plain subwidget resetZoomBut] cget -image]}]\
+                        [lindex [$autoscale cget -image] 0] [dict get $current reset]\
+                        [expr {[lindex [[$widget subwidget revertZoomBut] cget -image] 0] eq $bitmap}]]
+    destroy $widget
+    lappend result [image type $photo] [image type $bitmap]
+} -cleanup {
+    destroy .gtb .plain
+    image delete $photo $bitmap
+} -result {{custom toolbar image} 1 {custom toolbar image} {} 1 photo bitmap}
+
+test graphtoolbar.203.1 {invalid updates leave the current toolbar images intact} -setup {
+    set photo [image create photo]
+    set widget [graphtoolbar .gtb]
+    set button [$widget subwidget exportButton]
+    set before [$button cget -image]
+} -body {
+    list [catch {$widget configure -buttonimages [dict create export $photo previous missingImage]}]\
+            [catch {$widget configure -buttonimages [dict create missingKey $photo]}]\
+            [expr {[$button cget -image] eq $before}] [dict get [$widget configure -buttonimages] export]
+} -cleanup {
+    destroy $widget
+    image delete $photo
+} -result {1 1 1 {}}
+
+test graphtoolbar.204.1 {option database and explicit overrides work in context-menu mode} -setup {
+    set photo [image create photo]
+    option add *gtb.toolbarFr.gtbCrosshairsImage $photo
+    set widget [graphtoolbar .gtb -controlmode contextmenu -buttonimages [dict create autoscale $photo]]
+} -body {
+    set images [$widget configure -buttonimages]
+    list [expr {[dict get $images crosshairs] eq $photo}] [expr {[dict get $images autoscale] eq $photo}]\
+            [winfo children [$widget subwidget toolbarFrame]]
+} -cleanup {
+    option add *gtb.toolbarFr.gtbCrosshairsImage {}
+    destroy $widget
+    image delete $photo
+} -result {1 1 {}}
+
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests
 }

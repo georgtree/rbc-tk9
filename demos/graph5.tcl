@@ -44,7 +44,7 @@ for {set i 1} {$i<=11} {incr i} {
 ### Define graph and its elements:
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark\
                    -crosshairs -crosshairsmode closest -crosshairsclosestopts {-interpolate no} -scaletoggle all\
-                   -activelegend -zoomwheel -pan]
+                   -activelegend -zoomwheel -pan -autoscale]
 
 set Dem [file join $DemoDir bitmaps hobbes]
 set attributes [string map [list @ @$Dem] {

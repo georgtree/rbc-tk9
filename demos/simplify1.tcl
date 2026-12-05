@@ -42,7 +42,7 @@ Shift + left drag to pan. Restore the view with the toolbar.
 
 option add *HighlightThickness 0
 set graph [graphtoolbar .g -width 900 -height 550 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark -pan\
-                   -zoomwheel -crosshairs -crosshairsmode closest -crosshairsclosestopts {-interpolate no}]
+                   -zoomwheel -crosshairs -crosshairsmode closest -crosshairsclosestopts {-interpolate no} -autoscale]
 $graph graph configure -title {Polyline simplification}
 $graph graph xaxis configure -title {X (radians)} -loose no
 $graph graph yaxis configure -title Y

@@ -52,7 +52,7 @@ ExpandableText .details 800 {Availible actions} {
 ### Create and configure the graph
 set graph [graphtoolbar .g -width 800 -height 500 -type graph -controlmode toolbar -zoom -zoomtitle -zoommark\
                    -crosshairs -crosshairsmode closest -crosshairsclosestopts {-interpolate no} -scaletoggle y\
-                   -activelegend -zoomwheel -pan]
+                   -activelegend -zoomwheel -pan -autoscale]
 $graph graph grid on
 $graph graph legend configure -hide yes
 $graph graph axis configure y -title {density, g/cm^3} -min -1 -max 25

@@ -68,7 +68,7 @@ proc Calculate {} {
 proc MakeGraph {path title xTitle yTitle} {
     set graph [graphtoolbar $path -width 520 -height 220 -type graph -controlmode context -zoom -zoomtitle\
                        -zoommark -crosshairs -crosshairsmode closest -crosshairsclosestopts {-interpolate no} -pan\
-                       -zoomwheel -activelegend]
+                       -zoomwheel -activelegend -autoscale]
     $graph graph configure -title $title
     $graph graph xaxis configure -title $xTitle -loose no
     $graph graph yaxis configure -title $yTitle
