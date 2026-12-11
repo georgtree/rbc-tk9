@@ -19,11 +19,17 @@ rbc::graphtoolbar - Commands in namespace rbc::graphtoolbar
 .br
 \fBGRAPHTOOLBAROBJ graph\fP \fI?graphCommand \&.\&.\&.?\fP
 .br
+\fBGRAPHTOOLBAROBJ history\fP \fIoperation ?arg \&.\&.\&.?\fP
+.br
+\fBGRAPHTOOLBAROBJ legend\fP \fIoperation element ?state?\fP
+.br
 \fBGRAPHTOOLBAROBJ names\fP
 .br
 \fBGRAPHTOOLBAROBJ setAxisActiveScale\fP \fIaxes ?-disabled? ?-event event? ?-background color?\fP
 .br
 \fBGRAPHTOOLBAROBJ subwidget\fP \fIname\fP
+.br
+\fBGRAPHTOOLBAROBJ view\fP \fIoperation ?arg \&.\&.\&.?\fP
 .br
 \fBGRAPHTOOLBAROBJ widgetcommand\fP \fIsubwidgetName ?command \&.\&.\&.?\fP
 .br
@@ -44,7 +50,7 @@ Mouse-wheel zoom\&.
 Plot-area panning\&.
 .TP
 \(bu
-Reversible navigation history shared by zoom and pan operations\&.
+Reversible navigation history shared by mouse and programmatic view changes\&.
 .TP
 \(bu
 Current-position and closest-element crosshair annotations\&.
@@ -117,8 +123,9 @@ set graph [\&.gtb subwidget graph]
 .RE
 .SH "STACKED-TRACK INTERACTION"
 .PP
-Select -type trackgraph to use the same controls with named tracks; see \fI::rbc::TRACKGRAPH\fP for the native API\&. Create tracks and their axes through
-the embedded graph command, then enable scale toggling for the custom axis names:
+Select -type trackgraph to use the same controls with named tracks; see \fI::rbc::TRACKGRAPH\fP for the native
+API\&. Create tracks and their axes through the embedded graph command, then enable scale toggling for the custom
+axis names:
 .PP
 .RS 4n
 .nf
@@ -190,14 +197,14 @@ cycle\&. Providing -scaletoggle {} disables scale toggling\&.  The switch select
 it does not change the control mode\&.
 .PP
 -controlmode toolbar creates a visible toolbar\&. One \fBExport\fP menu button is always present,
-with \fBPNG snapshot\&.\&.\&.\fP, \fBPostScript\&.\&.\&.\fP, \fBSVG\&.\&.\&.\fP, and \fBPDF\&.\&.\&.\fP choices\&. Enabling -zoom adds \fBReset
-view\fP and \fBPrevious view\fP controls\&. Enabling -crosshairs adds one \fBCrosshairs\fP menu button\&. Its
+with \fBPNG snapshot\&.\&.\&.\fP, \fBPostScript\&.\&.\&.\fP, \fBSVG\&.\&.\&.\fP, and \fBPDF\&.\&.\&.\fP choices\&. Enabling navigation adds
+\fBReset view\fP and \fBPrevious view\fP controls\&. Enabling -crosshairs adds one \fBCrosshairs\fP menu button\&. Its
 \fBCrosshairs mode\fP submenu selects Current point, Closest point, No marker, or Disabled\&. Its \fBClosest
 crosshairs format\fP submenu is enabled only in Closest point mode\&.  Formats follow the current graph
 representation, including Polar radians/degrees and configured Custom text\&.
 .PP
-Enable -autoscale to add an \fBAutoscale\fP menu button\&. Use \fBAutoscale X\fP or \fBAutoscale Y\fP to select one axis\&.
-A single eligible axis is rescaled immediately\&. With multiple axes, select the axis by name\&.
+Enable -autoscale to add an \fBAutoscale\fP menu button\&. Use \fBAutoscale X\fP or \fBAutoscale Y\fP to select one
+axis\&.  A single eligible axis is rescaled immediately\&. With multiple axes, select the axis by name\&.
 Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid\&.
 On a trackgraph, choose the track first\&. Y choices come from that track's -yaxes, while X choices
 are shared across tracks\&. The menu follows the current track order and axis mappings each time it opens\&.
@@ -206,11 +213,11 @@ are shared across tracks\&. The menu follows the current track order and axis ma
 and then the track name to autoscale the shared X axes and all Y axes owned by that track\&.
 Polar and Smith charts offer only \fBAll axes\fP so their X and Y limits return to automatic scaling together\&.
 .PP
-Autoscaling clears -min and -max on each selected axis so its limits follow the data again\&.
-With -zoom (including -interactive), each autoscale that changes a limit adds one navigation step\&.
-\fBPrevious view\fP restores the affected axes’ prior limits, including a previously automatic bound\&.
-\fBReset view\fP restores the earliest saved limits for each axis in the history\&.
-The toolbar button and menu are available as autoscaleMenuButton and autoscaleMenu through subwidget\&.
+Autoscaling clears -min and -max on each selected axis so its limits follow the data again\&.  Each autoscale
+that changes a limit adds one navigation step, even without -zoom\&.  \fBPrevious view\fP restores the affected
+axes’ prior limits, including a previously automatic bound\&.  \fBReset view\fP restores the earliest saved limits
+for each axis in the history\&.  The toolbar button and menu are available as autoscaleMenuButton and
+autoscaleMenu through subwidget\&.
 .PP
 All toolbar buttons display only their monochrome SVG icons by default\&. To supply your own Tk images,
 pass a -buttonimages dictionary when creating the widget or update it later:
@@ -293,6 +300,154 @@ HideLegend}] to retain the object's namespace\&.
 .PP
 Each method requires its corresponding control surface\&. In the default both mode, both are available\&.
 Custom controls belong to the graphtoolbar and are destroyed with it\&.
+.SH "RUNTIME CONFIGURATION"
+.PP
+Interaction features can be enabled or disabled after creation\&. Creation flags such as -pan take a
+Boolean value when used with configure:
+.PP
+.RS 4n
+.nf
+\&.gtb configure -zoom false -pan true -zoomwheel true
+\&.gtb configure -crosshairs true -crosshairsmode current -autoscale true
+\&.gtb configure -activelegend true -activelegendmode show-hide
+\&.gtb configure -scaletoggle {x y} -toolbarside top
+.fi
+.RE
+.PP
+Enabling a feature installs its bindings and adds its built-in controls to the selected control surfaces\&.
+Disabling it removes those bindings and controls\&. Reset/Previous controls are present while any of zoom,
+pan, wheel zoom, or autoscale is enabled\&. Application-added buttons and menus remain intact\&. Repeated
+toggles do not duplicate controls or clear history\&. A configuration change cancels an unfinished rectangle
+selection or rolls back an unfinished pan before installing the new interaction settings\&.
+.PP
+Event/modifier options, wheel sensitivity, zoom-corner annotations, legend cycle, toolbar placement, and
+axis scale-toggle selection are also configurable\&. Options for a disabled feature can be set in advance\&.
+Pan and wheel zoom do not require rectangle zoom\&. Disabling legend interaction retains persistent element
+states and application-installed legend bindings\&. -scaletoggle all selects axes existing at the time of
+configuration; its getter returns the current enabled axis list\&.
+.PP
+-type and -controlmode remain construction-only\&. -interactive remains a construction shortcut\&.
+For Polar widgets, configure -representation polar|smith and configure -smithgrid impedance|admittance|both
+update the native graph and coordinate selectors\&. Other graph types reject these setters; their getters
+return empty values\&. Native graph properties, including dimensions, remain accessible through graph configure\&.
+.SH "PROGRAMMATIC NAVIGATION"
+.PP
+The \fIview\fP method works whether or not mouse navigation is enabled\&. GUI and scripted operations share one
+undo stack\&. Each changed view records one entry, including linear/logarithmic scale toggles\&. No-op changes
+do not add entries\&. Native commands sent through graph are not recorded automatically\&.
+.PP
+.nf
+┌────────────────────────────────────────────────────────┬─────────────────────────────────────────────────────────────┐
+│ Command                                                │ Behavior                                                    │
+├────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────────────┤
+│ view get ?-axes names? ?-track name?                   │ Capture configured axis limits and scale\&.                   │
+│ view set state                                         │ Apply partial axis settings atomically\&.                     │
+│ view zoom factor ?-axes names? ?-track name? ?-centers │ Scale ranges; factors below one zoom in\&.                    │
+│ dictionary?                                            │                                                             │
+│ view pan dx dy ?-axes names? ?-track name? ?-units     │ Translate selected ranges\&.                                  │
+│ fraction\\|pixels?                                      │                                                             │
+│ view autoscale ?-axes names? ?-track name?             │ Clear configured limits, preserving native -loose behavior\&. │
+│ view scale axis linear\\|log\\|toggle                    │ Change one axis scale\&.                                      │
+│ view previous                                          │ Restore the newest history entry\&.                           │
+│ view reset                                             │ Restore the earliest saved state of every affected axis and │
+│                                                        │ clear history\&.                                              │
+│ view cancel                                            │ Cancel an unfinished mouse gesture without undoing a        │
+│                                                        │ completed operation\&.                                        │
+└────────────────────────────────────────────────────────┴─────────────────────────────────────────────────────────────┘
+
+.fi
+.PP
+State dictionaries map exact axis names to -min, -max, and -logscale settings\&. Empty bounds mean
+automatic limits, not the currently calculated numeric limits\&. view set accepts any subset of these three
+settings; omitted values remain unchanged\&. Axis names and values are validated before applying changes\&.
+.PP
+.RS 4n
+.nf
+set before [\&.gtb view get -axes {x y}]
+\&.gtb view set {x {-min 1 -max 100 -logscale true} y {-min -2 -max 2}}
+\&.gtb view zoom 0\&.5 -axes x -centers {x 10}
+\&.gtb view pan 0\&.1 0 -axes x
+\&.gtb view previous
+.fi
+.RE
+.PP
+Without selectors, navigation uses all participating axes, including track-owned Y axes\&. -track selects
+the shared X axes and the named track's Y axes\&. Combining it with -axes restricts that set; axes belonging
+to other tracks are rejected\&. An empty axis list selects the default set\&. Missing/deleted axes are rejected
+by new operations and skipped when restoring existing history\&.
+.PP
+Zooming uses arithmetic distances on linear axes and logarithmic distances on logarithmic axes\&. Omitted
+centres use each range's midpoint in the corresponding space\&. Factors must be finite and positive\&.
+Fractional pan displacements move towards increasing data values; 0\&.1 moves by one tenth of the displayed
+range\&. Pixel displacements move the viewport right/down and respect inversion and descending axes\&. Scroll
+boundaries and scrollbar-controlled ranges constrain translation without changing its span\&. Axes in the
+same data dimension stop together at a shared boundary\&.
+.PP
+Polar/Smith grid axes must receive range changes together\&. Explicit ranges must retain their existing span
+ratio, and automatic bounds must match on both axes\&. A visible specialized grid rejects logarithmic grid
+axes\&. Auxiliary axes remain independently configurable\&.
+.SH "EXTERNAL NAVIGATION HISTORY"
+.PP
+The \fIhistory\fP method exposes snapshots newest first through history get; history depth returns their
+count\&. history clear discards the stack without changing the current view\&. Snapshots contain axis settings,
+not executable Tcl commands\&.
+.PP
+Capture the state \fBbefore\fP an external native change, then push that snapshot:
+.PP
+.RS 4n
+.nf
+set before [\&.gtb view get -axes x]
+\&.gtb graph axis configure x -min 2 -max 8
+\&.gtb history push $before
+.fi
+.RE
+.PP
+history push requires all three settings for every supplied axis and records only axes that differ from
+the supplied snapshot\&. It does not change the graph itself\&. Alternatively, group several changes:
+.PP
+.RS 4n
+.nf
+\&.gtb history begin -axes {x y}
+try {
+    \&.gtb graph axis configure x -min 2 -max 8
+    \&.gtb graph axis configure y -min -1 -max 1
+    \&.gtb history commit
+} on error {message options} {
+    \&.gtb history cancel
+    return -options $options $message
+}
+.fi
+.RE
+.PP
+begin accepts the same selectors as view get and returns the captured snapshot\&. commit adds one entry
+for changed surviving axes\&. cancel restores the captured settings without adding an entry\&. An unchanged
+transaction adds nothing\&. Transactions cannot nest; push, clear, previous, and reset are rejected until the
+transaction ends\&. Built-in mouse navigation is ignored during a transaction\&. Public view mutations may
+participate but must stay within the captured axes\&. Native commands are unrestricted: changes to other axes,
+element data, track structure, or other graph options are outside the transaction and cannot be rolled back\&.
+.SH "PROGRAMMATIC LEGEND OPERATIONS AND EVENTS"
+.PP
+\fIlegend\fP uses the same persistent states as mouse clicks:
+.PP
+.RS 4n
+.nf
+\&.gtb legend state trace             ;# normal, active, or hidden
+\&.gtb legend state trace hidden      ;# retain legend entry, hide plotted data
+\&.gtb legend cycle trace             ;# use -activelegendmode
+\&.gtb legend highlight trace         ;# highlight its legend entry only
+\&.gtb legend unhighlight trace
+.fi
+.RE
+.PP
+These commands work with -activelegend false\&. State changes synchronize element activation, legend relief,
+and -hideplot\&. Highlighting addresses the owning track legend on trackgraphs\&. Legend operations do not
+enter the axis navigation history\&.
+.PP
+The hull emits <<GraphtoolbarViewChanged>> and <<GraphtoolbarHistoryChanged>> for toolbar-managed navigation
+and history updates\&. Their %d payload is a dictionary containing depth\&. Persistent legend changes emit
+<<GraphtoolbarLegendChanged>> with element and state keys\&. Events are queued, so applications should query
+current state when handling them\&. Direct native graph changes require history push or a transaction to
+produce toolbar notifications\&.
 .SH "ZOOMING AND NAVIGATION"
 .PP
 With -zoom, rectangle zoom is performed by pressing the event selected by -zoomstartbut, together with
@@ -326,7 +481,8 @@ limits calculated from the data, so undoing a navigation operation correctly res
 rectangle selection\&.
 .SH "WHEEL ZOOM"
 .PP
--zoomwheel requires -zoom\&. By default, \fBControl-MouseWheel\fP scales the graph by a factor of 1\&.1\&.
+-zoomwheel enables wheel zoom independently of rectangle zoom\&. By default, \fBControl-MouseWheel\fP scales the
+graph by a factor of 1\&.1\&.
 .PP
 When the pointer is inside the plot area, every used X and Y axis is scaled around the value beneath the
 pointer\&. The value underneath the pointer therefore remains at the same physical screen position\&.
@@ -338,7 +494,7 @@ Linear axes are scaled arithmetically\&. Logarithmic axes are scaled in logarith
 Every wheel step is added to the same navigation history used by rectangle zoom and panning\&.
 .SH PANNING
 .PP
--pan requires -zoom\&.
+-pan enables panning independently of rectangle zoom\&.
 .PP
 With the defaults, holding \fBShift\fP and dragging \fBButton-1\fP inside the plotting area translates the visible
 coordinate system:
@@ -720,7 +876,7 @@ normal -> active -> plot-hidden -> normal
 .PP
 Select a two-state cycle with -activelegendmode show-hide (normal / plot-hidden) or
 -activelegendmode show-active (normal / persistently active)\&. Hover highlighting remains enabled in
-every mode\&. These options are selected at construction time\&. An externally plot-hidden element returns
+every mode\&. Both options can be changed with configure\&. An externally plot-hidden element returns
 to normal on its next click, including in show-active mode\&.
 .PP
 .RS 4n
@@ -964,8 +1120,10 @@ or changed through the oo::configurable interface:
 .fi
 .RE
 .PP
-Options such as -type, -controlmode, -zoom, -pan, and -crosshairs select structural features
-when the megawidget is created and are not configurable properties afterward\&.
+-type and -controlmode are construction-only\&. Interaction features and their modes may be changed
+at runtime\&. Creation flags take explicit Boolean values through configure\&. Navigation history is
+available independently of mouse feature flags; see the Runtime configuration and Programmatic
+navigation sections\&.
 .PP
 Private binding tags created by the class use the reserved gtb- prefix\&. Private RBC graph markers
 use the reserved gtb prefix\&. Applications should not use either prefix for objects they create in
@@ -995,6 +1153,12 @@ Returns axes currently enabled for interactive scale toggling\&. List of axis na
 graph
 Forwards a command directly to the embedded RBC graph widget\&.
 .TP
+history
+Inspects or manages navigation history and external axis-change transactions\&.
+.TP
+legend
+Queries or changes an element's coordinated legend and plot state\&.
+.TP
 names
 Returns the names of all subwidgets created for this instance\&. List of subwidget names\&.
 .TP
@@ -1003,6 +1167,9 @@ Configures interactive linear/logarithmic scale toggling for axes\&.
 .TP
 subwidget
 Returns the Tk pathname of a named subwidget\&. Tk pathname of the requested subwidget\&.
+.TP
+view
+Queries or changes the displayed axis ranges through the shared navigation history\&.
 .TP
 widgetcommand
 Invokes a command on a named graphtoolbar subwidget\&.
@@ -1033,7 +1200,7 @@ Selects the embedded RBC widget\&. Must be graph, barchart, stripchart, polar, o
 For -type polar, selects polar or smith representation\&. The default is polar\&. It is ignored by the other graph types\&.
 .TP
 -smithgrid mode
-Initializes the graph grid component's -smithgrid option\&. For a Smith representation, selects impedance, admittance, or both\&. The default is impedance\&. Later changes use $toolbar graph grid configure -smithgrid mode\&.
+Initializes the graph grid component's -smithgrid option\&. For a Smith representation, selects impedance, admittance, or both\&. The default is impedance\&. Later changes may use configure -smithgrid mode\&.
 .TP
 -coordmark mode
 Initial value of the -coordmark configurable property\&. The default is auto\&.
@@ -1048,7 +1215,7 @@ Initial closest-point coordinate format\&. The default is axis\&. For a Smith wi
 Places the visible toolbar at bottom or top\&. The default is bottom\&. This has no visible effect in context-menu mode\&.
 .TP
 -zoom
-Enables rectangle zoom and navigation history\&.
+Enables rectangle zoom bindings and navigation controls\&.
 .TP
 -zoomstartbut event
 Event component which starts rectangle zoom\&. The default is ButtonPress-1\&.
@@ -1063,7 +1230,7 @@ Event component which restores the previous view\&. The default is ButtonPress-2
 Tk event modifier prefix used for the zoom start and previous-view bindings\&. The default is Any-\&.
 .TP
 -zoomwheel
-Enables mouse-wheel zoom\&. Requires -zoom\&.
+Enables mouse-wheel zoom\&.
 .TP
 -zoomwheelscale factor
 Multiplicative wheel-zoom step\&. Must be a finite number greater than 1\&.0\&. The default is 1\&.1\&.
@@ -1072,25 +1239,25 @@ Multiplicative wheel-zoom step\&. Must be a finite number greater than 1\&.0\&. 
 Modifier prefix for MouseWheel zoom\&. The default is Control-\&.
 .TP
 -zoomtitle
-Enables the transient Zoom #n marker\&. Requires -zoom\&.
+Enables the transient Zoom #n marker\&.
 .TP
 -zoomtitleopts dictionary
-Initial -zoomtitleopts property\&. Requires -zoom\&.
+Initial -zoomtitleopts property\&.
 .TP
 -zoomboxopts dictionary
-Initial -zoomboxopts property\&. Requires -zoom\&.
+Initial -zoomboxopts property\&.
 .TP
 -zoommark
-Displays coordinate annotations at rectangle-zoom corners\&. Requires -zoom\&.
+Displays coordinate annotations at rectangle-zoom corners\&.
 .TP
 -zoommarkopts dictionary
-Initial -zoommarkopts property\&. Requires -zoom\&.
+Initial -zoommarkopts property\&.
 .TP
 -zoommarkboxopts dictionary
-Initial -zoommarkboxopts property\&. Requires -zoom\&.
+Initial -zoommarkboxopts property\&.
 .TP
 -pan
-Enables plot-area panning\&. Requires -zoom because panning shares the zoom navigation history\&.
+Enables plot-area panning\&.
 .TP
 -panstartbut event
 Event component which starts a pan\&. The default is ButtonPress-1\&.
@@ -1111,22 +1278,22 @@ Enables enhanced crosshair interaction\&.
 Initial -pointeropts property\&. Configures the bitmap pointer used to mark closest line, strip, and Polar points\&. Recognized keys are -outline and -rotate\&.
 .TP
 -crosshairsmode mode
-Initial crosshair mode\&. Must be current, closest, none, or disabled\&. The default is closest\&. Requires -crosshairs\&.
+Initial crosshair mode\&. Must be current, closest, none, or disabled\&. The default is closest\&.
 .TP
 -crosshairsopts dictionary
-Initial RBC crosshair line options\&. Requires -crosshairs\&.
+Initial RBC crosshair line options\&.
 .TP
 -crosshairsmarkopts dictionary
-Initial text-marker and numeric-format options used by current and closest annotations\&. Requires -crosshairs\&.
+Initial text-marker and numeric-format options used by current and closest annotations\&.
 .TP
 -crosshairsmarkboxopts dictionary
-Initial background-box options for crosshair annotations\&. Requires -crosshairs\&.
+Initial background-box options for crosshair annotations\&.
 .TP
 -crosshairsclosestopts dictionary
-Initial closest-search options\&. Recognized keys are -interpolate, -halo, -single, and -hide\&. Requires -crosshairs\&.
+Initial closest-search options\&. Recognized keys are -interpolate, -halo, -single, and -hide\&.
 .TP
 -crosshairsbarlineopts dictionary
-Initial line-marker options for closest-bar dimension annotations\&. Requires -crosshairs\&.
+Initial line-marker options for closest-bar dimension annotations\&.
 .TP
 -scaletoggle axes
 Enables interactive linear/logarithmic scale toggling on the specified axis list\&. all selects all axes existing at construction time\&.
@@ -1135,11 +1302,20 @@ Enables interactive linear/logarithmic scale toggling on the specified axis list
 Enables hover activation and Button-1 interaction on legend entries\&.
 .TP
 -activelegendmode mode
-Selects the persistent legend click cycle\&. Must be show-active-hide (the default), show-hide, or show-active\&. Requires -activelegend\&.
+Selects the persistent legend click cycle\&. Must be show-active-hide (the default), show-hide, or show-active\&.
 .RE
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-activelegend
+Readable, writable\&. Boolean enabling toolbar-owned hover and click legend bindings; persistent states are retained\&.
+.TP
+-activelegendmode
+Readable, writable\&. Persistent click cycle: show-active-hide, show-hide, or show-active\&.
+.TP
+-autoscale
+Readable, writable\&. Boolean controlling the autoscale menus and toolbar button\&.
 .TP
 -buttonimages
 Readable, writable\&. Dictionary of application-owned Tk image names keyed by export, reset, previous, crosshairs, and autoscale\&. An empty value selects the built-in SVG\&. Querying returns all five keys\&. Partial updates preserve other overrides\&.
@@ -1152,6 +1328,9 @@ Readable, writable\&. Selects the value representation used for closest-point an
 .TP
 -coordmark
 Readable, writable\&. Selects the coordinate representation used by current-position crosshair markers and rectangle-zoom corner markers\&. Accepted values are auto, axis, complex, polar, polardegrees, gamma, normalizedimpedance, normalizedimpedanceri, normalizedadmittance, and normalizedadmittanceri\&. auto uses ordinary axis values except on a Smith chart, where normalized impedance/admittance real and imaginary components are selected according to the Smith grid\&.
+.TP
+-crosshairs
+Readable, writable\&. Boolean enabling enhanced crosshair bindings, refresh callbacks, and menu controls\&.
 .TP
 -crosshairsbarlineopts
 Readable, writable\&. Dictionary configuring the dimension line used when the closest result is a bar\&. Recognized keys are -outline, -linewidth, and -arrowshape\&. -arrowshape contains the three screen distances used by an RBC line-marker arrowhead\&. Initial values come from the gtbCrosshairsBarLine* Tk option-database resources\&.
@@ -1166,16 +1345,52 @@ Readable, writable\&. Dictionary configuring the polygon background behind curre
 Readable, writable\&. Dictionary configuring current/closest text annotations\&. Recognized keys are -font, -anchor, -justify, -foreground, -padx, -pady, -formatx, -formaty, and -formatparam\&. The three format keys are format conversion bodies, for example \&.4g\&. -formatparam is used when a closest element supplies info(param)\&. Initial values are obtained from the gtbCrosshairsText* Tk option-database resources\&.
 .TP
 -crosshairsmode
-Readable, writable\&. Selects enhanced crosshair behaviour\&. Accepted values are current, closest, none, and disabled\&. current annotates the current pointer coordinates\&. closest annotates nearby plotted data\&. none leaves only ordinary RBC crosshair lines\&. disabled suppresses both lines and annotation markers\&. This property is intended for an instance created with -crosshairs\&.
+Readable, writable\&. Selects enhanced crosshair behaviour\&. Accepted values are current, closest, none, and disabled\&. current annotates the current pointer coordinates\&. closest annotates nearby plotted data\&. none leaves only ordinary RBC crosshair lines\&. disabled suppresses both lines and annotation markers\&. The selected mode is applied when -crosshairs is enabled\&.
 .TP
 -crosshairsopts
 Readable, writable\&. Dictionary configuring the underlying RBC crosshair lines\&. Recognized keys are -linewidth, -color, and -dashes\&. Initial values come from gtbCrosshairsLineWidth, gtbCrosshairsColor, and gtbCrosshairsDashes\&.
 .TP
+-pan
+Readable, writable\&. Boolean enabling plot-area pan bindings, independently of rectangle zoom\&.
+.TP
+-panendbut
+Readable, writable\&. Unmodified event component finishing pan; default ButtonRelease-1\&.
+.TP
+-panmod
+Readable, writable\&. Pan-start modifier prefix; default Shift-\&.
+.TP
+-panstartbut
+Readable, writable\&. Event component starting pan; default ButtonPress-1\&.
+.TP
 -pointeropts
 Readable, writable\&. Dictionary configuring the bitmap pointer used to identify closest line, strip, and Polar points\&. Recognized keys are -outline and -rotate\&. -outline specifies the bitmap foreground color\&. -rotate specifies its rotation angle in degrees\&. Initial values come from gtbPointerOutline and gtbPointerRotate\&.
 .TP
+-representation
+Readable, writable\&. Polar widget representation, polar or smith\&. Empty on other graph types; setting is rejected there\&.
+.TP
+-scaletoggle
+Readable, writable\&. List of axes enabling interactive scale toggling; set all to select all current axes or {} to disable\&.
+.TP
+-smithgrid
+Readable, writable\&. Smith grid mode, impedance, admittance, or both\&. Available only on Polar widgets\&.
+.TP
+-toolbarside
+Readable, writable\&. Visible toolbar position, top or bottom\&. Has no visible effect in context-menu mode\&.
+.TP
+-zoom
+Readable, writable\&. Boolean enabling rectangle-zoom bindings\&. History remains available when false\&.
+.TP
+-zoombackbut
+Readable, writable\&. Event component restoring a previous view; default ButtonPress-2\&.
+.TP
 -zoomboxopts
 Readable, writable\&. Dictionary configuring the rectangle-zoom outline\&. Recognized keys are -dashes, -linewidth, -outline, and -xor\&. Initial values are obtained from the gtbZoomOutline* Tk option-database resources\&.
+.TP
+-zoomendbut
+Readable, writable\&. Unmodified event component finishing rectangle zoom; default ButtonRelease-1\&.
+.TP
+-zoommark
+Readable, writable\&. Boolean controlling coordinate annotations at rectangle-selection corners\&.
 .TP
 -zoommarkboxopts
 Readable, writable\&. Dictionary configuring the polygon drawn behind each rectangle-corner text marker\&. Recognized keys are -fill, -outline, and -linewidth\&. If both fill and outline are empty, no background polygon is drawn\&. Initial values are obtained from the gtbZoomTextBox* option-database resources\&.
@@ -1183,11 +1398,26 @@ Readable, writable\&. Dictionary configuring the polygon drawn behind each recta
 -zoommarkopts
 Readable, writable\&. Dictionary configuring rectangle-corner text annotations\&. Recognized keys are -font, -anchor, -justify, -foreground, -padx, -pady, -formatx, and -formaty\&. -formatx and -formaty are format conversion bodies such as \&.4g; the leading % is supplied internally\&. Initial values are obtained from the gtbZoomText* option-database resources\&.
 .TP
+-zoommod
+Readable, writable\&. Modifier prefix for rectangle-zoom start and previous-view events; default Any-\&.
+.TP
+-zoomstartbut
+Readable, writable\&. Event component starting rectangle zoom; default ButtonPress-1\&.
+.TP
 -zoomtitle
-Readable, writable\&. Boolean controlling the transient Zoom #n annotation produced after a completed navigation operation\&. This property is meaningful for instances created with -zoom\&.
+Readable, writable\&. Boolean controlling the transient Zoom #n annotation produced after a completed navigation operation\&. Applies to completed navigation operations, including programmatic ones\&.
 .TP
 -zoomtitleopts
 Readable, writable\&. Dictionary of RBC text-marker options used for the transient zoom-level title\&. Recognized keys are -font, -foreground, -shadow, -anchor, and -coords\&. Initial values are obtained from the corresponding gtbZoomTitle* Tk option-database resources\&.
+.TP
+-zoomwheel
+Readable, writable\&. Boolean enabling wheel and touchpad zoom bindings, independently of rectangle zoom\&.
+.TP
+-zoomwheelmod
+Readable, writable\&. Wheel-zoom modifier prefix; default Control-\&.
+.TP
+-zoomwheelscale
+Readable, writable\&. Finite wheel-zoom factor greater than one; default 1\&.1\&.
 .RE
 .PP
 .RS -4n
@@ -1211,8 +1441,8 @@ Widget pathname followed by creation options documented in the class Options sec
 .PP
 \fBDescription\fR
 .PP
-The first argument is the Tk pathname of the new megawidget\&. Structural facilities such as zoom, pan,
-crosshairs, control mode, graph type, and active legend interaction are selected here\&.
+The first argument is the Tk pathname of the new megawidget\&. Graph type and control mode are fixed here;
+interaction flags and style options provide initial values for the configurable properties\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -1327,6 +1557,68 @@ For example:
 Result returned by the embedded graph command\&.
 .PP
 .RS -4n
+\fBhistory\fR (::rbc::graphtoolbar::graphtoolbar)
+.RE
+.PP
+Inspects or manages navigation history and external axis-change transactions\&.
+.RS 4n
+\fBGRAPHTOOLBAROBJ history\fP \fIoperation ?arg \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Get, depth, clear, push, begin, commit, or cancel\&.
+.TP
+args
+Snapshot for push, or axis/track selection options for begin\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+get returns snapshots newest first\&. push records the state captured before an external change\&.
+begin captures selected axes; commit records changed axes once; cancel restores the captured state\&.
+Transactions cover axis minimum, maximum, and logarithmic-scale settings\&.
+.PP
+\fBReturn value\fR
+.PP
+History data for get, its size for depth, a snapshot for begin, otherwise the new history depth\&.
+.PP
+.RS -4n
+\fBlegend\fR (::rbc::graphtoolbar::graphtoolbar)
+.RE
+.PP
+Queries or changes an element's coordinated legend and plot state\&.
+.RS 4n
+\fBGRAPHTOOLBAROBJ legend\fP \fIoperation element ?state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+State, cycle, highlight, or unhighlight\&.
+.TP
+element
+Exact element name\&.
+.TP
+args
+Optional normal, active, or hidden state for state\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+hidden uses -hideplot so the legend entry remains available\&. Highlighting changes the legend entry only\&.
+The configured active-legend cycle applies to cycle, including when mouse legend bindings are disabled\&.
+.PP
+\fBReturn value\fR
+.PP
+Persistent state for state/cycle; nothing for highlighting\&.
+.PP
+.RS -4n
 \fBnames\fR (::rbc::graphtoolbar::graphtoolbar)
 .RE
 .PP
@@ -1339,7 +1631,7 @@ List of subwidget names\&.
 .PP
 \fBDescription\fR
 .PP
-The set depends on -controlmode and on which optional features were enabled at construction time\&. graph
+The set depends on -controlmode and on the currently enabled optional features\&. graph
 and toolbarFrame always # exist\&.
 .PP
 \fBReturn value\fR
@@ -1416,6 +1708,35 @@ In both mode, contextExportMenu identifies the separate context-menu export subm
 .PP
 Returns the Tk pathname of a named subwidget\&.
 Tk pathname of the requested subwidget\&.
+.PP
+.RS -4n
+\fBview\fR (::rbc::graphtoolbar::graphtoolbar)
+.RE
+.PP
+Queries or changes the displayed axis ranges through the shared navigation history\&.
+.RS 4n
+\fBGRAPHTOOLBAROBJ view\fP \fIoperation ?arg \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Get, set, zoom, pan, autoscale, scale, previous, reset, or cancel\&.
+.TP
+args
+Arguments described in the programmatic navigation section of the manual\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A scale factor below one zooms in\&. Pan fractions move the viewport towards increasing axis values\&.
+Each successful mutation records one undo step unless an external history transaction is active\&.
+.PP
+\fBReturn value\fR
+.PP
+A state dictionary for get; otherwise the resulting state or the operation result\&.
 .PP
 .RS -4n
 \fBwidgetcommand\fR (::rbc::graphtoolbar::graphtoolbar)

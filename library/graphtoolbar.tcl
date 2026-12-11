@@ -31,7 +31,7 @@ namespace eval ::rbc::graphtoolbar {
         - Drag-selection zoom.
         - Mouse-wheel zoom.
         - Plot-area panning.
-        - Reversible navigation history shared by zoom and pan operations.
+        - Reversible navigation history shared by mouse and programmatic view changes.
         - Current-position and closest-element crosshair annotations.
         - Polar and Smith-chart coordinate displays.
         - Interactive linear/logarithmic axis toggling.
@@ -82,8 +82,9 @@ namespace eval ::rbc::graphtoolbar {
         ```
 
         ## Stacked-track interaction
-        Select `-type trackgraph` to use the same controls with named tracks; see [::rbc::TRACKGRAPH] for the native API. Create tracks and their axes through
-        the embedded graph command, then enable scale toggling for the custom axis names:
+        Select `-type trackgraph` to use the same controls with named tracks; see [::rbc::TRACKGRAPH] for the native
+        API. Create tracks and their axes through the embedded graph command, then enable scale toggling for the custom
+        axis names:
 
         ```tcl
         package require rbc::graphtoolbar
@@ -146,14 +147,14 @@ namespace eval ::rbc::graphtoolbar {
         it does not change the control mode.
 
         `-controlmode toolbar` creates a visible toolbar. One **Export** menu button is always present,
-        with **PNG snapshot...**, **PostScript...**, **SVG...**, and **PDF...** choices. Enabling `-zoom` adds **Reset
-        view** and **Previous view** controls. Enabling `-crosshairs` adds one **Crosshairs** menu button. Its
+        with **PNG snapshot...**, **PostScript...**, **SVG...**, and **PDF...** choices. Enabling navigation adds
+        **Reset view** and **Previous view** controls. Enabling `-crosshairs` adds one **Crosshairs** menu button. Its
         **Crosshairs mode** submenu selects Current point, Closest point, No marker, or Disabled. Its **Closest
         crosshairs format** submenu is enabled only in Closest point mode.  Formats follow the current graph
         representation, including Polar radians/degrees and configured Custom text.
 
-        Enable `-autoscale` to add an **Autoscale** menu button. Use **Autoscale X** or **Autoscale Y** to select one axis.
-        A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
+        Enable `-autoscale` to add an **Autoscale** menu button. Use **Autoscale X** or **Autoscale Y** to select one
+        axis.  A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
         Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
         On a trackgraph, choose the track first. Y choices come from that track's `-yaxes`, while X choices
         are shared across tracks. The menu follows the current track order and axis mappings each time it opens.
@@ -162,11 +163,11 @@ namespace eval ::rbc::graphtoolbar {
         and then the track name to autoscale the shared X axes and all Y axes owned by that track.
         Polar and Smith charts offer only **All axes** so their X and Y limits return to automatic scaling together.
 
-        Autoscaling clears `-min` and `-max` on each selected axis so its limits follow the data again.
-        With `-zoom` (including `-interactive`), each autoscale that changes a limit adds one navigation step.
-        **Previous view** restores the affected axes’ prior limits, including a previously automatic bound.
-        **Reset view** restores the earliest saved limits for each axis in the history.
-        The toolbar button and menu are available as `autoscaleMenuButton` and `autoscaleMenu` through `subwidget`.
+        Autoscaling clears `-min` and `-max` on each selected axis so its limits follow the data again.  Each autoscale
+        that changes a limit adds one navigation step, even without `-zoom`.  **Previous view** restores the affected
+        axes’ prior limits, including a previously automatic bound.  **Reset view** restores the earliest saved limits
+        for each axis in the history.  The toolbar button and menu are available as `autoscaleMenuButton` and
+        `autoscaleMenu` through `subwidget`.
 
         All toolbar buttons display only their monochrome SVG icons by default. To supply your own Tk images,
         pass a `-buttonimages` dictionary when creating the widget or update it later:
@@ -232,6 +233,135 @@ namespace eval ::rbc::graphtoolbar {
         Each method requires its corresponding control surface. In the default `both` mode, both are available.
         Custom controls belong to the graphtoolbar and are destroyed with it.
 
+        ## Runtime configuration
+        Interaction features can be enabled or disabled after creation. Creation flags such as `-pan` take a
+        Boolean value when used with `configure`:
+
+        ```tcl
+        .gtb configure -zoom false -pan true -zoomwheel true
+        .gtb configure -crosshairs true -crosshairsmode current -autoscale true
+        .gtb configure -activelegend true -activelegendmode show-hide
+        .gtb configure -scaletoggle {x y} -toolbarside top
+        ```
+
+        Enabling a feature installs its bindings and adds its built-in controls to the selected control surfaces.
+        Disabling it removes those bindings and controls. Reset/Previous controls are present while any of zoom,
+        pan, wheel zoom, or autoscale is enabled. Application-added buttons and menus remain intact. Repeated
+        toggles do not duplicate controls or clear history. A configuration change cancels an unfinished rectangle
+        selection or rolls back an unfinished pan before installing the new interaction settings.
+
+        Event/modifier options, wheel sensitivity, zoom-corner annotations, legend cycle, toolbar placement, and
+        axis scale-toggle selection are also configurable. Options for a disabled feature can be set in advance.
+        Pan and wheel zoom do not require rectangle zoom. Disabling legend interaction retains persistent element
+        states and application-installed legend bindings. `-scaletoggle all` selects axes existing at the time of
+        configuration; its getter returns the current enabled axis list.
+
+        `-type` and `-controlmode` remain construction-only. `-interactive` remains a construction shortcut.
+        For Polar widgets, `configure -representation polar|smith` and `configure -smithgrid impedance|admittance|both`
+        update the native graph and coordinate selectors. Other graph types reject these setters; their getters
+        return empty values. Native graph properties, including dimensions, remain accessible through `graph configure`.
+
+        ## Programmatic navigation
+        The [view] method works whether or not mouse navigation is enabled. GUI and scripted operations share one
+        undo stack. Each changed view records one entry, including linear/logarithmic scale toggles. No-op changes
+        do not add entries. Native commands sent through `graph` are not recorded automatically.
+
+        | Command                                                                | Behavior                                                                   |
+        |------------------------------------------------------------------------|----------------------------------------------------------------------------|
+        | `view get ?-axes names? ?-track name?`                                 | Capture configured axis limits and scale.                                  |
+        | `view set state`                                                       | Apply partial axis settings atomically.                                    |
+        | `view zoom factor ?-axes names? ?-track name? ?-centers dictionary?`   | Scale ranges; factors below one zoom in.                                   |
+        | `view pan dx dy ?-axes names? ?-track name? ?-units fraction\|pixels?` | Translate selected ranges.                                                 |
+        | `view autoscale ?-axes names? ?-track name?`                           | Clear configured limits, preserving native `-loose` behavior.              |
+        | `view scale axis linear\|log\|toggle`                                  | Change one axis scale.                                                     |
+        | `view previous`                                                        | Restore the newest history entry.                                          |
+        | `view reset`                                                           | Restore the earliest saved state of every affected axis and clear history. |
+        | `view cancel`                                                          | Cancel an unfinished mouse gesture without undoing a completed operation.  |
+
+        State dictionaries map exact axis names to `-min`, `-max`, and `-logscale` settings. Empty bounds mean
+        automatic limits, not the currently calculated numeric limits. `view set` accepts any subset of these three
+        settings; omitted values remain unchanged. Axis names and values are validated before applying changes.
+
+        ```tcl
+        set before [.gtb view get -axes {x y}]
+        .gtb view set {x {-min 1 -max 100 -logscale true} y {-min -2 -max 2}}
+        .gtb view zoom 0.5 -axes x -centers {x 10}
+        .gtb view pan 0.1 0 -axes x
+        .gtb view previous
+        ```
+
+        Without selectors, navigation uses all participating axes, including track-owned Y axes. `-track` selects
+        the shared X axes and the named track's Y axes. Combining it with `-axes` restricts that set; axes belonging
+        to other tracks are rejected. An empty axis list selects the default set. Missing/deleted axes are rejected
+        by new operations and skipped when restoring existing history.
+
+        Zooming uses arithmetic distances on linear axes and logarithmic distances on logarithmic axes. Omitted
+        centres use each range's midpoint in the corresponding space. Factors must be finite and positive.
+        Fractional pan displacements move towards increasing data values; `0.1` moves by one tenth of the displayed
+        range. Pixel displacements move the viewport right/down and respect inversion and descending axes. Scroll
+        boundaries and scrollbar-controlled ranges constrain translation without changing its span. Axes in the
+        same data dimension stop together at a shared boundary.
+
+        Polar/Smith grid axes must receive range changes together. Explicit ranges must retain their existing span
+        ratio, and automatic bounds must match on both axes. A visible specialized grid rejects logarithmic grid
+        axes. Auxiliary axes remain independently configurable.
+
+        ## External navigation history
+        The [history] method exposes snapshots newest first through `history get`; `history depth` returns their
+        count. `history clear` discards the stack without changing the current view. Snapshots contain axis settings,
+        not executable Tcl commands.
+
+        Capture the state **before** an external native change, then push that snapshot:
+
+        ```tcl
+        set before [.gtb view get -axes x]
+        .gtb graph axis configure x -min 2 -max 8
+        .gtb history push $before
+        ```
+
+        `history push` requires all three settings for every supplied axis and records only axes that differ from
+        the supplied snapshot. It does not change the graph itself. Alternatively, group several changes:
+
+        ```tcl
+        .gtb history begin -axes {x y}
+        try {
+            .gtb graph axis configure x -min 2 -max 8
+            .gtb graph axis configure y -min -1 -max 1
+            .gtb history commit
+        } on error {message options} {
+            .gtb history cancel
+            return -options $options $message
+        }
+        ```
+
+        `begin` accepts the same selectors as `view get` and returns the captured snapshot. `commit` adds one entry
+        for changed surviving axes. `cancel` restores the captured settings without adding an entry. An unchanged
+        transaction adds nothing. Transactions cannot nest; push, clear, previous, and reset are rejected until the
+        transaction ends. Built-in mouse navigation is ignored during a transaction. Public view mutations may
+        participate but must stay within the captured axes. Native commands are unrestricted: changes to other axes,
+        element data, track structure, or other graph options are outside the transaction and cannot be rolled back.
+
+        ## Programmatic legend operations and events
+        [legend] uses the same persistent states as mouse clicks:
+
+        ```tcl
+        .gtb legend state trace             ;# normal, active, or hidden
+        .gtb legend state trace hidden      ;# retain legend entry, hide plotted data
+        .gtb legend cycle trace             ;# use -activelegendmode
+        .gtb legend highlight trace         ;# highlight its legend entry only
+        .gtb legend unhighlight trace
+        ```
+
+        These commands work with `-activelegend false`. State changes synchronize element activation, legend relief,
+        and `-hideplot`. Highlighting addresses the owning track legend on trackgraphs. Legend operations do not
+        enter the axis navigation history.
+
+        The hull emits `<<GraphtoolbarViewChanged>>` and `<<GraphtoolbarHistoryChanged>>` for toolbar-managed navigation
+        and history updates. Their `%d` payload is a dictionary containing `depth`. Persistent legend changes emit
+        `<<GraphtoolbarLegendChanged>>` with `element` and `state` keys. Events are queued, so applications should query
+        current state when handling them. Direct native graph changes require `history push` or a transaction to
+        produce toolbar notifications.
+
         ## Zooming and navigation
         With `-zoom`, rectangle zoom is performed by pressing the event selected by `-zoomstartbut`, together with
         `-zoommod`, dragging over the plot, and releasing the event selected by `-zoomendbut`.
@@ -271,7 +401,8 @@ namespace eval ::rbc::graphtoolbar {
         #ruffopt excludedformats {}
 
         ## Wheel zoom
-        `-zoomwheel` requires `-zoom`. By default, **Control-MouseWheel** scales the graph by a factor of `1.1`.
+        `-zoomwheel` enables wheel zoom independently of rectangle zoom. By default, **Control-MouseWheel** scales the
+        graph by a factor of `1.1`.
 
         When the pointer is inside the plot area, every used X and Y axis is scaled around the value beneath the
         pointer. The value underneath the pointer therefore remains at the same physical screen position.
@@ -292,7 +423,7 @@ namespace eval ::rbc::graphtoolbar {
         #ruffopt excludedformats {}
 
         ## Panning
-        `-pan` requires `-zoom`.
+        `-pan` enables panning independently of rectangle zoom.
 
         With the defaults, holding **Shift** and dragging **Button-1** inside the plotting area translates the visible
         coordinate system:
@@ -659,7 +790,7 @@ namespace eval ::rbc::graphtoolbar {
 
         Select a two-state cycle with `-activelegendmode show-hide` (normal / plot-hidden) or
         `-activelegendmode show-active` (normal / persistently active). Hover highlighting remains enabled in
-        every mode. These options are selected at construction time. An externally plot-hidden element returns
+        every mode. Both options can be changed with `configure`. An externally plot-hidden element returns
         to normal on its next click, including in `show-active` mode.
 
         ```tcl
@@ -973,11 +1104,11 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     initialize {
         variable ButtonIcons
         const ButtonIcons {
-            export     {exportButton exportDialogIcon}
-            reset      {resetZoomBut resetZoomIcon}
-            previous   {revertZoomBut revertZoomIcon}
+            export {exportButton exportDialogIcon}
+            reset {resetZoomBut resetZoomIcon}
+            previous {revertZoomBut revertZoomIcon}
             crosshairs {crosshairsMenuButton crosshairsIcon}
-            autoscale  {autoscaleMenuButton autoscaleIcon}
+            autoscale {autoscaleMenuButton autoscaleIcon}
         }
         variable CrosshairsModeNames
         const CrosshairsModeNames {current closest none disabled}
@@ -1015,8 +1146,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 .gtb configure -zoomtitle yes
                 ```
 
-                Options such as `-type`, `-controlmode`, `-zoom`, `-pan`, and `-crosshairs` select structural features
-                when the megawidget is created and are not configurable properties afterward.
+                `-type` and `-controlmode` are construction-only. Interaction features and their modes may be changed
+                at runtime. Creation flags take explicit Boolean values through `configure`. Navigation history is
+                available independently of mouse feature flags; see the Runtime configuration and Programmatic
+                navigation sections.
 
                 Private binding tags created by the class use the reserved `gtb-` prefix. Private RBC graph markers
                 use the reserved `gtb` prefix. Applications should not use either prefix for objects they create in
@@ -1038,7 +1171,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                  `polar`. It is ignored by the other graph types.
                 -smithgrid mode - Initializes the graph grid component's `-smithgrid` option. For a Smith
                  representation, selects `impedance`, `admittance`, or `both`. The default is `impedance`.
-                 Later changes use `$toolbar graph grid configure -smithgrid mode`.
+                 Later changes may use `configure -smithgrid mode`.
                 -coordmark mode - Initial value of the `-coordmark` configurable property. The default is `auto`.
                 -closestcommand commandPrefix - Custom closest-point text callback. Receives `element x y info`. The
                  default is empty.
@@ -1047,24 +1180,24 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                  appropriate to `-smithgrid`.
                 -toolbarside side - Places the visible toolbar at `bottom` or `top`. The default is `bottom`. This has
                  no visible effect in context-menu mode.
-                -zoom - Enables rectangle zoom and navigation history.
+                -zoom - Enables rectangle zoom bindings and navigation controls.
                 -zoomstartbut event - Event component which starts rectangle zoom. The default is `ButtonPress-1`.
                 -zoomendbut event - Event component which finishes rectangle zoom. The default is
                  `ButtonRelease-1`. The finish event is intentionally not combined with `-zoommod`.
                 -zoombackbut event - Event component which restores the previous view. The default is `ButtonPress-2`.
                 -zoommod modifier - Tk event modifier prefix used for the zoom start and previous-view bindings. The
                  default is `Any-`.
-                -zoomwheel - Enables mouse-wheel zoom. Requires `-zoom`.
+                -zoomwheel - Enables mouse-wheel zoom.
                 -zoomwheelscale factor - Multiplicative wheel-zoom step. Must be a finite number greater than
                  `1.0`. The default is `1.1`.
                 -zoomwheelmod modifier - Modifier prefix for MouseWheel zoom. The default is `Control-`.
-                -zoomtitle - Enables the transient `Zoom #n` marker. Requires `-zoom`.
-                -zoomtitleopts dictionary - Initial `-zoomtitleopts` property. Requires `-zoom`.
-                -zoomboxopts dictionary - Initial `-zoomboxopts` property. Requires `-zoom`.
-                -zoommark - Displays coordinate annotations at rectangle-zoom corners. Requires `-zoom`.
-                -zoommarkopts dictionary - Initial `-zoommarkopts` property. Requires `-zoom`.
-                -zoommarkboxopts dictionary - Initial `-zoommarkboxopts` property. Requires `-zoom`.
-                -pan - Enables plot-area panning. Requires `-zoom` because panning shares the zoom navigation history.
+                -zoomtitle - Enables the transient `Zoom #n` marker.
+                -zoomtitleopts dictionary - Initial `-zoomtitleopts` property.
+                -zoomboxopts dictionary - Initial `-zoomboxopts` property.
+                -zoommark - Displays coordinate annotations at rectangle-zoom corners.
+                -zoommarkopts dictionary - Initial `-zoommarkopts` property.
+                -zoommarkboxopts dictionary - Initial `-zoommarkboxopts` property.
+                -pan - Enables plot-area panning.
                 -panstartbut event - Event component which starts a pan. The default is `ButtonPress-1`.
                 -panendbut event - Event component which finishes a pan. The default is `ButtonRelease-1`. It is
                  intentionally not combined with `-panmod`.
@@ -1074,23 +1207,87 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 -pointeropts dictionary - Initial `-pointeropts` property. Configures the bitmap pointer used to mark
                  closest line, strip, and Polar points. Recognized keys are `-outline` and `-rotate`.
                 -crosshairsmode mode - Initial crosshair mode. Must be `current`, `closest`, `none`, or `disabled`. The
-                 default is `closest`. Requires `-crosshairs`.
-                -crosshairsopts dictionary - Initial RBC crosshair line options. Requires `-crosshairs`.
+                 default is `closest`.
+                -crosshairsopts dictionary - Initial RBC crosshair line options.
                 -crosshairsmarkopts dictionary - Initial text-marker and numeric-format options used by current and
-                 closest annotations. Requires `-crosshairs`.
-                -crosshairsmarkboxopts dictionary - Initial background-box options for crosshair annotations. Requires
-                `-crosshairs`.
+                 closest annotations.
+                -crosshairsmarkboxopts dictionary - Initial background-box options for crosshair annotations.
                 -crosshairsclosestopts dictionary - Initial closest-search options. Recognized keys are `-interpolate`,
-                `-halo`, `-single`, and `-hide`. Requires `-crosshairs`.
+                `-halo`, `-single`, and `-hide`.
                 -crosshairsbarlineopts dictionary - Initial line-marker options for closest-bar dimension
-                 annotations. Requires `-crosshairs`.
+                 annotations.
                 -scaletoggle axes - Enables interactive linear/logarithmic scale toggling on the specified axis
                 list. `all` selects all axes existing at construction time.
                 -activelegend - Enables hover activation and Button-1 interaction on legend entries.
                 -activelegendmode mode - Selects the persistent legend click cycle. Must be `show-active-hide`
-                (the default), `show-hide`, or `show-active`. Requires `-activelegend`.
+                (the default), `show-hide`, or `show-active`.
             }
             propertydescriptions {
+                -zoom {
+                    Boolean enabling rectangle-zoom bindings. History remains available when false.
+                }
+                -pan {
+                    Boolean enabling plot-area pan bindings, independently of rectangle zoom.
+                }
+                -zoomwheel {
+                    Boolean enabling wheel and touchpad zoom bindings, independently of rectangle zoom.
+                }
+                -autoscale {
+                    Boolean controlling the autoscale menus and toolbar button.
+                }
+                -crosshairs {
+                    Boolean enabling enhanced crosshair bindings, refresh callbacks, and menu controls.
+                }
+                -activelegend {
+                    Boolean enabling toolbar-owned hover and click legend bindings; persistent states are retained.
+                }
+                -zoommark {
+                    Boolean controlling coordinate annotations at rectangle-selection corners.
+                }
+                -zoommod {
+                    Modifier prefix for rectangle-zoom start and previous-view events; default `Any-`.
+                }
+                -zoomstartbut {
+                    Event component starting rectangle zoom; default `ButtonPress-1`.
+                }
+                -zoomendbut {
+                    Unmodified event component finishing rectangle zoom; default `ButtonRelease-1`.
+                }
+                -zoombackbut {
+                    Event component restoring a previous view; default `ButtonPress-2`.
+                }
+                -zoomwheelmod {
+                    Wheel-zoom modifier prefix; default `Control-`.
+                }
+                -zoomwheelscale {
+                    Finite wheel-zoom factor greater than one; default `1.1`.
+                }
+                -panmod {
+                    Pan-start modifier prefix; default `Shift-`.
+                }
+                -panstartbut {
+                    Event component starting pan; default `ButtonPress-1`.
+                }
+                -panendbut {
+                    Unmodified event component finishing pan; default `ButtonRelease-1`.
+                }
+                -activelegendmode {
+                    Persistent click cycle: `show-active-hide`, `show-hide`, or `show-active`.
+                }
+                -scaletoggle {
+                    List of axes enabling interactive scale toggling; set `all` to select all current axes or `{}` to
+                    disable.
+                }
+                -toolbarside {
+                    Visible toolbar position, `top` or `bottom`. Has no visible effect in context-menu mode.
+                }
+                -representation {
+                    Polar widget representation, `polar` or `smith`. Empty on other graph types; setting is rejected
+                    there.
+                }
+                -smithgrid {
+                    Smith grid mode, `impedance`, `admittance`, or `both`. Available only on Polar widgets.
+                }
                 -buttonimages {
                     Dictionary of application-owned Tk image names keyed by `export`, `reset`, `previous`,
                     `crosshairs`, and `autoscale`. An empty value selects the built-in SVG. Querying returns all
@@ -1105,7 +1302,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     data. `none` leaves only ordinary RBC crosshair lines. `disabled` suppresses both lines and\
                     annotation markers.
 
-                    This property is intended for an instance created with `-crosshairs`.
+                    The selected mode is applied when `-crosshairs` is enabled.
                 }
                 -coordmark {
                     Selects the coordinate representation used by current-position crosshair markers and rectangle-zoom
@@ -1140,7 +1337,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     Boolean controlling the transient `Zoom #n` annotation produced after a completed navigation
                     operation.
 
-                    This property is meaningful for instances created with `-zoom`.
+                    Applies to completed navigation operations, including programmatic ones.
                 }
 
                 -zoomtitleopts {
@@ -1277,14 +1474,129 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set buttonimages $images
         my ApplyButtonImages
     }
+    property representation -get {
+        if {$GraphType ne {polar}} {
+            return {}
+        }
+        return [$Subwidgets(graph) cget -representation]
+    } -set {
+        my SetPolarOption representation $value
+    }
+    property smithgrid -get {
+        if {$GraphType ne {polar}} {
+            return {}
+        }
+        return [$Subwidgets(graph) grid cget -smithgrid]
+    } -set {
+        my SetPolarOption smithgrid $value
+    }
+    property zoom -get {
+        return [dict get $InteractionOptions zoom]
+    } -set {
+        my SetInteractionOption zoom $value
+    }
+    property pan -get {
+        return [dict get $InteractionOptions pan]
+    } -set {
+        my SetInteractionOption pan $value
+    }
+    property zoomwheel -get {
+        return [dict get $InteractionOptions zoomwheel]
+    } -set {
+        my SetInteractionOption zoomwheel $value
+    }
+    property autoscale -get {
+        return [dict get $InteractionOptions autoscale]
+    } -set {
+        my SetInteractionOption autoscale $value
+    }
+    property crosshairs -get {
+        return [dict get $InteractionOptions crosshairs]
+    } -set {
+        my SetInteractionOption crosshairs $value
+    }
+    property activelegend -get {
+        return [dict get $InteractionOptions activelegend]
+    } -set {
+        my SetInteractionOption activelegend $value
+    }
+    property zoommark -get {
+        return [dict get $InteractionOptions zoommark]
+    } -set {
+        my SetInteractionOption zoommark $value
+    }
+    property zoommod -get {
+        return [dict get $InteractionOptions zoommod]
+    } -set {
+        my SetInteractionOption zoommod $value
+    }
+    property zoomstartbut -get {
+        return [dict get $InteractionOptions zoomstartbut]
+    } -set {
+        my SetInteractionOption zoomstartbut $value
+    }
+    property zoomendbut -get {
+        return [dict get $InteractionOptions zoomendbut]
+    } -set {
+        my SetInteractionOption zoomendbut $value
+    }
+    property zoombackbut -get {
+        return [dict get $InteractionOptions zoombackbut]
+    } -set {
+        my SetInteractionOption zoombackbut $value
+    }
+    property zoomwheelmod -get {
+        return [dict get $InteractionOptions zoomwheelmod]
+    } -set {
+        my SetInteractionOption zoomwheelmod $value
+    }
+    property zoomwheelscale -get {
+        return [dict get $InteractionOptions zoomwheelscale]
+    } -set {
+        my SetInteractionOption zoomwheelscale $value
+    }
+    property panmod -get {
+        return [dict get $InteractionOptions panmod]
+    } -set {
+        my SetInteractionOption panmod $value
+    }
+    property panstartbut -get {
+        return [dict get $InteractionOptions panstartbut]
+    } -set {
+        my SetInteractionOption panstartbut $value
+    }
+    property panendbut -get {
+        return [dict get $InteractionOptions panendbut]
+    } -set {
+        my SetInteractionOption panendbut $value
+    }
+    property activelegendmode -get {
+        return [dict get $InteractionOptions activelegendmode]
+    } -set {
+        my SetInteractionOption activelegendmode $value
+    }
+    property toolbarside -get {
+        return [dict get $InteractionOptions toolbarside]
+    } -set {
+        my SetInteractionOption toolbarside $value
+    }
+    property scaletoggle -get {
+        return [my getAxisActiveScale]
+    } -set {
+        my SetInteractionOption scaletoggle $value
+    }
     property crosshairsmode -set {
         classvariable CrosshairsModeNames
         if {$value ni $CrosshairsModeNames} {
             return -code error "bad crosshairs mode '$value': must be [join $CrosshairsModeNames {, }]"
         }
+        if {$RuntimeReady} {
+            my CancelTransientOperation {} {}
+        }
         set crosshairsmode $value
         set CrosshairsSelector [my CrosshairsModeLabel $value]
-        if {[info exists Subwidgets(graph)] && (![info exists ContextMenuPosted] || !$ContextMenuPosted)} {
+        if {[info exists Subwidgets(graph)] && $RuntimeReady &&\
+                    (![info exists ContextMenuPosted] || !$ContextMenuPosted)} {
             my ApplyCrosshairsMode
         }
     }
@@ -1304,7 +1616,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set closestcommand $value
         if {[info exists Subwidgets(graph)] && [info exists coordclosestmark]} {
-            if {$value eq {} && $coordclosestmark eq {custom}} {
+            if {($value eq {}) && ($coordclosestmark eq {custom})} {
                 my configure -coordclosestmark [my DefaultClosestCoordinateMode]
             }
             my UpdateClosestCoordinateModes
@@ -1332,7 +1644,15 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my QueueCrosshairsRefresh
         }
     }
-    property zoomtitle
+    property zoomtitle -set {
+        if {![string is boolean -strict $value]} {
+            return -code error "expected boolean for -zoomtitle"
+        }
+        set zoomtitle [expr {!!$value}]
+        if {$RuntimeReady && !$zoomtitle} {
+            my DestroyZoomTitle
+        }
+    }
     property zoomtitleopts -set {
         if {[info exists zoomtitleopts]} {
             dict for {option optionValue} $value {
@@ -1470,6 +1790,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                                                                  GtbCrosshairsDashes]]]\
                              $value]
         }
+        if {$RuntimeReady} {
+            $Subwidgets(graph) crosshairs configure {*}$crosshairsopts
+            my QueueCrosshairsRefresh
+        }
     }
     property pointeropts -set {
         if {[info exists pointeropts]} {
@@ -1600,7 +1924,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             ActiveLegendMode ExportData CrosshairsSelector crosshairsmarkopts crosshairsmarkboxopts\
             crosshairsclosestopts crosshairsopts crosshairsbarlineopts CrosshairsMarkerInfo pointeropts closestcommand\
             CrosshairsSelector ClosestCoordSelector CrosshairsRefreshAfter CrosshairsRefreshTag CrosshairsRefreshTop\
-            CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted
+            CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted\
+            InteractionOptions RuntimeReady ContextControls HistoryTransaction
 
     classmethod unknown {w args} {
         # Implements Tk-style pathname construction for the graphtoolbar class.
@@ -1621,14 +1946,15 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Creates a graphtoolbar megawidget.
         #  args - widget pathname followed by creation options documented in the class Options section.
         #
-        # The first argument is the Tk pathname of the new megawidget. Structural facilities such as zoom, pan,
-        # crosshairs, control mode, graph type, and active legend interaction are selected here.
+        # The first argument is the Tk pathname of the new megawidget. Graph type and control mode are fixed here;
+        # interaction flags and style options provide initial values for the configurable properties.
         #
         # Returns: The newly created megawidget object. When creation is  invoked through the exported class command
         # with a pathname, the command result is the widget pathname.
         #
         # Synopsis: path ?option ...?
         classvariable CrosshairsModes CoordClosestMarkModes
+        set RuntimeReady false
         set arguments [argparse -inline -pfirst {
             path
             {-width= -default 800}
@@ -1649,30 +1975,30 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             {-zoomendbut= -default {ButtonRelease-1}}
             {-zoombackbut= -default {ButtonPress-2}}
             {-zoommod= -default {Any-}}
-            {-zoomwheel -require zoom}
-            {-zoomwheelscale= -require zoomwheel -default 1.1}
-            {-zoomwheelmod= -require zoomwheel -default {Control-}}
-            {-zoomtitle -require zoom}
-            {-zoomtitleopts= -require zoom -type dict -default {}}
-            {-zoomboxopts= -require zoom -type dict -default {}}
-            {-zoommark -require zoom}
-            {-zoommarkopts= -require zoom -type dict -default {}}
-            {-zoommarkboxopts= -require zoom -type dict -default {}}
-            {-pan -require zoom}
-            {-panstartbut= -require pan -default {ButtonPress-1}}
-            {-panendbut= -require pan -default {ButtonRelease-1}}
-            {-panmod= -require pan -default {Shift-}}
+            {-zoomwheel}
+            {-zoomwheelscale= -default 1.1}
+            {-zoomwheelmod= -default {Control-}}
+            {-zoomtitle}
+            {-zoomtitleopts= -type dict -default {}}
+            {-zoomboxopts= -type dict -default {}}
+            {-zoommark}
+            {-zoommarkopts= -type dict -default {}}
+            {-zoommarkboxopts= -type dict -default {}}
+            {-pan}
+            {-panstartbut= -default {ButtonPress-1}}
+            {-panendbut= -default {ButtonRelease-1}}
+            {-panmod= -default {Shift-}}
             -autoscale
             -crosshairs
-            {-crosshairsmode= -require crosshairs -default closest}
-            {-crosshairsopts= -require crosshairs -type dict -default {}}
-            {-crosshairsmarkopts= -require crosshairs -type dict -default {}}
-            {-crosshairsmarkboxopts= -require crosshairs -type dict -default {}}
-            {-crosshairsclosestopts= -require crosshairs -type dict -default {}}
-            {-crosshairsbarlineopts= -require crosshairs -type dict -default {}}
+            {-crosshairsmode= -default closest}
+            {-crosshairsopts= -type dict -default {}}
+            {-crosshairsmarkopts= -type dict -default {}}
+            {-crosshairsmarkboxopts= -type dict -default {}}
+            {-crosshairsclosestopts= -type dict -default {}}
+            {-crosshairsbarlineopts= -type dict -default {}}
             {-scaletoggle= -type list}
             -activelegend
-            {-activelegendmode= -require activelegend -default show-active-hide\
+            {-activelegendmode= -default show-active-hide\
                      -enum {show-active-hide show-hide show-active}}
         }]
         # Supply the axis default only when the caller did not specify one.
@@ -1680,6 +2006,18 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # options work in either argument order.
         if {[dict exists $arguments interactive] && ![dict exists $arguments scaletoggle]} {
             dict set arguments scaletoggle {x y}
+        }
+        set InteractionOptions {}
+        foreach name {zoom pan zoomwheel autoscale crosshairs activelegend zoommark} {
+            dict set InteractionOptions $name [dict exists $arguments $name]
+        }
+        foreach name {zoommod zoomstartbut zoomendbut zoombackbut zoomwheelmod zoomwheelscale panmod panstartbut
+                      panendbut activelegendmode toolbarside} {
+            dict set InteractionOptions $name [dict get $arguments $name]
+        }
+        dict set InteractionOptions scaletoggle {}
+        if {[dict exists $arguments scaletoggle]} {
+            dict set InteractionOptions scaletoggle [dict get $arguments scaletoggle]
         }
         set ZoomMod [dict get $arguments zoommod]
         set GraphType [dict get $arguments type]
@@ -1708,133 +2046,36 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         my configure -closestcommand [dict get $arguments closestcommand]
         my configure -coordmark [dict get $arguments coordmark]\
                 -coordclosestmark [dict get $arguments coordclosestmark] -pointeropts [dict get $arguments pointeropts]
-        # Layout of the graph/control surface.
-        grid columnconfigure $frameName 0 -weight 1
-        if {$ControlMode in {toolbar both}} {
-            if {[dict get $arguments toolbarside] eq {bottom}} {
-                set graphRow 0
-                set toolbarRow 1
-            } else {
-                set graphRow 1
-                set toolbarRow 0
-            }
-            grid $Subwidgets(graph) -row $graphRow -column 0 -sticky nsew
-            grid $Subwidgets(toolbarFrame) -row $toolbarRow -column 0 -sticky ew
-            grid rowconfigure $frameName $graphRow -weight 1
-        } else {
-            # No visible toolbar: the graph occupies the entire megawidget.
-            grid $Subwidgets(graph) -row 0 -column 0 -sticky nsew
-            grid rowconfigure $frameName 0 -weight 1
+        my InitZoomStack
+        set ZoomMark [dict get $InteractionOptions zoommark]
+        my configure -zoomtitle [dict exists $arguments zoomtitle]
+        foreach name {zoomtitleopts zoomboxopts zoommarkopts zoommarkboxopts crosshairsopts crosshairsmarkopts
+                      crosshairsclosestopts crosshairsbarlineopts crosshairsmarkboxopts} {
+            my configure -$name [dict get $arguments $name]
         }
-        # Create visible controls in toolbar and both modes.
+        if {($GraphType eq {polar}) && ([dict get $arguments representation] eq {smith}) &&
+                ([dict get $arguments coordclosestmark] eq {axis}) && [dict get $InteractionOptions crosshairs]} {
+            my configure -coordclosestmark [my DefaultClosestCoordinateMode]
+        }
+        my configure -crosshairsmode [dict get $arguments crosshairsmode]
         if {$ControlMode in {toolbar both}} {
-            set butCount -1
             set Subwidgets(exportButton) [ttk::menubutton $Subwidgets(toolbarFrame).exportButton -text Export\
                                                   -compound image]
             set Subwidgets(exportMenu) [my CreateExportMenu $Subwidgets(exportButton).menu]
             $Subwidgets(exportButton) configure -menu $Subwidgets(exportMenu)
-            grid $Subwidgets(exportButton) -row 0 -column [incr butCount] -sticky ns
+            grid $Subwidgets(exportButton) -row 0 -column 0 -sticky ns
         }
-        ##### zoom activation
-        if {[dict exists $arguments zoom]} {
-            if {[dict exists $arguments zoomtitle]} {
-                my configure -zoomtitle yes
-            } else {
-                my configure -zoomtitle no
-            }
-            if {[dict exists $arguments zoommark]} {
-                set ZoomMark yes
-            } else {
-                set ZoomMark no
-            }
-            my configure -zoomtitleopts [dict get $arguments zoomtitleopts]
-            my configure -zoomboxopts [dict get $arguments zoomboxopts]
-            my configure -zoommarkopts [dict get $arguments zoommarkopts]
-            my configure -zoommarkboxopts [dict get $arguments zoommarkboxopts]
-
-            # Previous-view/reset is middle-button by default.
-            my EnableZoom [dict get $arguments zoomstartbut] [dict get $arguments zoomendbut]\
-                    [dict get $arguments zoombackbut]
-            if {[dict exists $arguments pan]} {
-                my EnablePan [dict get $arguments panstartbut] [dict get $arguments panendbut]\
-                        [dict get $arguments panmod]
-            }
-            if {[dict exists $arguments zoomwheel]} {
-                my EnableWheelZoom [dict get $arguments zoomwheelmod] [dict get $arguments zoomwheelscale]
-            }
-            if {$ControlMode in {toolbar both}} {
-                set Subwidgets(resetZoomBut) [ttk::button $Subwidgets(toolbarFrame).resetZoomBut -width 14\
-                                                      -command [namespace code {my ResetAllZoom}] -style Toolbutton]
-                grid $Subwidgets(resetZoomBut) -row 0 -column [incr butCount] -sticky ns
-                set Subwidgets(revertZoomBut) [ttk::button $Subwidgets(toolbarFrame).revertZoomBut -width 14\
-                                                       -command [namespace code {my ResetZoom}] -style Toolbutton]
-                grid $Subwidgets(revertZoomBut) -row 0 -column [incr butCount] -sticky ns
-            }
-        }
-
-        ##### crosshairs activation
-        if {[dict exists $arguments crosshairs]} {
-            # Smith representation has a semantic default for the closest coordinate display.
-            if {$GraphType eq {polar} && [dict get $arguments coordclosestmark] eq {axis}} {
-                if {[dict get $arguments representation] eq {smith}} {
-                    if {[dict get $arguments smithgrid] eq {impedance}} {
-                        my configure -coordclosestmark normalizedimpedance
-                    } elseif {[dict get $arguments smithgrid] eq {admittance}} {
-                        my configure -coordclosestmark normalizedadmittance
-                    } else {
-                        my configure -coordclosestmark normalizedimpedance
-                    }
-                }
-            }
-            my configure -crosshairsopts [dict get $arguments crosshairsopts]
-            my configure -crosshairsmarkopts [dict get $arguments crosshairsmarkopts]
-            my configure -crosshairsclosestopts [dict get $arguments crosshairsclosestopts]
-            my configure -crosshairsbarlineopts [dict get $arguments crosshairsbarlineopts]
-            my configure -crosshairsmarkboxopts [dict get $arguments crosshairsmarkboxopts]
-            my configure -crosshairsmode [dict get $arguments crosshairsmode]
-            # Crosshair behaviour is independent of its control surface.
-            if {$ControlMode in {toolbar both}} {
-                set button $Subwidgets(toolbarFrame).crosshairsMenuButton
-                set menu $button.menu
-                set Subwidgets(crosshairsMenuButton) [ttk::menubutton $button -text Crosshairs -compound image\
-                                                          -menu $menu]
-                set Subwidgets(crosshairsMenu) [menu $menu -tearoff no]
-                $menu configure -postcommand [namespace code [list my UpdateCrosshairsControlMenu $menu]]
-                my AddCrosshairsMenuEntries $menu
-                grid $button -row 0 -column [incr butCount] -sticky ns -padx {6 0}
-            }
-            my UpdateCrosshairsModes
-            my UpdateClosestCoordinateModes
-            my ApplyCrosshairsMode
-            my InstallCrosshairsRefresh
-        }
-        ##### autoscale activation
-        set hasAutoscale [dict exists $arguments autoscale]
-        if {$hasAutoscale && ($ControlMode in {toolbar both})} {
-            set button $Subwidgets(toolbarFrame).autoscaleMenuButton
-            set Subwidgets(autoscaleMenuButton) [ttk::menubutton $button -text Autoscale -compound image\
-                                                     -menu $button.menu]
-            set Subwidgets(autoscaleMenu) [my CreateAutoscaleMenu $button.menu]
-            grid $button -row 0 -column [incr butCount] -sticky ns -padx {6 0}
-        }
-        ##### axes scale-toggle activation
-        if {[dict exists $arguments scaletoggle]} {
-            my setAxisActiveScale [dict get $arguments scaletoggle]
-        }
-        ##### active legend activation
-        if {[dict exists $arguments activelegend]} {
-            my EnableActiveLegend
-        }
-        ##### context-menu control surface
         if {$ControlMode in {contextmenu both}} {
-            my CreateContextMenu [dict exists $arguments zoom] [dict exists $arguments crosshairs] $hasAutoscale
+            my CreateContextMenu
         }
-        my ApplyButtonImages
-        # Right-click is installed in all control modes.
-        #
-        # During a transient zoom/pan operation it cancels that operation
-        # and consumes the event. Otherwise, in context-menu or both mode, it posts
-        # the context menu.
+        dict for {name value} $InteractionOptions {
+            my ValidateInteractionOption $name $value
+        }
+        set RuntimeReady true
+        my SyncInteractionBindings
+        my setAxisActiveScale [dict get $InteractionOptions scaletoggle]
+        my SyncControls
+        my LayoutControls
         my EnableRightClick
         # Finish construction of the megawidget command.
         rename ::$frameName ::$frameName.fr
@@ -1884,7 +2125,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     method names {} {
         # Returns the names of all subwidgets created for this instance.
         #
-        # The set depends on -controlmode and on which optional features were enabled at construction time. `graph`
+        # The set depends on -controlmode and on the currently enabled optional features. `graph`
         # and `toolbarFrame` always # exist.
         #
         # Returns: List of subwidget names.
@@ -1943,6 +2184,268 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         $parent add cascade -label $label -menu $menu
         return $menu
     }
+    method view {operation args} {
+        # Queries or changes the displayed axis ranges through the shared navigation history.
+        #  operation - get, set, zoom, pan, autoscale, scale, previous, reset, or cancel.
+        #  args - arguments described in the programmatic navigation section of the manual.
+        #
+        # A scale factor below one zooms in. Pan fractions move the viewport towards increasing axis values.
+        # Each successful mutation records one undo step unless an external history transaction is active.
+        #
+        # Returns: A state dictionary for get; otherwise the resulting state or the operation result.
+        # Synopsis: operation ?arg ...?
+        set graph $Subwidgets(graph)
+        switch -- $operation {
+            get -
+            autoscale {
+                set axes [my SelectViewAxes {*}$args]
+                if {$operation eq {get}} {
+                    return [my ReadViewState $axes]
+                }
+                set state {}
+                foreach axis $axes {
+                    dict set state $axis [dict create -min {} -max {}]
+                }
+                return [my ApplyViewState $state]
+            }
+            set {
+                if {[llength $args] != 1} {
+                    return -code error "usage: view set axisSettings"
+                }
+                return [my ApplyViewState [lindex $args 0]]
+            }
+            zoom {
+                set options [argparse -inline -pfirst {
+                    {factor -type double}
+                    {-axes= -type list -default {}}
+                    {-track= -default {}}
+                    {-centers= -type dict -default {}}
+                } $args]
+                set axes [my SelectViewAxes -axes [dict get $options axes] -track [dict get $options track]]
+                set centers [dict get $options centers]
+                foreach axis [dict keys $centers] {
+                    if {$axis ni $axes} {
+                        return -code error "center supplied for unselected axis '$axis'"
+                    }
+                }
+                set state {}
+                foreach axis $axes {
+                    set center {}
+                    if {[dict exists $centers $axis]} {
+                        set center [dict get $centers $axis]
+                    }
+                    lassign [my ScaledAxisLimits $axis [dict get $options factor] $center] min max
+                    dict set state $axis [dict create -min $min -max $max]
+                }
+                if {[dict get $options factor] == 1.0} {
+                    return [my ReadViewState $axes]
+                }
+                return [my ApplyViewState $state]
+            }
+            pan {
+                set options [argparse -inline -pfirst {
+                    {dx -type double}
+                    {dy -type double}
+                    {-axes= -type list -default {}}
+                    {-track= -default {}}
+                    {-units= -default fraction -enum {fraction pixels}}
+                } $args]
+                set axes [my SelectViewAxes -axes [dict get $options axes] -track [dict get $options track]]
+                return [my ApplyViewState [my PanViewState $axes [dict get $options dx] [dict get $options dy]\
+                        [dict get $options units]]]
+            }
+            scale {
+                if {[llength $args] != 2} {
+                    return -code error "usage: view scale axis linear|log|toggle"
+                }
+                lassign $args axis mode
+                set old [$graph axis cget $axis -logscale]
+                switch -- $mode {
+                    linear {set value 0}
+                    log {set value 1}
+                    toggle {set value [expr {!$old}]}
+                    default {return -code error "bad scale mode '$mode': must be linear, log, or toggle"}
+                }
+                return [my ApplyViewState [dict create $axis [dict create -logscale $value]]]
+            }
+            previous -
+            reset -
+            cancel {
+                if {[llength $args]} {
+                    return -code error "view $operation takes no arguments"
+                }
+                if {$operation eq {cancel}} {
+                    return [my CancelTransientOperation {} {}]
+                }
+                my CheckHistoryIdle
+                my CancelTransientOperation {} {}
+                my PopZoom [expr {$operation eq {previous}}]
+            }
+            default {
+                return -code error "bad view operation '$operation': must be get, set, zoom, pan, autoscale, scale,\
+                        previous, reset, or cancel"
+            }
+        }
+    }
+    method history {operation args} {
+        # Inspects or manages navigation history and external axis-change transactions.
+        #  operation - get, depth, clear, push, begin, commit, or cancel.
+        #  args - snapshot for push, or axis/track selection options for begin.
+        #
+        # get returns snapshots newest first. push records the state captured before an external change.
+        # begin captures selected axes; commit records changed axes once; cancel restores the captured state.
+        # Transactions cover axis minimum, maximum, and logarithmic-scale settings.
+        #
+        # Returns: History data for get, its size for depth, a snapshot for begin, otherwise the new history depth.
+        # Synopsis: operation ?arg ...?
+        if {($operation ni {push begin}) && [llength $args]} {
+            return -code error "history $operation takes no arguments"
+        }
+        switch -- $operation {
+            get {
+                set result {}
+                foreach entry $ZoomInfo(stack) {
+                    set state {}
+                    foreach cmd $entry {
+                        dict set state [lindex $cmd 3] [lrange $cmd 4 end]
+                    }
+                    lappend result $state
+                }
+                return $result
+            }
+            depth {
+                return [llength $ZoomInfo(stack)]
+            }
+            clear {
+                my CheckHistoryIdle
+                my CancelTransientOperation {} {}
+                set ZoomInfo(stack) {}
+                my DestroyZoomTitle
+                my NotifyNavigation history
+            }
+            push {
+                if {[llength $args] != 1} {
+                    return -code error "usage: history push snapshot"
+                }
+                my CheckHistoryIdle
+                set state [my ValidateViewState [lindex $args 0] false]
+                my CancelTransientOperation {} {}
+                my RecordViewState [my ChangedViewState $state]
+                my QueueCrosshairsRefresh
+                my NotifyNavigation view
+            }
+            begin {
+                my CheckHistoryIdle
+                set axes [my SelectViewAxes {*}$args]
+                my CancelTransientOperation {} {}
+                set HistoryTransaction [my ReadViewState $axes]
+                return $HistoryTransaction
+            }
+            commit -
+            cancel {
+                if {![info exists HistoryTransaction]} {
+                    return -code error "no history transaction is active"
+                }
+                set state {}
+                foreach axis [$Subwidgets(graph) axis names] {
+                    if {[dict exists $HistoryTransaction $axis]} {
+                        dict set state $axis [dict get $HistoryTransaction $axis]
+                    }
+                }
+                if {$operation eq {commit}} {
+                    set state [my ChangedViewState $state]
+                    unset HistoryTransaction
+                    my RecordViewState $state
+                } else {
+                    my WriteViewState $state
+                    unset HistoryTransaction
+                }
+                my QueueCrosshairsRefresh
+                my NotifyNavigation view
+            }
+            default {
+                return -code error "bad history operation '$operation': must be get, depth, clear, push, begin, commit,\
+                        or cancel"
+            }
+        }
+        if {$operation in {push commit}} {
+            my FinishZoomTitle
+        }
+        return [llength $ZoomInfo(stack)]
+    }
+    method legend {operation element args} {
+        # Queries or changes an element's coordinated legend and plot state.
+        #  operation - state, cycle, highlight, or unhighlight.
+        #  element - exact element name.
+        #  args - optional normal, active, or hidden state for state.
+        #
+        # hidden uses -hideplot so the legend entry remains available. Highlighting changes the legend entry only.
+        # The configured active-legend cycle applies to cycle, including when mouse legend bindings are disabled.
+        #
+        # Returns: Persistent state for state/cycle; nothing for highlighting.
+        # Synopsis: operation element ?state?
+        set graph $Subwidgets(graph)
+        if {$element ni [$graph element names]} {
+            return -code error "unknown element '$element'"
+        }
+        if {$operation in {highlight unhighlight}} {
+            if {[llength $args]} {
+                return -code error "legend $operation takes one element name"
+            }
+            set command [list $graph legend]
+            if {$GraphType eq {trackgraph}} {
+                set command [my LegendCommand [$graph element cget $element -track]]
+            }
+            if {$operation eq {highlight}} {
+                {*}$command activate $element
+            } else {
+                {*}$command deactivate $element
+            }
+            return
+        }
+        if {$operation ni {state cycle}} {
+            return -code error "bad legend operation '$operation': must be state, cycle, highlight, or unhighlight"
+        }
+        set state normal
+        if {[$graph element cget $element -hideplot]} {
+            set state hidden
+        } elseif {[$graph element cget $element -labelrelief] eq {raised}} {
+            set state active
+        }
+        if {$operation eq {cycle}} {
+            if {[llength $args]} {
+                return -code error "legend cycle takes one element name"
+            }
+            switch -- $ActiveLegendMode {
+                show-hide {
+                    set cycle {normal hidden}
+                }
+                show-active {
+                    set cycle {normal active}
+                }
+                default {
+                    set cycle {normal active hidden}
+                }
+            }
+            set next [expr {$state eq {hidden} ? 0 : ([lsearch -exact $cycle $state]+1)%[llength $cycle]}]
+            set state [lindex $cycle $next]
+        } elseif {![llength $args]} {
+            return $state
+        } elseif {([llength $args] != 1) || ([lindex $args 0] ni {normal active hidden})} {
+            return -code error "legend state must be normal, active, or hidden"
+        } else {
+            set state [lindex $args 0]
+        }
+        set relief [dict get {normal flat active raised hidden sunken} $state]
+        $graph element configure $element -hideplot [expr {$state eq {hidden}}] -labelrelief $relief
+        $graph element deactivate $element
+        if {$state eq {active}} {
+            $graph element activate $element
+        }
+        event generate [winfo parent $graph] <<GraphtoolbarLegendChanged>> -when tail\
+                -data [dict create element $element state $state]
+        return $state
+    }
     method graph {args} {
         # Forwards a command directly to the embedded RBC graph widget.
         #  args - graph widget command and arguments.
@@ -1975,7 +2478,620 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         [set Subwidgets($widget)] {*}[lrange $args 1 end]
     }
 
+    #### navigation state methods
+    method SelectViewAxes {args} {
+        # Resolves public navigation axis and track selectors.
+        #  args - optional -axes list and -track name.
+        #
+        # Returns: Unique axis names, including shared X axes when selecting a track.
+        set options [argparse -inline {
+            {-axes= -type list -default {}}
+            {-track= -default {}}
+        } $args]
+        set track [dict get $options track]
+        set available [concat [my UsedAxes x] [my UsedAxes y]]
+        if {$GraphType eq {trackgraph}} {
+            foreach name [$Subwidgets(graph) track names] {
+                lappend available {*}[$Subwidgets(graph) track cget $name -yaxes]
+            }
+        }
+        if {$track ne {}} {
+            if {($GraphType ne {trackgraph}) || ($track ni [$Subwidgets(graph) track names])} {
+                return -code error "unknown track '$track'"
+            }
+            set available [concat [my UsedAxes x] [my NavigationAxes y $track]]
+        }
+        set axes [dict get $options axes]
+        if {![llength $axes]} {
+            set axes $available
+        }
+        set result {}
+        foreach axis $axes {
+            if {$axis ni [$Subwidgets(graph) axis names]} {
+                return -code error "unknown axis '$axis'"
+            }
+            if {($track ne {}) && ($axis ni $available)} {
+                return -code error "axis '$axis' does not belong to track '$track'"
+            }
+            if {$axis ni $result} {
+                lappend result $axis
+            }
+        }
+        return $result
+    }
+    method ReadViewState {axes} {
+        # Captures configured limits, preserving automatic empty limits.
+        #  axes - exact axis names.
+        #
+        # Returns: Dictionary mapping axes to -min, -max, and -logscale dictionaries.
+        set state {}
+        foreach axis $axes {
+            foreach option {-min -max -logscale} {
+                dict set state $axis $option [$Subwidgets(graph) axis cget $axis $option]
+            }
+        }
+        return $state
+    }
+    method ValidateViewState {state {coupled true}} {
+        # Validates a proposed view before any native axis is changed.
+        #  state - axis settings dictionary; omitted settings retain their current values.
+        #  coupled - enforce paired Polar/Smith range changes; false requires complete historical snapshots.
+        #
+        # Returns: Complete, normalized axis settings.
+        set graph $Subwidgets(graph)
+        set result {}
+        set rangeAxes {}
+        dict for {axis settings} $state {
+            if {$axis ni [$graph axis names]} {
+                return -code error "unknown axis '$axis'"
+            }
+            set complete [dict get [my ReadViewState [list $axis]] $axis]
+            foreach option [dict keys $settings] {
+                if {$option ni {-min -max -logscale}} {
+                    return -code error "unsupported view option '$option'"
+                }
+            }
+            if {!$coupled && ([dict size $settings] != 3)} {
+                return -code error "history snapshots require -min, -max, and -logscale for every axis"
+            }
+            if {[dict exists $settings -min] || [dict exists $settings -max]} {
+                lappend rangeAxes $axis
+            }
+            set complete [dict merge $complete $settings]
+            set logscale [dict get $complete -logscale]
+            if {![string is boolean -strict $logscale]} {
+                return -code error "expected boolean for -logscale"
+            }
+            dict set complete -logscale [expr {!!$logscale}]
+            foreach option {-min -max} {
+                set value [dict get $complete $option]
+                if {$value eq {}} {
+                    continue
+                }
+                if {![string is double -strict $value] || !isfinite($value)} {
+                    return -code error "axis limits must be finite numbers or empty"
+                }
+                if {$logscale && ($value <= 0.0)} {
+                    return -code error "logarithmic axis limits must be greater than zero"
+                }
+            }
+            set min [dict get $complete -min]
+            set max [dict get $complete -max]
+            if {($min ne {}) && ($max ne {}) && ($min >= $max)} {
+                return -code error "axis minimum must be less than maximum"
+            }
+            if {$coupled && $logscale && ($axis in [my PolarGridAxes]) && ![$graph grid cget -hide]} {
+                return -code error "visible Polar/Smith grid axes require linear scaling"
+            }
+            dict set result $axis $complete
+        }
+        if {$coupled} {
+            set gridAxes [my PolarGridAxes]
+            foreach axis $gridAxes {
+                if {$axis in $rangeAxes} {
+                    foreach other $gridAxes {
+                        if {$other ni $rangeAxes} {
+                            return -code error "Polar/Smith grid ranges must be changed together"
+                        }
+                    }
+                }
+            }
+        }
+        if {$coupled && ([llength [my PolarGridAxes]] == 2)} {
+            lassign [my PolarGridAxes] xAxis yAxis
+            if {$xAxis in $rangeAxes} {
+                set spans {}
+                set automatic {}
+                foreach axis [list $xAxis $yAxis] {
+                    set min [dict get $result $axis -min]
+                    set max [dict get $result $axis -max]
+                    lappend automatic [list [expr {$min eq {}}] [expr {$max eq {}}]]
+                    if {($min ne {}) && ($max ne {})} {
+                        lassign [$graph axis limits $axis] oldMin oldMax
+                        lappend spans [expr {($max-$min)/($oldMax-$oldMin)}]
+                    }
+                }
+                if {[lindex $automatic 0] ne [lindex $automatic 1]} {
+                    return -code error "Polar/Smith automatic limits must be changed together"
+                }
+                if {([llength $spans] == 2) &&\
+                            (abs([lindex $spans 0]-[lindex $spans 1]) > 1e-8*max([lindex $spans 0],\
+                                                                                         [lindex $spans 1]))} {
+                    return -code error "Polar/Smith range changes must preserve the axis ratio"
+                }
+            }
+        }
+        return $result
+    }
+    method ChangedViewState {state} {
+        # Selects saved axes whose configured values differ from the current view.
+        #  state - complete axis snapshot.
+        #
+        # Returns: Snapshot restricted to changed axes.
+        set changed {}
+        dict for {axis settings} $state {
+            dict for {option value} $settings {
+                set current [$Subwidgets(graph) axis cget $axis $option]
+                if {($current eq $value) || (($current ne {}) && ($value ne {}) && ($current == $value))} {
+                    continue
+                }
+                dict set changed $axis $settings
+                break
+            }
+        }
+        return $changed
+    }
+    method WriteViewState {state} {
+        # Applies a complete state, rolling back already changed axes if native configuration fails.
+        #  state - validated axis settings.
+        #
+        # Returns: Nothing.
+        set before [my ReadViewState [dict keys $state]]
+        try {
+            dict for {axis settings} $state {
+                $Subwidgets(graph) axis configure $axis {*}$settings
+            }
+        } on error {message options} {
+            dict for {axis settings} $before {
+                $Subwidgets(graph) axis configure $axis {*}$settings
+            }
+            return -options $options $message
+        }
+    }
+    method ApplyViewState {state} {
+        # Applies one programmatic navigation operation and records its original state.
+        #  state - partial axis settings dictionary.
+        #
+        # Returns: Complete resulting settings for the requested axes.
+        set requested $state
+        set state [my ValidateViewState $requested]
+        if {[info exists HistoryTransaction]} {
+            foreach axis [dict keys $state] {
+                if {![dict exists $HistoryTransaction $axis]} {
+                    return -code error "axis '$axis' is outside the active history transaction"
+                }
+            }
+        }
+        my CancelTransientOperation {} {}
+        set state [my ValidateViewState $requested]
+        set changed [my ChangedViewState $state]
+        if {[dict size $changed]} {
+            set before [my ReadViewState [dict keys $changed]]
+            my WriteViewState $changed
+            if {![info exists HistoryTransaction]} {
+                my RecordViewState $before
+            }
+            my ClearWheelAxisTarget
+            if {[my configure -zoomtitle]} {
+                my FinishZoomTitle
+            }
+            my QueueCrosshairsRefresh
+            my NotifyNavigation view
+        }
+        return [my ReadViewState [dict keys $state]]
+    }
+    method RecordViewState {state} {
+        # Pushes one nonempty snapshot onto the shared navigation stack.
+        #  state - complete settings captured before a change.
+        #
+        # Returns: Nothing.
+        if {![dict size $state]} {
+            return
+        }
+        set commands {}
+        dict for {axis settings} $state {
+            lappend commands [list $Subwidgets(graph) axis configure $axis {*}$settings]
+        }
+        set ZoomInfo(stack) [linsert $ZoomInfo(stack) 0 $commands]
+        my NotifyNavigation history
+    }
+    method CheckHistoryIdle {} {
+        # Rejects operations which would interrupt an external history transaction.
+        #
+        # Returns: Nothing; raises an error while a transaction is active.
+        if {[info exists HistoryTransaction]} {
+            return -code error "a history transaction is active"
+        }
+    }
+    method NotifyNavigation {kind} {
+        # Queues an application notification on the megawidget hull.
+        #  kind - view or history.
+        #
+        # Returns: Nothing. Event data is a dictionary containing the current history depth.
+        set name [dict get {view GraphtoolbarViewChanged history GraphtoolbarHistoryChanged} $kind]
+        event generate [winfo parent $Subwidgets(graph)] <<$name>> -when tail\
+                -data [dict create depth [llength $ZoomInfo(stack)]]
+    }
+    method PanViewState {axes dx dy units} {
+        # Calculates a programmatic translation without modifying the graph.
+        #  axes - selected axis names.
+        #  dx - horizontal displacement.
+        #  dy - vertical displacement.
+        #  units - fraction of each axis range, or physical viewport pixels.
+        #
+        # Fractional displacements follow increasing data values. Pixel displacements move the viewport right/down.
+        # Logarithmic ranges are translated in log space and explicit scrolling bounds limit translation.
+        #
+        # Returns: Partial axis settings dictionary.
+        foreach value [list $dx $dy] {
+            if {![string is double -strict $value] || !isfinite($value)} {
+                return -code error "pan displacement must be finite"
+            }
+        }
+        set graph $Subwidgets(graph)
+        set selected [dict create x {} y {}]
+        foreach axis $axes {
+            set dimension [expr {$axis in [my UsedAxes x] ? {x} : {y}}]
+            dict lappend selected $dimension $axis
+        }
+        set mappings [my CapturePanAxes $selected]
+        set requests {}
+        set fractions [dict create x 1.0 y 1.0]
+        dict for {axis mapping} $mappings {
+            lassign $mapping dimension min max logscale unitsPerPixel pixelSpan
+            set amount [expr {$dimension eq {x} ? $dx : $dy}]
+            if {$units eq {pixels}} {
+                if {[$graph cget -invertxy]} {
+                    set amount [expr {$dimension eq {x} ? $dy : $dx}]
+                }
+                set deltaPixel [expr {-$amount}]
+            } else {
+                set deltaPixel [expr {-$amount*$pixelSpan*($unitsPerPixel < 0 ? -1 : 1)}]
+            }
+            dict set requests $axis $deltaPixel
+            if {$deltaPixel != 0} {
+                set allowed [my ConstrainPanDelta $dimension $deltaPixel [dict create $axis $mapping]]
+                dict set fractions $dimension [expr {min([dict get $fractions $dimension], $allowed/$deltaPixel)}]
+            }
+        }
+        set state {}
+        dict for {axis mapping} $mappings {
+            lassign $mapping dimension min max logscale unitsPerPixel
+            set delta [expr {-[dict get $requests $axis]*[dict get $fractions $dimension]*$unitsPerPixel}]
+            if {$delta == 0} {
+                continue
+            }
+            if {$logscale} {
+                set min [expr {exp(log($min)+$delta)}]
+                set max [expr {exp(log($max)+$delta)}]
+            } else {
+                set min [expr {$min+$delta}]
+                set max [expr {$max+$delta}]
+            }
+            dict set state $axis [dict create -min $min -max $max]
+        }
+        if {[dict size $state]} {
+            foreach axis [my PolarGridAxes] {
+                if {($axis in $axes) && ![dict exists $state $axis]} {
+                    lassign [$graph axis limits $axis] min max
+                    dict set state $axis [dict create -min $min -max $max]
+                }
+            }
+        }
+        return $state
+    }
+
     #### general private methods
+    method SetPolarOption {name value} {
+        # Changes Polar/Smith representation settings and refreshes coordinate selectors.
+        #  name - representation or smithgrid.
+        #  value - new native option value.
+        #
+        # Returns: Nothing. Non-Polar graphs reject these settings.
+        if {$GraphType ne {polar}} {
+            return -code error "-$name is only available for Polar graphs"
+        }
+        set allowed [dict get {representation {polar smith} smithgrid {impedance admittance both}} $name]
+        if {$value ni $allowed} {
+            return -code error "bad -$name value '$value': must be one of $allowed"
+        }
+        my CancelTransientOperation {} {}
+        if {$name eq {representation}} {
+            $Subwidgets(graph) configure -representation $value
+        } else {
+            $Subwidgets(graph) grid configure -smithgrid $value
+        }
+        my ApplyCrosshairsMode
+        my QueueCrosshairsRefresh
+    }
+    method ValidateInteractionOption {name value} {
+        # Validates a runtime interaction value before changing controls.
+        #  name - property name without its leading dash.
+        #  value - proposed value.
+        #
+        # Returns: Normalized property value.
+        switch -- $name {
+            zoom -
+            pan -
+            zoomwheel -
+            autoscale -
+            crosshairs -
+            activelegend -
+            zoommark {
+                if {![string is boolean -strict $value]} {
+                    return -code error "expected boolean for -$name"
+                }
+                return [expr {!!$value}]
+            }
+            zoomwheelscale {
+                if {![string is double -strict $value] || !isfinite($value) || ($value <= 1.0)} {
+                    return -code error "wheel zoom scale must be a finite number greater than 1.0"
+                }
+            }
+            activelegendmode {
+                if {$value ni {show-active-hide show-hide show-active}} {
+                    return -code error "bad active legend mode '$value'"
+                }
+            }
+            toolbarside {
+                if {$value ni {top bottom}} {
+                    return -code error "bad toolbar side '$value': must be top or bottom"
+                }
+            }
+            scaletoggle {
+                if {$value ne {all}} {
+                    foreach axis $value {
+                        if {$axis ni [$Subwidgets(graph) axis names]} {
+                            return -code error "unknown axis '$axis'"
+                        }
+                    }
+                }
+            }
+            default {
+                set candidate [dict replace $InteractionOptions $name $value]
+                foreach sequence [list <[dict get $candidate zoommod][dict get $candidate zoomstartbut]>\
+                                          <[dict get $candidate zoomendbut]>\
+                                          <[dict get $candidate zoommod][dict get $candidate zoombackbut]>\
+                                          <[dict get $candidate panmod][dict get $candidate panstartbut]>\
+                                          <[dict get $candidate panendbut]>\
+                                          <[dict get $candidate zoomwheelmod]MouseWheel>] {
+                    set tag [my BindTagName validate]
+                    bind $tag $sequence {# Validate event syntax without attaching this tag to a widget.}
+                    bind $tag $sequence {}
+                }
+            }
+        }
+        return $value
+    }
+    method SetInteractionOption {name value} {
+        # Changes one interaction setting while preserving history and application controls.
+        #  name - runtime property name.
+        #  value - requested value.
+        #
+        # Returns: Nothing.
+        set value [my ValidateInteractionOption $name $value]
+        if {($name ne {scaletoggle}) && ([dict get $InteractionOptions $name] eq $value)} {
+            return
+        }
+        my CancelTransientOperation {} {}
+        dict set InteractionOptions $name $value
+        if {$name eq {scaletoggle}} {
+            my setAxisActiveScale all -disabled
+            my setAxisActiveScale $value
+        } elseif {$name eq {toolbarside}} {
+            my LayoutControls
+        } else {
+            my SyncInteractionBindings
+            my SyncControls
+        }
+    }
+    method ClearInteractionTag {name} {
+        # Removes a private interaction tag and its event bindings.
+        #  name - suffix accepted by [BindTagName].
+        #
+        # Returns: Nothing.
+        set tag [my BindTagName $name]
+        my RemoveBindTag $Subwidgets(graph) $tag
+        foreach event [bind $tag] {
+            bind $tag $event {}
+        }
+    }
+    method SyncInteractionBindings {} {
+        # Reinstalls enabled mouse interactions without changing the current view or history.
+        #
+        # Returns: Nothing.
+        set ZoomMod [dict get $InteractionOptions zoommod]
+        set ZoomMark [dict get $InteractionOptions zoommark]
+        set ActiveLegendMode [dict get $InteractionOptions activelegendmode]
+        foreach tag {zoom wheel pan} {
+            my ClearInteractionTag $tag
+        }
+        if {[dict get $InteractionOptions zoom]} {
+            my EnableZoom {*}[lmap key {zoomstartbut zoomendbut zoombackbut} {dict get $InteractionOptions $key}]
+        }
+        if {[dict get $InteractionOptions zoomwheel]} {
+            my EnableWheelZoom [dict get $InteractionOptions zoomwheelmod] [dict get $InteractionOptions zoomwheelscale]
+        }
+        if {[dict get $InteractionOptions pan]} {
+            my EnablePan {*}[lmap key {panstartbut panendbut panmod} {dict get $InteractionOptions $key}]
+        }
+        my ApplyCrosshairsMode
+        if {[dict get $InteractionOptions crosshairs]} {
+            my InstallCrosshairsRefresh
+        } else {
+            my CancelCrosshairsRefresh
+            if {[info exists CrosshairsCleanupAfter]} {
+                after cancel $CrosshairsCleanupAfter
+                unset CrosshairsCleanupAfter
+            }
+            if {[info exists CrosshairsRefreshTop]} {
+                my RemoveBindTag $CrosshairsRefreshTop [my BindTagName crosshairs-refresh]
+            }
+            my ClearInteractionTag crosshairs-refresh
+        }
+        my SyncLegendInteraction
+    }
+    method SyncLegendInteraction {} {
+        # Installs or removes toolbar-owned legend bindings, retaining application bindings.
+        #
+        # Returns: Nothing.
+        set enabled [dict get $InteractionOptions activelegend]
+        set tracks [list {}]
+        if {$GraphType eq {trackgraph}} {
+            lappend tracks {*}[$Subwidgets(graph) track names]
+            my ClearInteractionTag track-legends
+            if {$enabled} {
+                set tag [my BindTagName track-legends]
+                bind $tag <<RbcGraphChanged>> [namespace code {my SyncLegendInteraction}]
+                my AddBindTag $Subwidgets(graph) $tag
+            }
+        }
+        foreach track $tracks {
+            set legend [my LegendCommand $track]
+            foreach {event method} {<Enter> ActivateLegend <Leave> DeactivateLegend <ButtonPress-1>\
+                                            ToggleLegendElement} {
+                set script [namespace code [list my $method $track]]
+                if {[catch {{*}$legend bind all $event} current]} {
+                    set current {}
+                }
+                if {$enabled && ($current eq {})} {
+                    {*}$legend bind all $event $script
+                } elseif {!$enabled && ($current eq $script)} {
+                    {*}$legend bind all $event {}
+                }
+            }
+            if {!$enabled} {
+                {*}$legend deactivate
+            }
+        }
+    }
+    method LayoutControls {} {
+        # Applies top/bottom placement to the existing toolbar and graph.
+        #
+        # Returns: Nothing.
+        set hull [winfo parent $Subwidgets(graph)]
+        grid columnconfigure $hull 0 -weight 1
+        grid rowconfigure $hull 0 -weight 0
+        grid rowconfigure $hull 1 -weight 0
+        set graphRow 0
+        if {$ControlMode in {toolbar both}} {
+            set graphRow [expr {[dict get $InteractionOptions toolbarside] eq {top}}]
+            grid $Subwidgets(toolbarFrame) -row [expr {1-$graphRow}] -column 0 -sticky ew
+        }
+        grid $Subwidgets(graph) -row $graphRow -column 0 -sticky nsew
+        grid rowconfigure $hull $graphRow -weight 1
+    }
+    method RemoveContextControls {feature} {
+        # Removes entries belonging to one built-in feature by their command or submenu identity.
+        #  feature - navigation, crosshairs, or autoscale.
+        #
+        # Returns: Nothing.
+        if {![info exists ContextControls($feature)]} {
+            return
+        }
+        set menu $Subwidgets(contextMenu)
+        foreach entry [lreverse $ContextControls($feature)] {
+            lassign $entry option identity
+            for {set index [$menu index end]} {$index ne {none} && $index >= 0} {incr index -1} {
+                if {![catch {$menu entrycget $index $option} actual] && ($actual eq $identity)} {
+                    $menu delete $index
+                    if {($index > 0) && ([$menu type [expr {$index-1}]] eq {separator})} {
+                        $menu delete [expr {$index-1}]
+                    }
+                    if {$option eq {-menu}} {
+                        destroy $identity
+                    }
+                    break
+                }
+            }
+        }
+        unset ContextControls($feature)
+    }
+    method SyncControls {} {
+        # Adds or removes built-in controls while keeping application widgets and menu entries intact.
+        #
+        # Returns: Nothing.
+        set navigation [expr {[dict get $InteractionOptions zoom] || [dict get $InteractionOptions pan] ||\
+                                      [dict get $InteractionOptions zoomwheel] ||\
+                                      [dict get $InteractionOptions autoscale]}]
+        foreach {feature enabled names} [list navigation $navigation {resetZoomBut revertZoomBut}\
+                                                 crosshairs [dict get $InteractionOptions crosshairs]\
+                                                 {crosshairsMenuButton crosshairsMenu}\
+                                                 autoscale [dict get $InteractionOptions autoscale]\
+                                                 {autoscaleMenuButton autoscaleMenu}] {
+            if {!$enabled} {
+                foreach name $names {
+                    if {[info exists Subwidgets($name)]} {
+                        destroy $Subwidgets($name)
+                        unset Subwidgets($name)
+                    }
+                }
+                my RemoveContextControls $feature
+                continue
+            }
+            if {($ControlMode in {toolbar both}) && ![info exists Subwidgets([lindex $names 0])]} {
+                set toolbar $Subwidgets(toolbarFrame)
+                switch -- $feature {
+                    navigation {
+                        foreach {name method} {resetZoomBut ResetAllZoom revertZoomBut ResetZoom} {
+                            set Subwidgets($name) [ttk::button $toolbar.$name -width 14 -style Toolbutton\
+                                                           -command [namespace code [list my $method]]]
+                            grid $Subwidgets($name) -row 0 -column [lindex [grid size $toolbar] 0] -sticky ns
+                        }
+                    }
+                    crosshairs -
+                    autoscale {
+                        set key [format %sMenuButton $feature]
+                        set button $toolbar.$key
+                        set Subwidgets($key) [ttk::menubutton $button -text [string totitle $feature]\
+                                                      -compound image -menu $button.menu]
+                        if {$feature eq {crosshairs}} {
+                            set Subwidgets(crosshairsMenu)\
+                                    [menu $button.menu -tearoff no -postcommand\
+                                             [namespace code [list my UpdateCrosshairsControlMenu $button.menu]]]
+                            my AddCrosshairsMenuEntries $button.menu
+                        } else {
+                            set Subwidgets(autoscaleMenu) [my CreateAutoscaleMenu $button.menu]
+                        }
+                        grid $button -row 0 -column [lindex [grid size $toolbar] 0] -sticky ns -padx {6 0}
+                    }
+                }
+            }
+            if {($ControlMode in {contextmenu both}) && ![info exists ContextControls($feature)]} {
+                set menu $Subwidgets(contextMenu)
+                set ContextControls($feature) {}
+                $menu add separator
+                switch -- $feature {
+                    navigation {
+                        foreach {label method} {{Reset view} ResetAllZoom {Previous view} ResetZoom} {
+                            set command [namespace code [list my $method]]
+                            $menu add command -label $label -command $command
+                            lappend ContextControls($feature) [list -command $command]
+                        }
+                    }
+                    crosshairs {
+                        my AddCrosshairsMenuEntries $menu
+                        set ContextControls($feature) [list [list -menu $menu.crosshairs] [list -menu $menu.closest]]
+                    }
+                    autoscale {
+                        $menu add cascade -label Autoscale -menu [my CreateAutoscaleMenu $menu.autoscale]
+                        set ContextControls($feature) [list [list -menu $menu.autoscale]]
+                    }
+                }
+            }
+        }
+        my ApplyButtonImages
+    }
     method ApplyButtonImages {} {
         # Applies the effective image to each button present on this toolbar.
         classvariable ButtonIcons
@@ -1990,13 +3106,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             }
         }
     }
-    method CreateContextMenu {hasZoom hasCrosshairs hasAutoscale} {
+    method CreateContextMenu {} {
         # Creates the right-click control menu for context-menu and both modes.
-        #  hasZoom - true when zoom/navigation controls were enabled.
-        #  hasCrosshairs - true when enhanced crosshair controls were enabled.
-        #  hasAutoscale - true when per-axis autoscale controls were enabled.
         #
-        # The menu always contains Export. Other entries follow the features enabled at construction time.
+        # The menu always contains Export. [SyncControls] adds entries for the currently enabled features.
         #
         # Returns: Nothing.
         set graph $Subwidgets(graph)
@@ -2016,18 +3129,6 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             set Subwidgets(exportMenu) $exportMenu
         }
         $menu add cascade -label Export -menu $exportMenu
-        if {$hasZoom} {
-            $menu add separator
-            $menu add command -label {Reset view} -command [namespace code {my ResetAllZoom}]
-            $menu add command -label {Previous view} -command [namespace code {my ResetZoom}]
-        }
-        if {$hasCrosshairs} {
-            $menu add separator
-            my AddCrosshairsMenuEntries $menu
-        }
-        if {$hasAutoscale} {
-            $menu add cascade -label Autoscale -menu [my CreateAutoscaleMenu $menu.autoscale]
-        }
     }
     method CreateExportMenu {menu} {
         # Creates the shared format menu for the toolbar and context-menu control surfaces.
@@ -2111,26 +3212,14 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     }
     method AutoscaleAxes {axes} {
         # Restores automatic limits and records the changed axes as one navigation step.
-        set graph $Subwidgets(graph)
-        set changed {}
-        foreach axis $axes {
-            if {([$graph axis cget $axis -min] ne {}) || ([$graph axis cget $axis -max] ne {})} {
-                lappend changed $axis
-            }
-        }
-        if {![llength $changed]} {
+        if {[info exists HistoryTransaction]} {
             return
         }
-        if {[info exists ZoomInfo(stack)]} {
-            my SaveZoomState $changed
-            my ClearWheelAxisTarget
+        set state {}
+        foreach axis $axes {
+            dict set state $axis [dict create -min {} -max {}]
         }
-        foreach axis $changed {
-            $graph axis configure $axis -min {} -max {}
-        }
-        if {[info exists ZoomInfo(stack)]} {
-            my FinishZoomTitle
-        }
+        my ApplyViewState $state
     }
     method AddCrosshairsMenuEntries {menu} {
         # Adds mode and closest-format submenus to a control menu.
@@ -3236,6 +4325,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # requires linear Cartesian axes. The reverse transition is permitted.
         #
         # Returns: Nothing.
+        if {[info exists HistoryTransaction]} {
+            return
+        }
         set axis [$graph axis get current]
         if {$axis eq {}} {
             return
@@ -3256,7 +4348,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             bell 
             return
         }
-        $graph axis configure $axis -logscale $newLogscale
+        my view scale $axis toggle
     }
     method setAxisActiveScale {args} {
         # Configures interactive linear/logarithmic scale toggling for axes.
@@ -3358,60 +4450,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         return $activeAxes
     }
     #### active legend methods
-    method EnableActiveLegend {} {
-        # Enables interactive legend-element state control.
-        #
-        # Pointer entry temporarily activates the element under the legend entry and pointer leave removes that
-        # transient activation.
-        #
-        # Button-1 uses ActiveLegendMode to select the persistent-state cycle. The default is:
-        #
-        # ```text
-        # normal -> active -> plot-hidden -> normal
-        # ```
-        #
-        # The corresponding legend reliefs are:
-        #
-        # ```text
-        # flat       normal
-        # raised     active
-        # sunken     plot-hidden
-        # ```
-        #
-        # Plot-hidden state uses element `-hideplot yes`, keeping the legend entry available while suppressing the
-        # element from the plot.
-        #
-        # Returns: Nothing.
-        set graph $Subwidgets(graph)
-        $graph legend bind all <Enter> [namespace code {my ActivateLegend}]
-        $graph legend bind all <Leave> [namespace code {my DeactivateLegend}]
-        $graph legend bind all <ButtonPress-1> [namespace code {my ToggleLegendElement}]
-        if {$GraphType eq {trackgraph}} {
-            set tag [my BindTagName track-legends]
-            bind $tag <<RbcGraphChanged>> [namespace code {my SyncTrackLegendBindings}]
-            my AddBindTag $graph $tag
-            my SyncTrackLegendBindings
-        }
-    }
     method LegendCommand {track} {
         # Returns the command prefix for a global or track-local legend.
         if {$track eq {}} {
             return [list $Subwidgets(graph) legend]
         }
         return [list $Subwidgets(graph) track legend $track]
-    }
-    method SyncTrackLegendBindings {} {
-        # New tracks may be created after the toolbar. Keep custom nonempty
-        # bindings intact while adding the standard controls to new legends.
-        foreach track [$Subwidgets(graph) track names] {
-            set legend [my LegendCommand $track]
-            foreach {event method} {<Enter> ActivateLegend <Leave> DeactivateLegend\
-                                            <ButtonPress-1> ToggleLegendElement} {
-                if {[catch {{*}$legend bind all $event} binding] || ($binding eq {})} {
-                    {*}$legend bind all $event [namespace code [list my $method $track]]
-                }
-            }
-        }
     }
     method LegendInteractionSuppressed {} {
         # Tests whether active-legend interaction is temporarily suppressed.
@@ -3469,29 +4513,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {$elem eq {}} {
             return
         }
-        set hidePlot [$graph element cget $elem -hideplot]
-        set relief [$graph element cget $elem -labelrelief]
-        if {$hidePlot} {
-            # plot-hidden -> normal
-            # restore plotting and clear any persistent element activation.
-            $graph element configure $elem -hideplot no -labelrelief flat
-            $graph element deactivate $elem
-        } elseif {($ActiveLegendMode eq {show-active}) && ($relief eq {raised})} {
-            # active -> normal in the activation-only cycle.
-            $graph element deactivate $elem
-            $graph element configure $elem -hideplot no -labelrelief flat
-        } elseif {($ActiveLegendMode eq {show-hide}) || ($relief eq {raised})} {
-            # normal or active -> plot-hidden
-            # remove the active drawing first, then suppress normal plotting.
-            # -hideplot deliberately leaves the element in the display list,
-            # therefore its legend entry remains available for the next click.
-            $graph element deactivate $elem
-            $graph element configure $elem -hideplot yes -labelrelief sunken
-        } else {
-            # normal -> active
-            $graph element configure $elem -labelrelief raised
-            $graph element activate $elem
-        }
+        my legend cycle $elem
     }
     #### crosshairs methods
     ##### general crosshairs methods
@@ -3578,7 +4600,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Keeps one periodic check for missed pointer-leave events.
         #
         # Returns: Nothing.
-        if {![info exists CrosshairsCleanupAfter]} {
+        if {[dict get $InteractionOptions crosshairs] && ![info exists CrosshairsCleanupAfter]} {
             set CrosshairsCleanupAfter [after 1000 [namespace code {my CleanupCrosshairsAtPointer}]]
         }
     }
@@ -3915,6 +4937,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # point mode.
         #
         my UpdateClosestCoordinateModes
+        if {![dict get $InteractionOptions crosshairs]} {
+            $graph crosshairs off
+            return
+        }
         switch -- [my configure -crosshairsmode] {
             current {
                 $graph crosshairs on
@@ -4135,7 +5161,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             return
         }
         set menu $Subwidgets(contextMenu)
-        if {[info exists CrosshairsSelector]} {
+        if {[winfo exists $menu.crosshairs]} {
             my UpdateCrosshairsControlMenu $menu
         }
     }
@@ -4727,7 +5753,6 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #
         # Returns: Nothing.
         set graph $Subwidgets(graph)
-        my InitZoomStack
         set modifier $ZoomMod
         bind [my BindTagName zoom] <${modifier}${start}> [namespace code {my StartZoom %x %y}]
         bind [my BindTagName zoom] <${end}> [namespace code {my FinishZoom %x %y}]
@@ -4748,7 +5773,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {![string is double -strict $scale] || !isfinite($scale) || ($scale <= 1.0)} {
             return -code error "wheel zoom scale must be a finite number greater than 1.0"
         }
-        set tag [my BindTagName zoom]
+        set tag [my BindTagName wheel]
+        my AddBindTag $graph $tag
         bind $tag <${modifier}MouseWheel> [namespace code [list my WheelZoom %W %D %x %y %s $scale]]
         bind $tag <${modifier}TouchpadScroll> [namespace code [list my TouchpadZoom %W %D %x %y %s $scale]]
     }
@@ -4793,18 +5819,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # The resulting restoration commands are pushed onto the front of the shared zoom/pan navigation stack.
         #
         # Returns: Nothing.
-        set graph $Subwidgets(graph)
-        set cmds [list]
         if {![llength $selectedAxes]} {
-            set selectedAxes [concat [my UsedAxes x] [my UsedAxes y]]
+            set selectedAxes [my SelectViewAxes]
         }
-        foreach axis $selectedAxes {
-            set min [$graph axis cget $axis -min]
-            set max [$graph axis cget $axis -max]
-            set logscale [$graph axis cget $axis -logscale]
-            lappend cmds [list $graph axis configure $axis -min $min -max $max -logscale $logscale]
-        }
-        set ZoomInfo(stack) [linsert $ZoomInfo(stack) 0 $cmds]
+        my RecordViewState [my ReadViewState $selectedAxes]
     }
     method SaveZoomPoint {x y index} {
         # Saves one rectangle-zoom corner in widget and axis-pixel coordinates.
@@ -4855,7 +5873,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Removes the transient zoom-title marker when no rectangle selection is active and clears its timer state.
         #
         # Returns: Nothing.
-        unset -nocomplain ZoomInfo(titleTimer)
+        if {[info exists ZoomInfo(titleTimer)]} {
+            after cancel $ZoomInfo(titleTimer)
+            unset ZoomInfo(titleTimer)
+        }
         if {$ZoomInfo(corner) eq {A}} {
             catch {$Subwidgets(graph) marker delete gtbZoomTitle} errorStr
         }
@@ -4908,7 +5929,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my ClearWheelAxisTarget
         }
         if {[$graph inside $x $y]} {
-            return {}
+            return
         }
         event generate $graph <Motion> -x $x -y $y -state $state
         return [$graph axis get current]
@@ -4957,6 +5978,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # axis is normally scaled; Polar grid axes are scaled as a pair to preserve equal-unit geometry.
         #
         # Returns: Tk `break` after a successful zoom so the wheel event is consumed.
+        if {[info exists HistoryTransaction]} {
+            return -code break
+        }
         if {[my TrackDragging]} {
             return
         }
@@ -5040,6 +6064,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             lassign $limits min max
             $graph axis configure $axis -min $min -max $max
         }
+        my NotifyNavigation view
         my RememberWheelAxisTarget $graph $wheelAxis $x $y
         if {$refreshCrosshairs} {
             # Make the new axis mapping current before converting widget
@@ -5087,13 +6112,14 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # If the history is empty, no axis configuration is changed.
         #
         # Returns: Nothing.
+        my CheckHistoryIdle
         set graph $Subwidgets(graph)
         my ClearWheelAxisTarget
         set zoomStack $ZoomInfo(stack)
         if {[llength $zoomStack] > 0} {
             if {$single} {
                 set cmds [lindex $zoomStack 0]
-                set ZoomInfo(stack) [lrange $zoomStack 1 end]
+                set remaining [lrange $zoomStack 1 end]
             } else {
                 # Entries may cover different axes. Keep the earliest saved command for each axis.
                 set initialState {}
@@ -5103,7 +6129,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     }
                 }
                 set cmds [dict values $initialState]
-                set ZoomInfo(stack) {}
+                set remaining {}
             }
             # A pop happens while the pointer is still in the
             # plot area. Remove the old graph-coordinate representation of
@@ -5113,11 +6139,16 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 my DeleteCrosshairsMarkers
             }
             set axes [$graph axis names]
+            set state {}
             foreach cmd $cmds {
                 if {[lindex $cmd 3] in $axes} {
-                    {*}$cmd
+                    dict set state [lindex $cmd 3] [lrange $cmd 4 end]
                 }
             }
+            my WriteViewState $state
+            set ZoomInfo(stack) $remaining
+            my NotifyNavigation history
+            my NotifyNavigation view
             if {[my configure -zoomtitle]} {
                 my ZoomTitleLast
             }
@@ -5185,6 +6216,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         update idletasks
         tk busy forget $graph
         my RefreshCrosshairsMarker $ZoomInfo(B,x) $ZoomInfo(B,y)
+        my NotifyNavigation view
     }
     method ScaledAxisLimits {axis factor {center {}}} {
         # Calculates axis limits after scaling around a selected centre.
@@ -5271,6 +6303,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # If no transient operation is active, one navigation-history entry is restored through [PopZoom].
         #
         # Returns: Nothing.
+        if {[info exists HistoryTransaction]} {
+            return
+        }
         set graph $Subwidgets(graph)
         if {[info exists PanInfo(active)] && $PanInfo(active)} {
             my CancelPan $x $y
@@ -5500,6 +6535,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Optional zoom-corner and zoom-level annotations are created at this stage.
         #
         # Returns: Nothing.
+        if {[info exists HistoryTransaction]} {
+            return
+        }
         set graph $Subwidgets(graph)
         my ClearWheelAxisTarget
         if {[info exists PanInfo(active)] && $PanInfo(active)} {
@@ -5677,6 +6715,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Conflicting crosshair, axis-toggle, toolbar, and zoom interactions are suspended until the operation finishes.
         #
         # Returns: True when the press is consumed as a pan start, otherwise false.
+        if {[info exists HistoryTransaction]} {
+            return false
+        }
         set graph $Subwidgets(graph)
         my ClearWheelAxisTarget
         if {[info exists PanInfo(active)] && $PanInfo(active)} {
@@ -5707,9 +6748,52 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #
         # This is important because graph redraw/remapping is idle-driven:
         # several Motion events may arrive before the display catches up.
+        set axes [my CapturePanAxes [dict create x [my NavigationAxes x $track] y [my NavigationAxes y $track]]]
+        if {![dict size $axes]} {
+            return false
+        }
+        array unset PanInfo
+        array set PanInfo [list active true historySaved false changed false start,xPixel $xPixel start,yPixel $yPixel\
+                                   dx 0 dy 0 axes $axes]
+        set PanInfo(track) $track
+        set PanInfo(trackSignature) [my TrackSignature $track]
+        # Disable the same transient interactions which rectangle zoom disables.
+        array unset PanTransientChecks
+        set PanTransientChecks(activeAxes) [my getAxisActiveScale]
+        my setAxisActiveScale $PanTransientChecks(activeAxes) -disabled
+        # Disable all crosshair interaction while panning.
+        #
+        # Save both bind tags independently because the current crosshair mode
+        # determines which of them is installed.
+        set PanTransientChecks(crosshairs) [my CheckBindTagExistence $graph [my BindTagName crosshairs]]
+        set PanTransientChecks(crosshairsMarker) [my CheckBindTagExistence $graph [my BindTagName crosshairs-marker]]
+        # Preserve whether the RBC crosshairs themselves were displayed.
+        set PanTransientChecks(crosshairsHidden) [$graph crosshairs cget -hide]
+        my RemoveBindTag $graph [my BindTagName crosshairs-marker]
+        my RemoveBindTag $graph [my BindTagName crosshairs]
+        # Remove marker text/background before the axes begin moving.
+        if {$PanTransientChecks(crosshairsMarker)} {
+            my DeleteCrosshairsMarkers
+        }
+        # Erase the crosshair lines themselves.
+        $graph crosshairs off
+        bind [my BindTagName pan-region] <Motion> [namespace code {
+            my PanMotion
+            break
+        }]
+        my AddBindTag $graph [my BindTagName pan-region]
+        my ChangeToolbarState disable
+        return true
+    }
+    method CapturePanAxes {selected} {
+        # Captures axis transforms and scrolling boundaries for GUI or programmatic panning.
+        #  selected - dictionary containing x and y axis lists.
+        #
+        # Returns: Axis mapping records consumed by [ConstrainPanDelta].
+        set graph $Subwidgets(graph)
         set axes [dict create]
         foreach dimension {x y} {
-            foreach axis [my NavigationAxes $dimension $track] {
+            foreach axis [dict get $selected $dimension] {
                 lassign [$graph axis limits $axis] min max
                 set minPixel [$graph axis transform $axis $min]
                 set maxPixel [$graph axis transform $axis $max]
@@ -5756,47 +6840,14 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                                              [expr {abs(double($pixelSpan))}] $scrollFirst $scrollLast]
             }
         }
-        if {![dict size $axes]} {
-            return false
-        }
-        array unset PanInfo
-        array set PanInfo [list active true historySaved false changed false start,xPixel $xPixel start,yPixel $yPixel\
-                                   dx 0 dy 0 axes $axes]
-        set PanInfo(track) $track
-        set PanInfo(trackSignature) [my TrackSignature $track]
-        # Disable the same transient interactions which rectangle zoom disables.
-        array unset PanTransientChecks
-        set PanTransientChecks(activeAxes) [my getAxisActiveScale]
-        my setAxisActiveScale $PanTransientChecks(activeAxes) -disabled
-        # Disable all crosshair interaction while panning.
-        #
-        # Save both bind tags independently because the current crosshair mode
-        # determines which of them is installed.
-        set PanTransientChecks(crosshairs) [my CheckBindTagExistence $graph [my BindTagName crosshairs]]
-        set PanTransientChecks(crosshairsMarker) [my CheckBindTagExistence $graph [my BindTagName crosshairs-marker]]
-        # Preserve whether the RBC crosshairs themselves were displayed.
-        set PanTransientChecks(crosshairsHidden) [$graph crosshairs cget -hide]
-        my RemoveBindTag $graph [my BindTagName crosshairs-marker]
-        my RemoveBindTag $graph [my BindTagName crosshairs]
-        # Remove marker text/background before the axes begin moving.
-        if {$PanTransientChecks(crosshairsMarker)} {
-            my DeleteCrosshairsMarkers
-        }
-        # Erase the crosshair lines themselves.
-        $graph crosshairs off
-        bind [my BindTagName pan-region] <Motion> [namespace code {
-            my PanMotion
-            break
-        }]
-        my AddBindTag $graph [my BindTagName pan-region]
-        my ChangeToolbarState disable
-        return true
+        return $axes
     }
-    method ConstrainPanDelta {dimension deltaPixel} {
+    method ConstrainPanDelta {dimension deltaPixel {axes {}}} {
         # Constrains a physical pan displacement to axis scrolling regions.
         #  dimension - data dimension, `x` or `y`.
         #  deltaPixel - requested physical displacement along that data
         #    dimension.
+        #  axes - optional mapping records; defaults to the active gesture's captured records.
         #
         # For every scroll-constrained axis, the current viewport is known as
         # normalized `first last` fractions of its scrolling world. Moving the
@@ -5812,9 +6863,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # logarithmic viewport.
         #
         # Returns: Constrained physical displacement in pixels.
+        if {$axes eq {}} {
+            set axes $PanInfo(axes)
+        }
         set minDelta {}
         set maxDelta {}
-        dict for {axis state} $PanInfo(axes) {
+        dict for {axis state} $axes {
             lassign $state axisDimension min max logscale unitsPerPixel pixelSpan scrollFirst scrollLast
             if {($axisDimension ne $dimension) || ($scrollFirst eq {}) || ($scrollLast eq {})} {
                 continue
@@ -6011,7 +7065,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         my ChangeToolbarState restore
         # The graph transform is now stable. Recreate any fixed-pixel
         # marker geometry at the release/cancel pointer position.
-        if {$refreshCrosshairs} {
+        if {$refreshCrosshairs && [my CanRefreshCrosshairsMarker $x $y]} {
             update idletasks
             my RefreshCrosshairsMarker $x $y
         }
@@ -6058,6 +7112,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my FinishZoomTitle
         }
         my RestorePanInteractions $x $y
+        my NotifyNavigation history
+        my NotifyNavigation view
         array unset PanInfo
         array unset PanTransientChecks
         return true
@@ -6081,6 +7137,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my PopZoom yes $x $y
         }
         my RestorePanInteractions $x $y
+        my NotifyNavigation history
+        my NotifyNavigation view
         array unset PanInfo
         array unset PanTransientChecks
         return true
@@ -6091,6 +7149,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Pending rectangle-selection bindings and temporary zoom markers are also removed.
         #
         # Returns: Nothing.
+        if {[info exists HistoryTransaction]} {
+            return
+        }
         set graph $Subwidgets(graph)
         my PopZoom no
         my RemoveBindTag $graph [my BindTagName select-region]

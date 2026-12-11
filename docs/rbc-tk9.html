@@ -363,6 +363,10 @@
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#stacked-track-interaction">Stacked-track interaction</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#control-surfaces">Control surfaces</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#application-buttons-and-context-menus">Application buttons and context menus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#runtime-configuration">Runtime configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#programmatic-navigation">Programmatic navigation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#external-navigation-history">External navigation history</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#programmatic-legend-operations-and-events">Programmatic legend operations and events</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#zooming-and-navigation">Zooming and navigation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#wheel-zoom">Wheel zoom</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#panning">Panning</a></li>
@@ -394,9 +398,12 @@
 <li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#addtoolbarbutton"><code class="docutils literal notranslate"><span class="pre">addToolbarButton</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#getaxisactivescale"><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#graph"><code class="docutils literal notranslate"><span class="pre">graph</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#history"><code class="docutils literal notranslate"><span class="pre">history</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#legend"><code class="docutils literal notranslate"><span class="pre">legend</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#names"><code class="docutils literal notranslate"><span class="pre">names</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#setaxisactivescale"><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#subwidget"><code class="docutils literal notranslate"><span class="pre">subwidget</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#view"><code class="docutils literal notranslate"><span class="pre">view</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="rbc-tk9-rbc-graphtoolbar.html#widgetcommand"><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code></a></li>
 </ul>
 </li>
@@ -1430,26 +1437,29 @@ constraints in native-only builds. Linux GUI tests use Xvfb; Windows tests use t
 The <code class="docutils literal notranslate"><span class="pre">static-cairo</span></code> variant builds Cairo 1.18.4 and Pixman 0.44.2 from checksum-verified sources. The <code class="docutils literal notranslate"><span class="pre">native</span></code> variant
 neither builds nor restores Cairo/Pixman and explicitly disables Cairo support. The smoke test checks the selected
 renderer and verifies that native-only builds reject requests for Cairo.</p>
-<p>Successful runs cache the installed Tcl/Tk/argparse runtime and static Cairo/Pixman separately for each toolchain.
-The two renderer variants share the same runtime cache within each toolchain; only <code class="docutils literal notranslate"><span class="pre">static-cairo</span></code> uses the Cairo cache.
-Subsequent push and manual distribution runs reuse exact cache matches; RBC is still built and tested every time.
-Keys include dependency revisions, build recipes, architecture, compiler/SDK versions, OS family and release, relevant system
-packages and installation location. Jobs on different revisions of the same runner image can reuse these caches. A changed key or an evicted cache automatically rebuilds the affected dependencies.
-Source checkouts remain available for private Tcl/Tk headers, and the Cairo cache includes distribution notices.
-Caches are saved after successful jobs; a failed job does not publish newly built dependencies.</p>
+<p>Successful runs cache the installed Tcl/Tk/argparse runtime and static Cairo/Pixman separately for each toolchain.  The
+two renderer variants share the same runtime cache within each toolchain; only <code class="docutils literal notranslate"><span class="pre">static-cairo</span></code> uses the Cairo cache.
+Subsequent push and manual distribution runs reuse exact cache matches; RBC is still built and tested every time.  Keys
+include dependency revisions, build recipes, architecture, compiler/SDK versions, OS family and release, relevant system
+packages and installation location. Jobs on different revisions of the same runner image can reuse these caches. A
+changed key or an evicted cache automatically rebuilds the affected dependencies.  Source checkouts remain available for
+private Tcl/Tk headers, and the Cairo cache includes distribution notices.  Caches are saved after successful jobs; a
+failed job does not publish newly built dependencies.</p>
 <p>RBC remains a loadable <code class="docutils literal notranslate"><span class="pre">.so</span></code> or <code class="docutils literal notranslate"><span class="pre">.dll</span></code>. In the Cairo variant, Cairo and Pixman are linked statically. Both UCRT64
-variants link GCC/C++ and winpthreads support statically into RBC. Import checks reject shared Cairo, Pixman or MinGW runtime dependencies.  Tcl/Tk and
-operating-system libraries remain external, including Linux X11/Fontconfig and the Windows C runtime.  The minimal Cairo
-build supplies image and Xlib/Win32 surfaces. Its optional font, PNG, GLib and document-export backends are disabled:
-RBC uses Tk for text and its own SVG/PostScript/PDF exporters. The Linux recipe adds a missing Fontconfig constants
-header to Cairo’s Xlib screen source; the modified source is included with its notices.</p>
+variants link GCC/C++ and winpthreads support statically into RBC. Import checks reject shared Cairo, Pixman or MinGW
+runtime dependencies.  Tcl/Tk and operating-system libraries remain external, including Linux X11/Fontconfig and the
+Windows C runtime.  The minimal Cairo build supplies image and Xlib/Win32 surfaces. Its optional font, PNG, GLib and
+document-export backends are disabled: RBC uses Tk for text and its own SVG/PostScript/PDF exporters. The Linux recipe
+adds a missing Fontconfig constants header to Cairo’s Xlib screen source; the modified source is included with its
+notices.</p>
 <p>For distributions, open <strong>Actions → Build packages → Run workflow</strong> and select the branch. This reruns the same builds
-and tests, then uploads six installation archives, one per toolchain/renderer combination: <code class="docutils literal notranslate"><span class="pre">.tar.gz</span></code> for Linux and <code class="docutils literal notranslate"><span class="pre">.zip</span></code> for Windows.  Push runs do
-not create distributions. Extract an archive into your matching Tcl/Tk 9.1 installation prefix; it includes RBC, the
-separately loadable argparse package, headers, demos, checked-in generated user documentation, and Cairo/Pixman/argparse
-license notices as applicable. Archive names end in <code class="docutils literal notranslate"><span class="pre">-static-cairo</span></code> or <code class="docutils literal notranslate"><span class="pre">-native</span></code>; native archives contain no Cairo/Pixman
-notices or libraries. Tcl/Tk itself and Tcllib are not bundled. MSVC and UCRT64 artifacts must be used with their matching
-Tcl/Tk toolchain. The staged installation is smoke-tested before it is archived.</p>
+and tests, then uploads six installation archives, one per toolchain/renderer combination: <code class="docutils literal notranslate"><span class="pre">.tar.gz</span></code> for Linux and
+<code class="docutils literal notranslate"><span class="pre">.zip</span></code> for Windows.  Push runs do not create distributions. Extract an archive into your matching Tcl/Tk 9.1
+installation prefix; it includes RBC, the separately loadable argparse package, headers, demos, checked-in generated
+user documentation, and Cairo/Pixman/argparse license notices as applicable. Archive names end in <code class="docutils literal notranslate"><span class="pre">-static-cairo</span></code> or
+<code class="docutils literal notranslate"><span class="pre">-native</span></code>; native archives contain no Cairo/Pixman notices or libraries. Tcl/Tk itself and Tcllib are not bundled. MSVC
+and UCRT64 artifacts must be used with their matching Tcl/Tk toolchain. The staged installation is smoke-tested before
+it is archived.</p>
 <p>After all six manual package jobs succeed, a publishing job updates the
 <a class="reference external" href="https://github.com/georgtree/rbc-tk9/releases/tag/latest">Latest stable release</a>. It uploads the six archives and
 <code class="docutils literal notranslate"><span class="pre">SHA256SUMS.txt</span></code>, removes assets from older builds, and moves the <code class="docutils literal notranslate"><span class="pre">latest</span></code> tag to the exact tested commit. Release

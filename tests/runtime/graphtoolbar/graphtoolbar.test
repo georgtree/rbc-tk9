@@ -904,7 +904,7 @@ foreach order {before after} {
         set graph [$widget subwidget graph]
         list [$widget getAxisActiveScale] [$widget configure -crosshairsmode]\
                 [namespace eval [info object namespace $widget] {set ActiveLegendMode}]\
-                [string match {*1.5*} [bind gtb-zoom-$graph <Control-MouseWheel>]]
+                [string match {*1.5*} [bind gtb-wheel-$graph <Control-MouseWheel>]]
     } -cleanup {
         destroy $widget
     } -result {x current show-hide 1}
@@ -931,14 +931,14 @@ test graphtoolbar.24.1 {explicit toolbar mode remains available with the preset}
     destroy $widget
 } -result {1 grid}
 
-test graphtoolbar.25.1 {preset is opt-in and does not suppress dependency errors} -body {
+test graphtoolbar.25.1 {preset is opt-in and pan can be enabled independently} -body {
     set widget [graphtoolbar .gtb]
     set axes [$widget getAxisActiveScale]
     destroy $widget
     list $axes [catch {graphtoolbar .gtb -pan}]
 } -cleanup {
     catch {destroy .gtb}
-} -result {{} 1}
+} -result {{} 0}
 
 ### combined control surfaces
 foreach side {top bottom} {
@@ -971,11 +971,11 @@ test graphtoolbar.27.1 {invalid cycle rejected} -body {
     catch {destroy .gtb}
 } -result 1
 
-test graphtoolbar.28.1 {explicit cycle requires active legend} -body {
+test graphtoolbar.28.1 {legend cycle can be configured before enabling interaction} -body {
     catch {graphtoolbar .gtb -activelegendmode show-hide}
 } -cleanup {
     catch {destroy .gtb}
-} -result 1
+} -result 0
 
 ### export controls and dialogs
 foreach mode {toolbar contextmenu} {
@@ -4835,6 +4835,8 @@ test graphtoolbar.137.1 {zoom pop restores linear axis with negative limits afte
     lassign [$graph extents plotarea] left top width height
     set x [expr {$left+$width/2}]
     set y [expr {$top+$height/2}]
+    # Scale changes are separate history entries; undo the toggle before the zoom.
+    $widget view previous
     GenerateGraphEvent $graph <ButtonPress-2> $x $y $defaultDelay
     GenerateGraphEvent $graph <ButtonRelease-2> $x $y 20
     set restoredLimits [$graph axis limits x]
@@ -4877,6 +4879,8 @@ test graphtoolbar.138.1 {zoom pop restores logarithmic scale after linear toggle
     lassign [$graph extents plotarea] left top width height
     set x [expr {$left+$width/2}]
     set y [expr {$top+$height/2}]
+    # Scale changes are separate history entries; undo the toggle before the zoom.
+    $widget view previous
     GenerateGraphEvent $graph <ButtonPress-2> $x $y $defaultDelay
     GenerateGraphEvent $graph <ButtonRelease-2> $x $y 20
     set restoredLimits [$graph axis limits x]
@@ -4963,6 +4967,8 @@ test graphtoolbar.139.1 {multi-stage zoom restores alternating linear and logari
     lassign [$graph extents plotarea] left top width height
     set x [expr {$left+$width/2}]
     set y [expr {$top+$height/2}]
+    # Scale changes are separate history entries; undo the toggle before the zoom.
+    $widget view previous
     GenerateGraphEvent $graph <ButtonPress-2> $x $y $defaultDelay
     GenerateGraphEvent $graph <ButtonRelease-2> $x $y 20
     set pop1 [list [$graph axis cget x -logscale] {*}[$graph axis limits x] {*}[$graph axis limits y]]
@@ -4972,6 +4978,8 @@ test graphtoolbar.139.1 {multi-stage zoom restores alternating linear and logari
     # This must restore the original linear state, including its
     # negative X minimum.
     #
+    # Scale changes are separate history entries; undo the toggle before the zoom.
+    $widget view previous
     GenerateGraphEvent $graph <ButtonPress-2> $x $y $defaultDelay
     GenerateGraphEvent $graph <ButtonRelease-2> $x $y 20
     set pop2 [list [$graph axis cget x -logscale] {*}[$graph axis limits x] {*}[$graph axis limits y]]
@@ -6707,6 +6715,397 @@ foreach representation {polar smith} {
         set result
     } -cleanup {destroy $widget} -result [lrepeat 2 {{{command {All axes}}} {} {} {} {}}]
 }
+
+### runtime interaction configuration and public navigation
+foreach mode {toolbar contextmenu both} {
+    test graphtoolbar.210.$mode {runtime features add/remove controls without losing custom controls or history} -setup {
+        set widget [graphtoolbar .gtb -controlmode $mode]
+        set graph [$widget subwidget graph]
+        set custom {}
+        if {$mode ne {contextmenu}} {
+            set custom [$widget addToolbarButton -text Custom -command {set ::gtbCustom invoked}]
+        }
+        if {$mode ne {toolbar}} {
+            set menu [$widget addContextMenu Custom]
+            $menu add command -label Run -command {set ::gtbCustom invoked}
+        }
+    } -body {
+        $widget view set {x {-min 1 -max 5}}
+        set history [$widget history get]
+        for {set cycle 0} {$cycle < 3} {incr cycle} {
+            $widget configure -zoom yes -pan yes -zoomwheel yes -crosshairs yes -autoscale yes -activelegend yes
+            set enabled [expr {($mode eq {contextmenu}) || ({autoscaleMenuButton} in [$widget names])}]
+            $widget configure -zoom no -pan no -zoomwheel no -crosshairs no -autoscale no -activelegend no
+        }
+        set disabled [expr {{autoscaleMenuButton} ni [$widget names]}]
+        if {$custom ne {}} {
+            $custom invoke
+        } else {
+            $menu invoke Run
+        }
+        set intact [expr {$history eq [$widget history get]}]
+        $widget view previous
+        list $enabled $disabled $intact $::gtbCustom [$graph axis cget x -min]
+    } -cleanup {
+        destroy $widget
+        unset -nocomplain ::gtbCustom
+    } -result {1 1 1 invoked {}}
+}
+
+test graphtoolbar.211.1 {wheel and pan bindings are independent of rectangle zoom} -setup {
+    set widget [graphtoolbar .gtb]
+    set graph [$widget subwidget graph]
+} -body {
+    $widget configure -zoomwheel yes -pan yes
+    set initial [list [expr {"gtb-wheel-$graph" in [bindtags $graph]}]\
+                     [expr {"gtb-pan-$graph" in [bindtags $graph]}]\
+                     [expr {"gtb-zoom-$graph" ni [bindtags $graph]}]]
+    $widget configure -zoom yes
+    $widget configure -zoom no -zoomwheelmod Alt- -zoomwheelscale 1.5 -panmod Control-
+    list $initial [expr {[bind gtb-wheel-$graph <Control-MouseWheel>] eq {}}]\
+            [string match {*1.5*} [bind gtb-wheel-$graph <Alt-MouseWheel>]]\
+            [expr {[bind gtb-pan-$graph <Control-ButtonPress-1>] ne {}}]
+} -cleanup {destroy $widget} -result {{1 1 1} 1 1 1}
+
+test graphtoolbar.212.1 {invalid runtime values leave the previous property intact} -setup {
+    set widget [graphtoolbar .gtb -interactive]
+} -body {
+    set result {}
+    foreach {option invalid} {-zoom maybe -zoomwheelscale 1 -zoomwheelscale Inf -panmod invalid-\
+                             -activelegendmode invalid -toolbarside left -scaletoggle nonexistent -zoomtitle maybe} {
+        set before [$widget configure $option]
+        lappend result [catch {$widget configure $option $invalid}] [expr {$before eq [$widget configure $option]}]
+    }
+    set result
+} -cleanup {destroy $widget} -result [lrepeat 16 1]
+
+test graphtoolbar.213.1 {runtime toolbar position and crosshair mode update both surfaces} -setup {
+    set widget [graphtoolbar .gtb]
+} -body {
+    $widget configure -toolbarside top -crosshairsmode current -crosshairs yes
+    set menu [$widget subwidget contextMenu]
+    $menu.crosshairs invoke {Closest point}
+    set mode [$widget configure -crosshairsmode]
+    $widget configure -crosshairs no
+    $widget configure -crosshairsmode current
+    $widget configure -crosshairs yes
+    list [dict get [grid info [$widget subwidget toolbarFrame]] -row] $mode [$widget configure -crosshairsmode]\
+            [llength [lsearch -all -exact [bindtags [$widget subwidget graph]] gtb-crosshairs-marker-[$widget subwidget graph]]]
+} -cleanup {destroy $widget} -result {0 closest current 1}
+
+test graphtoolbar.214.1 {runtime disable cancels an active pan and retains earlier history} -setup {
+    set widget [graphtoolbar .gtb -pan -crosshairs -crosshairsmode current]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    $widget view set {x {-min 0 -max 10} y {-min 0 -max 10}}
+    set before [$widget view get]
+    set ns [info object namespace $widget]
+    lassign [$graph extents plotarea] left top width height
+    set x [expr {int($left+$width/2)}]
+    set y [expr {int($top+$height/2)}]
+} -body {
+    namespace eval $ns [list my StartPan $x $y]
+    namespace eval $ns [list my DragPan [expr {$x+20}] [expr {$y+20}]]
+    $widget configure -pan no
+    list [expr {$before eq [$widget view get]}] [$widget history depth]\
+            [expr {"gtb-pan-region-$graph" ni [bindtags $graph]}]
+} -cleanup {destroy $widget} -result {1 1 1}
+
+test graphtoolbar.215.1 {scripted ranges, scale, autoscale and undo work without GUI interactions} -setup {
+    set widget [graphtoolbar .gtb]
+    set graph [$widget subwidget graph]
+} -body {
+    set initial [$widget view get]
+    $widget view set {x {-min 1 -max 10}}
+    set first [$widget view get -axes x]
+    $widget view scale x log
+    set second [$widget view get -axes x]
+    $widget view autoscale -axes x
+    set depth [$widget history depth]
+    $widget view previous
+    set restored [expr {$second eq [$widget view get -axes x]}]
+    $widget view previous
+    set restoredScale [expr {$first eq [$widget view get -axes x]}]
+    $widget view reset
+    list $depth $restored $restoredScale [expr {$initial eq [$widget view get]}] [$widget history depth]
+} -cleanup {destroy $widget} -result {3 1 1 1 0}
+
+test graphtoolbar.216.1 {invalid multi-axis views and no-op changes do not add history} -setup {
+    set widget [graphtoolbar .gtb]
+    set before [$widget view get]
+} -body {
+    set result {}
+    foreach state {{x {-min 1 -max 4} y {-min 4 -max 1}} {x {-min Inf}}\
+                   {x {-min -1 -max 2 -logscale yes}} {missing {-min 1}} {x {-unknown 1}}} {
+        lappend result [catch {$widget view set $state}]
+    }
+    $widget view set $before
+    $widget view autoscale
+    $widget view zoom 1
+    $widget view pan 0 0
+    list $result [expr {$before eq [$widget view get]}] [$widget history depth]
+} -cleanup {destroy $widget} -result {{1 1 1 1 1} 1 0}
+
+test graphtoolbar.217.1 {external push records the before snapshot, not the resulting view} -setup {
+    set widget [graphtoolbar .gtb]
+    set graph [$widget subwidget graph]
+} -body {
+    set before [$widget view get -axes x]
+    $graph axis configure x -min 2 -max 8
+    $widget history push $before
+    set stored [lindex [$widget history get] 0]
+    $widget view previous
+    list [expr {$stored eq $before}] [expr {$before eq [$widget view get -axes x]}]\
+            [catch {$widget history push {x {-min 1}}}]
+} -cleanup {destroy $widget} -result {1 1 1}
+
+test graphtoolbar.218.1 {external transactions group changes, reject nesting and restore on cancel} -setup {
+    set widget [graphtoolbar .gtb]
+    set graph [$widget subwidget graph]
+} -body {
+    set before [$widget history begin -axes {x y}]
+    set nested [catch {$widget history begin}]
+    $graph axis configure x -min 1 -max 3
+    $widget view set {y {-min 4 -max 8}}
+    set during [$widget history depth]
+    set forbidden [list [catch {$widget history clear}] [catch {$widget view previous}]\
+                       [catch {$widget view set {x2 {-min 1 -max 2}}}]]
+    set committed [$widget history commit]
+    $widget view previous
+    set restored [expr {$before eq [$widget view get -axes {x y}]}]
+    $widget history begin -axes x
+    $graph axis configure x -min 2 -max 4
+    $widget history cancel
+    list $nested $during $forbidden $committed $restored [$widget history depth] [$graph axis cget x -min]
+} -cleanup {destroy $widget} -result {1 0 {1 1 1} 1 1 0 {}}
+
+test graphtoolbar.219.1 {clear keeps current limits and reset combines earliest state of each axis} -setup {
+    set widget [graphtoolbar .gtb]
+} -body {
+    set before [$widget view get]
+    $widget view set {x {-min 1 -max 3}}
+    $widget view set {y {-min 4 -max 8}}
+    $widget view set {x {-min 2 -max 4}}
+    $widget view reset
+    set restored [expr {$before eq [$widget view get]}]
+    $widget view set {x {-min 1 -max 5}}
+    set current [$widget view get]
+    $widget history clear
+    $widget view reset
+    list $restored [$widget history depth] [expr {$current eq [$widget view get]}]
+} -cleanup {destroy $widget} -result {1 0 1}
+
+test graphtoolbar.220.1 {history skips deleted axes and an unchanged transaction adds no entry} -setup {
+    set widget [graphtoolbar .gtb]
+    $widget graph axis create extra
+} -body {
+    $widget history begin -axes extra
+    $widget graph axis configure extra -min 1 -max 2
+    $widget history commit
+    $widget graph axis delete extra
+    $widget view previous
+    $widget history begin
+    list [$widget history commit] [$widget history depth]
+} -cleanup {destroy $widget} -result {0 0}
+
+test graphtoolbar.221.1 {logarithmic zoom and pan preserve multiplicative geometry} -setup {
+    set widget [graphtoolbar .gtb]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    $widget view set {x {-min 1 -max 100 -logscale yes}}
+} -body {
+    $widget view zoom 0.5 -axes x
+    set zoom [list [$graph axis cget x -min] [$graph axis cget x -max]]
+    $widget view pan 0.5 0 -axes x
+    set pan [list [$graph axis cget x -min] [$graph axis cget x -max]]
+    list [approxNestedEqual $zoom [list [expr {sqrt(10)}] [expr {sqrt(1000)}]]]\
+            [approxNestedEqual $pan {10 100}] [$widget history depth]
+} -cleanup {destroy $widget} -result {true true 3}
+
+test graphtoolbar.222.1 {programmatic pan respects shared scrolling constraints} -setup {
+    set widget [graphtoolbar .gtb]
+    set graph [$widget subwidget graph]
+    $graph axis configure x -min 2 -max 4 -scrollmin 0 -scrollmax 5 -loose no
+    $graph axis configure x2 -min 20 -max 40 -loose no
+    pack $widget
+    WaitForWindow $graph
+} -body {
+    $widget view pan 2 0 -axes {x x2}
+    list [$graph axis cget x -min] [$graph axis cget x -max]\
+            [$graph axis cget x2 -min] [$graph axis cget x2 -max]
+} -cleanup {destroy $widget} -match approxEqual -result {3 5 30 50}
+
+foreach representation {polar smith} {
+    test graphtoolbar.223.$representation {Polar/Smith public navigation rejects independent ranges and aspect changes} -setup {
+        set widget [graphtoolbar .gtb -type polar -representation $representation]
+        pack $widget
+        WaitForWindow [$widget subwidget graph]
+    } -body {
+        set errors [list [catch {$widget view autoscale -axes x}]\
+                         [catch {$widget view zoom 0.5 -axes x}]\
+                         [catch {$widget view set {x {-min -1 -max 1} y {-min -2 -max 2}}}]\
+                         [catch {$widget view scale x log}]]
+        $widget view zoom 0.5 -axes {x y}
+        $widget view pan 0.1 0 -axes {x y}
+        $widget view autoscale -axes {x y}
+        list $errors [$widget history depth]
+    } -cleanup {destroy $widget} -result {{1 1 1 1} 3}
+}
+
+test graphtoolbar.224.1 {track selection changes shared X and only the selected row's Y axes} -setup {
+    set widget [graphtoolbar .gtb -type trackgraph]
+    set graph [$widget subwidget graph]
+    $graph axis create volts -min -1 -max 1
+    $graph axis create amps -min -10 -max 10
+    $graph track create voltage -yaxes volts
+    $graph track create current -yaxes amps
+} -body {
+    set initial [$widget view get -track voltage]
+    set unrelated [$widget view get -axes amps]
+    $widget view autoscale -track voltage
+    set entry [lindex [$widget history get] 0]
+    set mismatch [catch {$widget view get -track voltage -axes amps}]
+    $widget view previous
+    list [dict keys $entry] $mismatch [expr {$initial eq [$widget view get -track voltage]}]\
+            [expr {$unrelated eq [$widget view get -axes amps]}]
+} -cleanup {destroy $widget} -result {volts 1 1 1}
+
+test graphtoolbar.225.1 {legend state API is independent of mouse enablement and follows configured cycle} -setup {
+    set widget [graphtoolbar .gtb]
+    set graph [$widget subwidget graph]
+    $graph line create trace -data {1 1 2 2}
+} -body {
+    set states [list [$widget legend state trace] [$widget legend cycle trace] [$widget legend cycle trace]\
+                     [$widget legend cycle trace]]
+    $widget configure -activelegendmode show-hide
+    lappend states [$widget legend cycle trace] [$widget legend cycle trace]
+    $widget legend highlight trace
+    set highlight [$graph legend activate]
+    $widget legend unhighlight trace
+    list $states $highlight [$graph legend activate] [catch {$widget legend state missing}]
+} -cleanup {destroy $widget} -result {{normal active hidden normal hidden normal} trace {} 1}
+
+test graphtoolbar.226.1 {runtime legend bindings preserve application scripts} -setup {
+    set widget [graphtoolbar .gtb -activelegend]
+    set graph [$widget subwidget graph]
+    $graph legend bind all <Enter> {set ::gtbLegend entered}
+} -body {
+    $widget configure -activelegend no
+    catch {$graph legend bind all <ButtonPress-1>} disabled
+    set disabled [expr {$disabled eq {} || [string match {invalid binding event*} $disabled]}]
+    $widget configure -activelegend yes
+    list $disabled [$graph legend bind all <Enter>] [expr {[$graph legend bind all <ButtonPress-1>] ne {}}]
+} -cleanup {destroy $widget} -result {1 {set ::gtbLegend entered} 1}
+
+test graphtoolbar.227.1 {representation and Smith grid can change at runtime} -setup {
+    set widget [graphtoolbar .gtb -type polar -crosshairs]
+} -body {
+    $widget configure -representation smith -smithgrid admittance
+    set result [list [$widget configure -representation] [$widget configure -smithgrid]]
+    $widget configure -representation polar
+    lappend result [$widget configure -representation] [catch {$widget configure -representation invalid}]
+} -cleanup {destroy $widget} -result {smith admittance polar 1}
+
+test graphtoolbar.228.1 {public navigation and legend changes emit hull notifications} -setup {
+    set widget [graphtoolbar .gtb]
+    pack $widget
+    WaitForWindow [$widget subwidget graph]
+    set ::gtbEvents {}
+    bind $widget <<GraphtoolbarViewChanged>> {lappend ::gtbEvents view [dict get %d depth]}
+    bind $widget <<GraphtoolbarHistoryChanged>> {lappend ::gtbEvents history [dict get %d depth]}
+    bind $widget <<GraphtoolbarLegendChanged>> {lappend ::gtbEvents legend [dict get %d state]}
+} -body {
+    $widget view set {x {-min 1 -max 4}}
+    $widget graph line create trace -data {1 1 2 2}
+    $widget legend state trace hidden
+    update
+    set ::gtbEvents
+} -cleanup {
+    destroy $widget
+    unset ::gtbEvents
+} -result {history 1 view 1 legend hidden}
+
+foreach invertxy {0 1} {
+    foreach descending {0 1} {
+        test graphtoolbar.229.$invertxy.$descending {pixel pan follows physical viewport coordinates} -setup {
+            set widget [graphtoolbar .gtb]
+            set graph [$widget subwidget graph]
+            $graph configure -invertxy $invertxy
+            $graph axis configure x -min 0 -max 10 -loose no -descending $descending
+            $graph axis configure y -min 0 -max 10 -loose no -descending $descending
+            pack $widget
+            WaitForWindow $graph
+        } -body {
+            set expected {}
+            foreach axis {x y} {
+                set pixels [expr {$axis eq {x} ? ($invertxy ? 12 : 20) : ($invertxy ? 20 : 12)}]
+                set span [expr {[$graph axis transform $axis 10]-[$graph axis transform $axis 0]}]
+                lappend expected [expr {10.0*$pixels/$span}]
+            }
+            $widget view pan 20 12 -units pixels -axes {x y}
+            approxNestedEqual [list [$graph axis cget x -min] [$graph axis cget y -min]] $expected
+        } -cleanup {destroy $widget} -result true
+    }
+}
+
+test graphtoolbar.230.1 {runtime disable cancels box selection without clearing earlier history} -setup {
+    set widget [graphtoolbar .gtb -interactive -zoommark]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    $widget view set {x {-min 0 -max 10} y {-min 0 -max 10}}
+    set before [$widget view get]
+    set ns [info object namespace $widget]
+    lassign [$graph extents plotarea] left top width height
+    set x [expr {int($left+$width/3)}]
+    set y [expr {int($top+$height/3)}]
+} -body {
+    namespace eval $ns [list my StartZoom $x $y]
+    $widget configure -zoom no
+    list [$widget history depth] [expr {$before eq [$widget view get]}]\
+            [namespace eval $ns {set ZoomInfo(corner)}] [$graph marker names gtbZoomOutline]\
+            [expr {"gtb-select-region-$graph" ni [bindtags $graph]}]
+} -cleanup {destroy $widget} -result {1 1 A {} 1}
+
+test graphtoolbar.231.1 {external transactions suppress built-in navigation until commit} -setup {
+    set widget [graphtoolbar .gtb -interactive]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    set ns [info object namespace $widget]
+    lassign [$graph extents plotarea] left top width height
+    set x [expr {int($left+$width/2)}]
+    set y [expr {int($top+$height/2)}]
+} -body {
+    $widget history begin -axes {x y}
+    $graph axis configure x -min 1 -max 4
+    set before [$widget view get]
+    namespace eval $ns [list my StartZoom $x $y]
+    set pan [namespace eval $ns [list my StartPan $x $y]]
+    namespace eval $ns {my ResetAllZoom; my ResetZoom; my AutoscaleAxes {x y}}
+    list $pan [expr {$before eq [$widget view get]}] [namespace eval $ns {set ZoomInfo(corner)}]\
+            [$widget history commit]
+} -cleanup {destroy $widget} -result {false 1 A 1}
+
+test graphtoolbar.232.1 {runtime active legend handles tracks created while disabled} -setup {
+    set widget [graphtoolbar .gtb -type trackgraph -activelegend]
+    set graph [$widget subwidget graph]
+    $widget configure -activelegend no
+    $graph axis create volts
+    $graph track create voltage -yaxes volts
+    $graph line create trace -track voltage -mapy volts -data {1 1 2 2}
+} -body {
+    $widget configure -activelegend yes
+    set click [$graph track legend voltage bind all <ButtonPress-1>]
+    $widget legend highlight trace
+    set highlighted [$graph track legend voltage activate]
+    $widget legend unhighlight trace
+    $widget legend state trace hidden
+    list [expr {$click ne {}}] $highlighted [$graph track legend voltage activate]\
+            [$widget legend state trace] [$graph element cget trace -hideplot]
+} -cleanup {destroy $widget} -result {1 trace {} hidden 1}
 
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests
