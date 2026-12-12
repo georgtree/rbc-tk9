@@ -692,15 +692,6 @@ uninstall: uninstall-binaries uninstall-libraries uninstall-doc
 # Otherwise a system limit (for SysV at least) may be exceeded.
 .NOEXPORT:
 
-# Private renderer and graph record dependencies.
-rbcRender.$(OBJEXT) rbcGrLine.$(OBJEXT): $(srcdir)/generic/rbcRender.h
-$(PKG_OBJECTS): $(srcdir)/generic/rbcDefaults.h $(srcdir)/generic/rbcTypes.h $(srcdir)/generic/rbcGraph.h $(srcdir)/generic/rbcGrTrack.h $(srcdir)/generic/rbcExport.h $(srcdir)/generic/rbcRender.h
-
-rbcRender.$(OBJEXT) rbcRenderNative.$(OBJEXT) rbcRenderNativeX11.$(OBJEXT) rbcRenderNativeWin.$(OBJEXT): $(srcdir)/generic/rbcRenderNative.h
-
-# Shared native font parsing is private to the document exporters.
-rbcFont.$(OBJEXT) rbcPdfFont.$(OBJEXT) rbcGrExport.$(OBJEXT): $(srcdir)/generic/rbcFont.h
-
-# Private renderer dispatch and export state.
-rbcRender.$(OBJEXT) rbcRenderCairo.$(OBJEXT) rbcRenderPostscript.$(OBJEXT) rbcRenderSvg.$(OBJEXT) rbcRenderPdf.$(OBJEXT) rbcRenderExport.$(OBJEXT): $(srcdir)/generic/rbcRenderInt.h
-rbcRenderPostscript.$(OBJEXT) rbcRenderSvg.$(OBJEXT) rbcRenderPdf.$(OBJEXT) rbcRenderExport.$(OBJEXT): $(srcdir)/generic/rbcRenderExportInt.h $(srcdir)/generic/rbcFont.h
+# Shared structures such as ElemVector are embedded in records used across
+# translation units. Rebuild all consumers when a private or public header changes.
+$(PKG_OBJECTS): $(srcdir)/generic/*.h
