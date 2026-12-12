@@ -488,6 +488,7 @@
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Graph element <code class="docutils literal notranslate"><span class="pre">ELEMENT</span></code> command</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#vector-backed-options">Vector-backed options</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#element-names">Element names</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#element-data-and-axes">Element data and axes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#display-list">Display list</a></li>
@@ -877,6 +878,31 @@
 </div>
 <p>All element types share the operations documented on this page. Configuration options depend on the concrete
 element type and are documented separately for line, strip, bar, and polar elements.</p>
+<section id="vector-backed-options">
+<span id="r-rbc-element-vector-backed-options"></span><span id="r-3a3arbc3a3aelementqzvector2dbacked20options"></span><h2>Vector-backed options<a class="headerlink" href="#vector-backed-options" title="Link to this heading"></a></h2>
+<p>An element follows the vector it was connected to, even when the vector moves to another namespace.
+Both <code class="docutils literal notranslate"><span class="pre">cget</span></code> and the current value reported by <code class="docutils literal notranslate"><span class="pre">configure</span></code> keep the supplied spelling until
+<code class="docutils literal notranslate"><span class="pre">::rbc::vector</span> <span class="pre">rename</span></code> changes the vector name. They then report the new fully qualified name.
+The change is visible immediately, including for empty vectors and before the next redraw.</p>
+<p>Destroying a vector clears each option that used it. The element keeps its name, styling, label and
+other data sources. Recreating a vector with the same name leaves the option empty until it is
+explicitly configured again. Emptying a live vector leaves its name and connection intact.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="o">::</span><span class="nv">rbc</span><span class="o">::</span>vector<span class="w"> </span>create<span class="w"> </span><span class="o">::</span>samples<span class="w"> </span><span class="o">-</span>variable<span class="w"> </span><span class="k">{}</span>
+<span class="o">::</span><span class="nv">samples</span><span class="w"> </span>set<span class="w"> </span><span class="k">{</span><span class="nv">10</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="mi">30</span><span class="k">}</span>
+<span class="nv">.g</span><span class="w"> </span>element<span class="w"> </span>create<span class="w"> </span>wave<span class="w"> </span><span class="o">-</span>xdata<span class="w"> </span><span class="k">{</span><span class="nv">1</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="mi">3</span><span class="k">}</span><span class="w"> </span><span class="o">-</span>ydata<span class="w"> </span><span class="o">::</span>samples
+<span class="o">::</span><span class="nv">rbc</span><span class="o">::</span>vector<span class="w"> </span>rename<span class="w"> </span><span class="o">::</span>samples<span class="w"> </span><span class="o">::</span>voltage
+<span class="nv">.g</span><span class="w"> </span>element<span class="w"> </span>cget<span class="w"> </span>wave<span class="w"> </span><span class="o">-</span>ydata<span class="w">                 </span><span class="k">;</span><span class="c"># ::voltage</span>
+<span class="o">::</span><span class="nv">rbc</span><span class="o">::</span>vector<span class="w"> </span>destroy<span class="w"> </span><span class="o">::</span>voltage
+<span class="nv">.g</span><span class="w"> </span>element<span class="w"> </span>cget<span class="w"> </span>wave<span class="w"> </span><span class="o">-</span>ydata<span class="w">                 </span><span class="k">;</span><span class="c"># {}</span>
+<span class="o">::</span><span class="nv">rbc</span><span class="o">::</span>vector<span class="w"> </span>create<span class="w"> </span><span class="o">::</span>voltage<span class="w"> </span><span class="o">-</span>variable<span class="w"> </span><span class="k">{}</span>
+<span class="nv">.g</span><span class="w"> </span>element<span class="w"> </span>configure<span class="w"> </span>wave<span class="w"> </span><span class="o">-</span>ydata<span class="w"> </span><span class="o">::</span>voltage
+</pre></div>
+</div>
+<p>This applies to <code class="docutils literal notranslate"><span class="pre">-x</span></code> and <code class="docutils literal notranslate"><span class="pre">-y</span></code> (including <code class="docutils literal notranslate"><span class="pre">-xdata</span></code> and <code class="docutils literal notranslate"><span class="pre">-ydata</span></code>), <code class="docutils literal notranslate"><span class="pre">-weights</span></code>, <code class="docutils literal notranslate"><span class="pre">-xerror</span></code>, <code class="docutils literal notranslate"><span class="pre">-yerror</span></code>,
+<code class="docutils literal notranslate"><span class="pre">-xlow</span></code>, <code class="docutils literal notranslate"><span class="pre">-xhigh</span></code>, <code class="docutils literal notranslate"><span class="pre">-ylow</span></code>, <code class="docutils literal notranslate"><span class="pre">-yhigh</span></code>, <code class="docutils literal notranslate"><span class="pre">-param</span></code> and complex <code class="docutils literal notranslate"><span class="pre">-cdata</span></code> wherever supported.
+Literal coordinates and expressions keep their original representation. Tcl’s <code class="docutils literal notranslate"><span class="pre">rename</span></code> command alone
+changes an instance command name, while the RBC vector registry retains its own name.</p>
+</section>
 <section id="element-names">
 <span id="r-rbc-element-element-names"></span><span id="r-3a3arbc3a3aelementqzelement20names"></span><h2>Element names<a class="headerlink" href="#element-names" title="Link to this heading"></a></h2>
 <p>Every element has a name that is unique within its graph widget.</p>

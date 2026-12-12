@@ -488,6 +488,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html">Graph element <code class="docutils literal notranslate"><span class="pre">ELEMENT</span></code> command</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#vector-backed-options">Vector-backed options</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#element-names">Element names</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#element-data-and-axes">Element data and axes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#display-list">Display list</a></li>
@@ -4014,7 +4015,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avector20names"><span class="std std-ref">names</span></a></dt><dd><p>Gives back the names of existing vectors. If <code class="docutils literal notranslate"><span class="pre">pattern</span></code> is supplied, only vector names matching the Tcl glob pattern are returned.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avector20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Renames a whole vector and its instance command without copying values or replacing the underlying C vector. Existing C clients and graph bindings remain attached; storage, type, length, index offset and notification settings are retained. Subsequent vector lookups and expressions use the new name. C callers must re-query borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avector20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Renames a whole vector and its instance command without copying values or replacing the underlying C vector. Existing C clients and graph bindings remain attached; storage, type, length, index offset and notification settings are retained. Subsequent vector lookups and expressions use the new name. C callers must re-query borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming. Graph element <code class="docutils literal notranslate"><span class="pre">cget</span></code> and <code class="docutils literal notranslate"><span class="pre">configure</span></code> queries report the new fully qualified name for attached options. Destroying the vector clears those options. Reusing its name does not reconnect existing elements.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3avector20simplify"><span class="std std-ref">simplify</span></a></dt><dd><p>Simplifies a two-dimensional polyline using the iterative Douglas-Peucker algorithm. Also available directly as <code class="docutils literal notranslate"><span class="pre">::rbc::vector::simplify</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">destX</span> <span class="pre">destY</span> <span class="pre">tolerance</span></code>.</p>
 </dd>
@@ -4127,7 +4128,9 @@ pattern are returned.</p>
 <p>Renames a whole vector and its instance command without copying values or replacing the underlying C vector.
 Existing C clients and graph bindings remain attached; storage, type, length, index offset and notification
 settings are retained. Subsequent vector lookups and expressions use the new name. C callers must re-query
-borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming.</p>
+borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming.
+Graph element <code class="docutils literal notranslate"><span class="pre">cget</span></code> and <code class="docutils literal notranslate"><span class="pre">configure</span></code> queries report the new fully qualified name for attached options.
+Destroying the vector clears those options. Reusing its name does not reconnect existing elements.</p>
 <pre class="literal-block"><strong>vector rename</strong> <em>oldName newName</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="field-list simple">

@@ -73,5 +73,153 @@ namespace eval graph.element {
 		destroy .graph1
 	} -result {0}
 	
+    # Shared element option queries must follow vector identity, even without an idle redraw.
+    set case 0
+    foreach {widget kind} {graph line barchart bar stripchart strip polar element trackgraph line
+                           trackgraph strip trackgraph bar} {
+        test graph.element.cget.2.[incr case] "$widget $kind coordinates follow live vectors" -setup {
+            ::rbc::$widget .live
+            set options {}
+            if {$widget eq {trackgraph}} {
+                .live axis create volts
+                .live track create voltage -yaxes volts
+                set options {-track voltage -mapy volts}
+            }
+            vector create liveX liveY -variable {}
+            liveX set {1 2 3}
+            liveY set {10 20 30}
+            .live $kind create wave {*}$options -xdata liveX -ydata liveY -label Waveform
+        } -body {
+            set original [.live element cget wave -ydata]
+            set newName [vector rename liveY ::liveRenamed]
+            set values [list [.live element cget wave -y] [.live $kind cget wave -ydata]\
+                             [lindex [.live element configure wave -y] end]]
+            set all [.live element configure wave]
+            lappend values [lindex $all [lsearch -exact -index 0 $all -y] end]
+            set renamed [expr {$values eq [lrepeat 4 $newName]}]
+            vector destroy $newName
+            vector create liveY -variable {}
+            liveY set {100 200 300}
+            set detached [.live element cget wave -ydata]
+            .live element configure wave -ydata liveY
+            vector destroy liveX
+            list $original $renamed $detached [.live element cget wave -x] [.live element cget wave -ydata]\
+                    [.live element cget wave -label] [.live element exists wave]
+        } -cleanup {
+            destroy .live
+            foreach name {liveX liveY ::liveRenamed} {
+                catch {vector destroy $name}
+            }
+        } -result {liveY 1 {} {} liveY Waveform 1}
+    }
+
+    test graph.element.cget.3.1 {shared sources, failed configuration, rebinding and literal values} -setup {
+        graph .live
+        vector create shared replacement -variable {}
+        shared set {1 2}
+        replacement set {3 4}
+        .live element create a -x shared -y shared
+        .live element create b -x shared -y shared
+        .live element create c -x shared -y shared
+    } -body {
+        set failed [catch {.live element configure a -x replacement -y {not-a-number}}]
+        .live element configure b -x replacement -y {1+2 4}
+        .live element delete c
+        set name [vector rename shared v(1)]
+        set bound [expr {([.live element cget a -xdata] eq $name) && ([.live element cget a -ydata] eq $name)}]
+        vector destroy $name
+        list $failed $bound [.live element cget a -x] [.live element cget a -y]\
+                [.live element cget b -x] [.live element cget b -y]
+    } -cleanup {
+        destroy .live
+        foreach name {shared replacement v(1)} {
+            catch {vector destroy $name}
+        }
+    } -result {1 1 {} {} replacement {1+2 4}}
+
+    test graph.element.cget.3.2 {weights, error bars and parameter vectors track rename and destruction} -setup {
+        graph .live
+        vector create aux -variable {}
+        aux set {1 2}
+        set options {-weights -xerror -xhigh -xlow -yerror -yhigh -ylow -param}
+        .live element create wave -data {1 2 3 4}
+        foreach option $options {
+            .live element configure wave $option aux
+        }
+    } -body {
+        set name [vector rename aux auxNew]
+        set before [lmap option $options {.live element cget wave $option}]
+        vector destroy $name
+        set after [lmap option $options {.live element cget wave $option}]
+        .live element configure wave -data {5 6}
+        list [expr {$before eq [lrepeat [llength $options] $name]}]\
+                [expr {$after eq [lrepeat [llength $options] {}]}] [.live element cget wave -data]
+    } -cleanup {
+        destroy .live
+        catch {vector destroy aux}
+        catch {vector destroy auxNew}
+    } -result {1 1 {5 6}}
+
+    foreach representation {polar smith} {
+        test graph.element.cget.4.[incr case] "$representation complex and parameter sources" -setup {
+            polar .live -representation $representation
+            vector create gamma -type complex -variable {}
+            vector create freq -variable {}
+            gamma set {{0 0} {0.1 0.2}}
+            freq set {1 2}
+            .live element create wave -cdata gamma -param freq
+        } -body {
+            set z [vector rename gamma newGamma]
+            set f [vector rename freq newFreq]
+            set live [expr {([.live element cget wave -cdata] eq $z) && ([.live element cget wave -param] eq $f)}]
+            vector destroy $z $f
+            list $live [.live element cget wave -cdata] [.live element cget wave -param]\
+                    [lindex [.live element configure wave -cdata] end]
+        } -cleanup {
+            destroy .live
+            foreach name {gamma freq newGamma newFreq} {
+                catch {vector destroy $name}
+            }
+        } -result {1 {} {} {}}
+    }
+
+    test graph.element.cget.5.1 {rename during failed option staging survives Tk rollback} -setup {
+        graph .live
+        vector create original -variable {}
+        original set {1 2}
+        .live element create wave -x original -y {3 4}
+        proc MoveSource {} {
+            vector rename original moved
+            return 1
+        }
+    } -body {
+        set failed [catch {.live element configure wave -x {[MoveSource] invalid}}]
+        list $failed [.live element cget wave -xdata]
+    } -cleanup {
+        destroy .live
+        rename MoveSource {}
+        catch {vector destroy original}
+        catch {vector destroy moved}
+    } -result {1 ::graph.element::moved}
+
+    test graph.element.cget.5.2 {an empty live vector retains its binding until command deletion} -setup {
+        graph .live
+        vector create emptySource -variable {}
+        .live element create wave -x {1 2} -y emptySource
+    } -body {
+        set before [.live element cget wave -y]
+        vector rename emptySource firstName
+        set last [vector rename firstName lastName]
+        set live [expr {[.live element cget wave -y] eq $last}]
+        rename $last {}
+        vector create lastName -variable {}
+        list $before $live [.live element cget wave -ydata]
+    } -cleanup {
+        destroy .live
+        foreach name {emptySource firstName lastName} {
+            catch {vector destroy $name}
+        }
+    } -result {emptySource 1 {}}
+
 	cleanupTests
 }

@@ -501,6 +501,13 @@ static int VectorRenameObjCmd(ClientData clientData, Tcl_Interp *interp, Tcl_Siz
     Tcl_DeleteHashEntry(vPtr->hashPtr);
     vPtr->hashPtr = entry;
     vPtr->name = Tcl_GetHashKey(&dataPtr->vectorTable, entry);
+    /* A registry rename changes no samples and must not trigger data callbacks. */
+    for (Rbc_ChainLink *linkPtr = Rbc_ChainFirstLink(vPtr->chainPtr); linkPtr != NULL;
+         linkPtr = Rbc_ChainNextLink(linkPtr)) {
+        VectorClient *clientPtr = Rbc_ChainGetValue(linkPtr);
+
+        clientPtr->renamed = TRUE;
+    }
     code = TCL_OK;
 done:
     if (code == TCL_OK) {

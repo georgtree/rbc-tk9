@@ -43,6 +43,35 @@ The line and bar forms explicitly select the type when creating a new element:
 .PP
 All element types share the operations documented on this page\&. Configuration options depend on the concrete
 element type and are documented separately for line, strip, bar, and polar elements\&.
+.SH "VECTOR-BACKED OPTIONS"
+.PP
+An element follows the vector it was connected to, even when the vector moves to another namespace\&.
+Both cget and the current value reported by configure keep the supplied spelling until
+::rbc::vector rename changes the vector name\&. They then report the new fully qualified name\&.
+The change is visible immediately, including for empty vectors and before the next redraw\&.
+.PP
+Destroying a vector clears each option that used it\&. The element keeps its name, styling, label and
+other data sources\&. Recreating a vector with the same name leaves the option empty until it is
+explicitly configured again\&. Emptying a live vector leaves its name and connection intact\&.
+.PP
+.RS 4n
+.nf
+::rbc::vector create ::samples -variable {}
+::samples set {10 20 30}
+\&.g element create wave -xdata {1 2 3} -ydata ::samples
+::rbc::vector rename ::samples ::voltage
+\&.g element cget wave -ydata                 ;# ::voltage
+::rbc::vector destroy ::voltage
+\&.g element cget wave -ydata                 ;# {}
+::rbc::vector create ::voltage -variable {}
+\&.g element configure wave -ydata ::voltage
+.fi
+.RE
+.PP
+This applies to -x and -y (including -xdata and -ydata), -weights, -xerror, -yerror,
+-xlow, -xhigh, -ylow, -yhigh, -param and complex -cdata wherever supported\&.
+Literal coordinates and expressions keep their original representation\&. Tcl's rename command alone
+changes an instance command name, while the RBC vector registry retains its own name\&.
 .SH "ELEMENT NAMES"
 .PP
 Every element has a name that is unique within its graph widget\&.

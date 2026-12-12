@@ -141,6 +141,7 @@ struct Rbc_VectorIdStruct {
     Rbc_VectorChangedProc *proc; /**< Routine to call when the contents of the vector change or the vector is deleted. */
     ClientData clientData; /**< Data passed whenever the vector change procedure is called. */
     Rbc_ChainLink *linkPtr; /**< Used to quickly remove this entry from its server's client chain. */
+    int renamed; /**< Registry name changed since attachment or the last name synchronization. */
     /*
      * Snapshot of the range associated with the notification currently
      * being delivered to this client.

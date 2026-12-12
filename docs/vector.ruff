@@ -325,6 +325,8 @@ namespace eval ::rbc::vector {
         # Existing C clients and graph bindings remain attached; storage, type, length, index offset and notification
         # settings are retained. Subsequent vector lookups and expressions use the new name. C callers must re-query
         # borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming.
+        # Graph element `cget` and `configure` queries report the new fully qualified name for attached options.
+        # Destroying the vector clears those options. Reusing its name does not reconnect existing elements.
         # oldName - existing vector name; searched in the current namespace, then the global namespace.
         # newName - literal destination name, relative to the current namespace unless fully qualified.
         # Returns: The fully qualified new vector name.

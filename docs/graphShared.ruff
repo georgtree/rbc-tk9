@@ -761,6 +761,33 @@ namespace eval ::rbc::ELEMENT {
         All element types share the operations documented on this page. Configuration options depend on the concrete
         element type and are documented separately for line, strip, bar, and polar elements.
 
+        ## Vector-backed options
+        An element follows the vector it was connected to, even when the vector moves to another namespace.
+        Both `cget` and the current value reported by `configure` keep the supplied spelling until
+        `::rbc::vector rename` changes the vector name. They then report the new fully qualified name.
+        The change is visible immediately, including for empty vectors and before the next redraw.
+
+        Destroying a vector clears each option that used it. The element keeps its name, styling, label and
+        other data sources. Recreating a vector with the same name leaves the option empty until it is
+        explicitly configured again. Emptying a live vector leaves its name and connection intact.
+
+        ```tcl
+        ::rbc::vector create ::samples -variable {}
+        ::samples set {10 20 30}
+        .g element create wave -xdata {1 2 3} -ydata ::samples
+        ::rbc::vector rename ::samples ::voltage
+        .g element cget wave -ydata                 ;# ::voltage
+        ::rbc::vector destroy ::voltage
+        .g element cget wave -ydata                 ;# {}
+        ::rbc::vector create ::voltage -variable {}
+        .g element configure wave -ydata ::voltage
+        ```
+
+        This applies to `-x` and `-y` (including `-xdata` and `-ydata`), `-weights`, `-xerror`, `-yerror`,
+        `-xlow`, `-xhigh`, `-ylow`, `-yhigh`, `-param` and complex `-cdata` wherever supported.
+        Literal coordinates and expressions keep their original representation. Tcl's `rename` command alone
+        changes an instance command name, while the RBC vector registry retains its own name.
+
         ## Element names
         Every element has a name that is unique within its graph widget.
         ```tcl
@@ -2548,7 +2575,7 @@ namespace eval ::rbc::POLARELEMENT {
         #ruffopt excludedformats {}
 
         Each pair is converted to `x = radius*cos(theta)`, `y = radius*sin(theta)` before mapping. Source values are
-        retained: `cget` returns the original input, and vector changes update the plotted points. The shorter source
+        retained. `cget` returns the literal input or the current vector reference as described in [ELEMENT]. The shorter source
         determines the number of points, as with Cartesian input. Angles need not be normalized. Negative radius follow
         the same conversion equations; non-finite pairs break the trace. In Smith representation, the resulting X/Y
         coordinates represent Gamma.

@@ -235,6 +235,7 @@ typedef struct {
     double min; /**< Cached minimum value used for element limits. */
     double max; /**< Cached maximum value used for element limits. */
     Rbc_VectorId clientId; /**< Owned observation token for an external vector, or NULL for list-backed data. */
+    int detached; /**< Source was destroyed; its retained option must be cleared before the next query. */
     Element *elemPtr; /**< Borrowed element receiving data-change notifications. */
     int changePending; /**< Nonzero after at least one notification since the last mapping. */
     int changeAll; /**< Nonzero when notifications do not provide an exact source range. */
@@ -412,6 +413,8 @@ void Rbc_FreeElemVector(ElemVector *vPtr);
 int Rbc_ParseElemVectorObj(Tcl_Interp *interp, Element *elemPtr, Tcl_Obj *objPtr, ElemVector *candidatePtr);
 double Rbc_FindElemVectorMinimum(ElemVector *vecPtr, double minLimit);
 void Rbc_SyncElemDataOptionObjects(Element *elemPtr);
+void Rbc_SyncVectorOptionName(Rbc_VectorId clientId, int *detachedPtr, Tcl_Obj **objPtrPtr);
+void Rbc_SyncLineVectorNames(Element *elemPtr);
 int Rbc_PrepareElemPenTransaction(Graph *graphPtr, Element *elemPtr, Rbc_Uid penType,
                                   ElemPenTransaction *transactionPtr);
 void Rbc_CommitElemPenTransaction(Graph *graphPtr, Element *elemPtr, Pen *builtinPenPtr,

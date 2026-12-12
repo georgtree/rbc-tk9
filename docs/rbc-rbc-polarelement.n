@@ -159,7 +159,7 @@ real vectors or lists\&. Interleaved -data accepts theta/radius pairs in this mo
 .RE
 .PP
 Each pair is converted to x = radius*cos(theta), y = radius*sin(theta) before mapping\&. Source values are
-retained: cget returns the original input, and vector changes update the plotted points\&. The shorter source
+retained\&. cget returns the literal input or the current vector reference as described in \fIELEMENT\fP\&. The shorter source
 determines the number of points, as with Cartesian input\&. Angles need not be normalized\&. Negative radius follow
 the same conversion equations; non-finite pairs break the trace\&. In Smith representation, the resulting X/Y
 coordinates represent Gamma\&.

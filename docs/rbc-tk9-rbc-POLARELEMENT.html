@@ -488,6 +488,7 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html">Graph element <code class="docutils literal notranslate"><span class="pre">ELEMENT</span></code> command</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#vector-backed-options">Vector-backed options</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#element-names">Element names</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#element-data-and-axes">Element data and axes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#display-list">Display list</a></li>
@@ -944,7 +945,7 @@ real vectors or lists. Interleaved <code class="docutils literal notranslate"><s
 </div>
 <p><img alt="polar_coordinates" src="images/polar_coordinates.svg" /></p>
 <p>Each pair is converted to <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">radius*cos(theta)</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span> <span class="pre">=</span> <span class="pre">radius*sin(theta)</span></code> before mapping. Source values are
-retained: <code class="docutils literal notranslate"><span class="pre">cget</span></code> returns the original input, and vector changes update the plotted points. The shorter source
+retained. <code class="docutils literal notranslate"><span class="pre">cget</span></code> returns the literal input or the current vector reference as described in <a class="reference internal" href="rbc-tk9-rbc-ELEMENT.html#r-namespaceqz3a3arbc3a3aelement"><span class="std std-ref">ELEMENT</span></a>. The shorter source
 determines the number of points, as with Cartesian input. Angles need not be normalized. Negative radius follow
 the same conversion equations; non-finite pairs break the trace. In Smith representation, the resulting X/Y
 coordinates represent Gamma.</p>

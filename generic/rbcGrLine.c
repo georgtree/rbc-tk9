@@ -240,6 +240,7 @@ typedef struct {
     Tcl_Size nValues; /**< Number of valid complex values. */
     Tcl_Size arraySize; /**< Allocated capacity for list-owned storage. */
     Rbc_VectorId clientId; /**< Owned observer token for vector input; does not preserve vector lifetime. */
+    int detached; /**< Source was destroyed; its retained option must be cleared before the next query. */
     Element *elemPtr; /**< Borrowed owning element receiving data-change notifications. */
 } ElemComplexVector;
 
@@ -1870,6 +1871,18 @@ static void FreeComplexVector(ElemComplexVector *vPtr) {
 
 /**
  * @ingroup line_data_transactions
+ * @brief Refresh the additional vector options owned by line, strip and polar elements.
+ * @param elemPtr Committed line-family element outside a Tk option transaction.
+ */
+void Rbc_SyncLineVectorNames(Element *elemPtr) {
+    Line *linePtr = (Line *)elemPtr;
+
+    Rbc_SyncVectorOptionName(linePtr->param.clientId, &linePtr->param.detached, &linePtr->paramObjPtr);
+    Rbc_SyncVectorOptionName(linePtr->z.clientId, &linePtr->z.detached, &linePtr->cDataObjPtr);
+}
+
+/**
+ * @ingroup line_data_transactions
  * @brief Refresh or clear a stable complex-data slot on vector notification.
  *
  * Client data must identify the committed line member. Destruction clears the
@@ -1893,6 +1906,7 @@ static void ComplexVectorChangedProc(Tcl_Interp *interp, ClientData clientData, 
     graphPtr = elemPtr->graphPtr;
     switch (notify) {
     case RBC_VECTOR_NOTIFY_DESTROY:
+        vPtr->detached = TRUE;
         vPtr->clientId = NULL;
         vPtr->vecPtr = NULL;
         vPtr->valueArr = NULL;
@@ -2194,6 +2208,7 @@ static void LineParamVectorChangedProc(Tcl_Interp *interp, ClientData clientData
     vPtr = clientData;
     switch (notify) {
     case RBC_VECTOR_NOTIFY_DESTROY:
+        vPtr->detached = TRUE;
         vPtr->clientId = NULL;
         vPtr->vecPtr = NULL;
         vPtr->valueArr = NULL;

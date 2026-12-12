@@ -5317,7 +5317,7 @@ Evaluates a vector expression\&. expression may contain scalars, vectors, vector
 Gives back the names of existing vectors\&. If pattern is supplied, only vector names matching the Tcl glob pattern are returned\&.
 .TP
 \fIrename\fP
-Renames a whole vector and its instance command without copying values or replacing the underlying C vector\&. Existing C clients and graph bindings remain attached; storage, type, length, index offset and notification settings are retained\&. Subsequent vector lookups and expressions use the new name\&. C callers must re-query borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming\&.
+Renames a whole vector and its instance command without copying values or replacing the underlying C vector\&. Existing C clients and graph bindings remain attached; storage, type, length, index offset and notification settings are retained\&. Subsequent vector lookups and expressions use the new name\&. C callers must re-query borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming\&. Graph element cget and configure queries report the new fully qualified name for attached options\&. Destroying the vector clears those options\&. Reusing its name does not reconnect existing elements\&.
 .TP
 \fIsimplify\fP
 Simplifies a two-dimensional polyline using the iterative Douglas-Peucker algorithm\&. Also available directly as ::rbc::vector::simplify x y destX destY tolerance\&.
@@ -5477,6 +5477,8 @@ Renames a whole vector and its instance command without copying values or replac
 Existing C clients and graph bindings remain attached; storage, type, length, index offset and notification
 settings are retained\&. Subsequent vector lookups and expressions use the new name\&. C callers must re-query
 borrowed name strings from Rbc_NameOfVector or Rbc_NameOfVectorId after renaming\&.
+Graph element cget and configure queries report the new fully qualified name for attached options\&.
+Destroying the vector clears those options\&. Reusing its name does not reconnect existing elements\&.
 .RS 4n
 \fBvector rename\fP \fIoldName newName\fP
 .br

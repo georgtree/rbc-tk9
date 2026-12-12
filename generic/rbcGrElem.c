@@ -663,7 +663,10 @@ static void VectorChangedProc(Tcl_Interp *interp, ClientData clientData, Rbc_Vec
          * Destruction invalidates the complete source vector.
          */
         RecordElemVectorChange(vPtr, FALSE, 0, 0);
+        vPtr->detached = TRUE;
         vPtr->clientId = NULL;
+        vPtr->vecPtr = NULL;
+        vPtr->arraySize = 0;
         vPtr->valueArr = NULL;
         vPtr->nValues = 0;
         break;
@@ -1955,6 +1958,52 @@ static void ReplaceElemOptionObject(Tcl_Obj **objPtrPtr, Tcl_Obj *newObjPtr) {
     *objPtrPtr = newObjPtr;
     if (oldObjPtr != NULL) {
         Tcl_DecrRefCount(oldObjPtr);
+    }
+}
+
+/**
+ * @ingroup element_transaction_internals
+ * @brief Reconcile one retained option with its source without looking up the configured string.
+ * @param clientId Committed vector observer, or NULL for literal or detached data.
+ * @param detachedPtr Destruction flag belonging to the committed data slot.
+ * @param objPtrPtr Address of the Tk-managed option object.
+ *
+ * Preserve literal expressions and the original spelling of an unchanged vector name. A new
+ * client starts with both flags clear, even when it reuses a destroyed vector's registry name.
+ */
+void Rbc_SyncVectorOptionName(Rbc_VectorId clientId, int *detachedPtr, Tcl_Obj **objPtrPtr) {
+    if (*detachedPtr) {
+        ReplaceElemOptionObject(objPtrPtr, NULL);
+        *detachedPtr = FALSE;
+    } else if ((clientId != NULL) && clientId->renamed) {
+        ReplaceElemOptionObject(objPtrPtr, Tcl_NewStringObj(Rbc_NameOfVectorId(clientId), -1));
+        clientId->renamed = FALSE;
+    }
+}
+
+/**
+ * @ingroup element_transaction_internals
+ * @brief Refresh committed vector names before reading or saving Tk options.
+ * @param elemPtr Element whose retained data options may have changed.
+ *
+ * Expressions evaluated during configuration can rename or destroy a vector. Defer changes until
+ * Tk has committed or restored the option objects so rollback cannot resurrect a stale name.
+ */
+static void SyncElementVectorNames(Element *elemPtr) {
+    if (elemPtr->optionObjv != NULL) {
+        return;
+    }
+    Rbc_SyncVectorOptionName(elemPtr->x.clientId, &elemPtr->x.detached, &elemPtr->xObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->y.clientId, &elemPtr->y.detached, &elemPtr->yObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->w.clientId, &elemPtr->w.detached, &elemPtr->weightsObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->xError.clientId, &elemPtr->xError.detached, &elemPtr->xErrorObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->xHigh.clientId, &elemPtr->xHigh.detached, &elemPtr->xHighObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->xLow.clientId, &elemPtr->xLow.detached, &elemPtr->xLowObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->yError.clientId, &elemPtr->yError.detached, &elemPtr->yErrorObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->yHigh.clientId, &elemPtr->yHigh.detached, &elemPtr->yHighObjPtr);
+    Rbc_SyncVectorOptionName(elemPtr->yLow.clientId, &elemPtr->yLow.detached, &elemPtr->yLowObjPtr);
+    if (elemPtr->classUid != rbcBarElementUid) {
+        Rbc_SyncLineVectorNames(elemPtr);
     }
 }
 
@@ -4025,6 +4074,7 @@ static int CgetOp(Graph *graphPtr, Tcl_Interp *interp, Rbc_Uid type, Tcl_Size ob
     if (NameToElement(graphPtr, objv[3], &elemPtr) != TCL_OK) {
         return TCL_ERROR;
     }
+    SyncElementVectorNames(elemPtr);
     resultObjPtr = Tk_GetOptionValue(interp, (char *)elemPtr, elemPtr->optionTable, objv[4], graphPtr->tkwin);
     if (resultObjPtr == NULL) {
         return TCL_ERROR;
@@ -4382,6 +4432,7 @@ static int ConfigureOp(Graph *graphPtr, Tcl_Interp *interp, Rbc_Uid type, Tcl_Si
         if (NameToElement(graphPtr, objv[i], &elemPtr) != TCL_OK) {
             return TCL_ERROR;
         }
+        SyncElementVectorNames(elemPtr);
         if (numOpts == 0) {
             Tcl_Obj *resultObjPtr;
 
