@@ -579,6 +579,23 @@ test graphtoolbar.1.1 {make test keeps native rendering for every embedded graph
 } -cleanup {catch {destroy .gtb}} -result {native native native native native}
 
 ### general configuration tests
+test graphtoolbar.1.2 {default graph type and control surface are readable} -setup {
+    set widget [graphtoolbar .gtb]
+} -body {
+    list [$widget configure -type] [$widget configure -controlmode]
+} -cleanup {destroy $widget} -result {graph both}
+
+test graphtoolbar.1.3 {graph type and control surface remain fixed across runtime changes} -setup {
+    set widget [graphtoolbar .gtb -type polar -controlmode contextmenu]
+} -body {
+    set typeError [catch {$widget configure -type graph}]
+    set modeError [catch {$widget configure -controlmode toolbar}]
+    $widget configure -representation smith -zoom yes
+    set options [$widget configure]
+    list $typeError $modeError [$widget configure -type] [$widget configure -controlmode]\
+            [dict get $options -type] [dict get $options -controlmode] [$widget configure -representation]
+} -cleanup {destroy $widget} -result {1 1 polar contextmenu polar contextmenu smith}
+
 # widgetcommand resolves vector arguments in the widget object namespace.
 # Keep these shared fixtures globally named, as in the original tests.
 rbc::vector create ::xVec1 ::yVec1 ::xVec2 ::yVec2

@@ -256,7 +256,9 @@ namespace eval ::rbc::graphtoolbar {
         states and application-installed legend bindings. `-scaletoggle all` selects axes existing at the time of
         configuration; its getter returns the current enabled axis list.
 
-        `-type` and `-controlmode` remain construction-only. `-interactive` remains a construction shortcut.
+        Query the graph type with `.gtb configure -type` and the control surface with `.gtb configure -controlmode`.
+        Both appear in the dictionary returned by `.gtb configure` and are read-only after creation.
+        `-interactive` remains a construction shortcut.
         For Polar widgets, `configure -representation polar|smith` and `configure -smithgrid impedance|admittance|both`
         update the native graph and coordinate selectors. Other graph types reject these setters; their getters
         return empty values. Native graph properties, including dimensions, remain accessible through `graph configure`.
@@ -1146,7 +1148,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 .gtb configure -zoomtitle yes
                 ```
 
-                `-type` and `-controlmode` are construction-only. Interaction features and their modes may be changed
+                `-type` and `-controlmode` are read-only after creation. Interaction features and modes may be changed
                 at runtime. Creation flags take explicit Boolean values through `configure`. Navigation history is
                 available independently of mouse feature flags; see the Runtime configuration and Programmatic
                 navigation sections.
@@ -1223,6 +1225,13 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 (the default), `show-hide`, or `show-active`.
             }
             propertydescriptions {
+                -type {
+                    Read-only graph type: `graph` (default), `barchart`, `stripchart`, `polar`, or `trackgraph`.
+                    Smith charts report `polar`. Query `-representation` to distinguish them.
+                }
+                -controlmode {
+                    Read-only control surface: `toolbar`, `contextmenu`, or `both` (default).
+                }
                 -zoom {
                     Boolean enabling rectangle-zoom bindings. History remains available when false.
                 }
@@ -1473,6 +1482,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set buttonimages $images
         my ApplyButtonImages
+    }
+    property type -kind readable -get {
+        return $GraphType
+    }
+    property controlmode -kind readable -get {
+        return $ControlMode
     }
     property representation -get {
         if {$GraphType ne {polar}} {

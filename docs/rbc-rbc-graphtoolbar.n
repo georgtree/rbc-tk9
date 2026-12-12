@@ -326,7 +326,9 @@ Pan and wheel zoom do not require rectangle zoom\&. Disabling legend interaction
 states and application-installed legend bindings\&. -scaletoggle all selects axes existing at the time of
 configuration; its getter returns the current enabled axis list\&.
 .PP
--type and -controlmode remain construction-only\&. -interactive remains a construction shortcut\&.
+Query the graph type with \&.gtb configure -type and the control surface with \&.gtb configure -controlmode\&.
+Both appear in the dictionary returned by \&.gtb configure and are read-only after creation\&.
+-interactive remains a construction shortcut\&.
 For Polar widgets, configure -representation polar|smith and configure -smithgrid impedance|admittance|both
 update the native graph and coordinate selectors\&. Other graph types reject these setters; their getters
 return empty values\&. Native graph properties, including dimensions, remain accessible through graph configure\&.
@@ -1120,7 +1122,7 @@ or changed through the oo::configurable interface:
 .fi
 .RE
 .PP
--type and -controlmode are construction-only\&. Interaction features and their modes may be changed
+-type and -controlmode are read-only after creation\&. Interaction features and modes may be changed
 at runtime\&. Creation flags take explicit Boolean values through configure\&. Navigation history is
 available independently of mouse feature flags; see the Runtime configuration and Programmatic
 navigation sections\&.
@@ -1323,6 +1325,9 @@ Readable, writable\&. Dictionary of application-owned Tk image names keyed by ex
 -closestcommand
 Readable, writable\&. Tcl command prefix for Custom closest-point text\&. Receives element x y info and returns the complete annotation\&. An empty prefix removes Custom from the available formats\&. See the Custom closest-point text section for coordinate semantics\&.
 .TP
+-controlmode
+Readable\&. Read-only control surface: toolbar, contextmenu, or both (default)\&.
+.TP
 -coordclosestmark
 Readable, writable\&. Selects the value representation used for closest-point annotations\&. The valid values depend on the current graph representation: - ordinary graph/barchart/stripchart: axis - Polar: axis, complex, polar, polardegrees - Smith: axis, gamma, normalizedimpedance, impedance, normalizedadmittance, admittance custom is also available when -closestcommand is nonempty\&. The toolbar and context-menu selectors are synchronized with this property\&.
 .TP
@@ -1376,6 +1381,9 @@ Readable, writable\&. Smith grid mode, impedance, admittance, or both\&. Availab
 .TP
 -toolbarside
 Readable, writable\&. Visible toolbar position, top or bottom\&. Has no visible effect in context-menu mode\&.
+.TP
+-type
+Readable\&. Read-only graph type: graph (default), barchart, stripchart, polar, or trackgraph\&. Smith charts report polar\&. Query -representation to distinguish them\&.
 .TP
 -zoom
 Readable, writable\&. Boolean enabling rectangle-zoom bindings\&. History remains available when false\&.
