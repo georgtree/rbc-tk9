@@ -1425,7 +1425,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 }
 
                 -crosshairsmarkopts {
-                    Dictionary configuring current/closest text annotations.
+                    Dictionary configuring current/closest text annotations. Runtime changes refresh the annotation
+                    at idle without resetting the crosshair mode or interrupting a zoom or pan gesture.
 
                     Recognized keys are `-font`, `-anchor`, `-justify`, `-foreground`, `-padx`, `-pady`, `-formatx`,
                     `-formaty`, and `-formatparam`.
@@ -1886,6 +1887,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                                                         [option get $Subwidgets(graph) gtbCrosshairsTextPadY\
                                                                  GtbCrosshairsTextPadY]]]\
                              $value]
+        }
+        if {[info exists CrosshairsMarkerInfo]} {
+            my QueueCrosshairsRefresh
         }
     }
     property crosshairsmarkboxopts -set {
@@ -4717,7 +4721,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #
         # Axis scrolling changes the annotation values, but does not
         # require erasing and redrawing hairs at the same pixel position.
-        set mode [lindex $CrosshairsMarkerInfo 1]
+        set mode [lindex $CrosshairsMarkerInfo 0]
         if {($mode eq {current}) || ![dict get [my configure -crosshairsclosestopts] hide]} {
             set position @${x},$y
             if {[$graph crosshairs cget -position] ne $position} {
@@ -4728,12 +4732,11 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # or closest result can change without any pointer movement.
         my RefreshCrosshairsMarker $x $y
     }
-    method CrosshairsMarkerMotion {graph x y options mode interpolate halo single} {
+    method CrosshairsMarkerMotion {graph x y mode interpolate halo single} {
         # Implements Motion handling for current and closest annotation markers.
         #  graph - graph pathname.
         #  x - physical pointer X coordinate.
         #  y - physical pointer Y coordinate.
-        #  options - crosshair text-marker option dictionary.
         #  mode - `current` or `closest`.
         #  interpolate - closest-search interpolation flag.
         #  halo - closest-search halo in pixels.
@@ -4751,6 +4754,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {![$graph inside $x $y]} {
             return
         }
+        set options $crosshairsmarkopts
         if {$mode eq {current}} {
             lassign [my WidgetToAxisPixels $x $y] xPixel yPixel
             #
@@ -4912,8 +4916,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Existing marker artifacts and mode-specific bindtags are removed first. # The selected mode then installs
         # only the bindings it requires.
         #
-        # `CrosshairsMarkerInfo` stores the canonical argument tuple used by both # normal Motion handling and explicit
-        # marker refresh after axis transforms.
+        # Motion and idle refresh share the mode and search parameters in `CrosshairsMarkerInfo`.
+        # Both read the current marker style when drawing.
         #
         # Returns: Nothing.
         set graph $Subwidgets(graph)
@@ -4938,7 +4942,6 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         foreach sequence [bind $tagCrosshairsMarker] {
             bind $tagCrosshairsMarker $sequence {}
         }
-        set options [my configure -crosshairsmarkopts]
         $graph crosshairs configure {*}[my configure -crosshairsopts]
         #
         # This remains the canonical argument tuple used both by normal
@@ -4966,7 +4969,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     %W crosshairs on
                 }
                 bind $tagCrosshairs <Any-Motion> [namespace code [list my CrosshairsMotion %W %x %y]]
-                set CrosshairsMarkerInfo [list $options current {} {} {}]
+                set CrosshairsMarkerInfo [list current {} {} {}]
                 bind $tagCrosshairsMarker <Any-Motion> [namespace code [list my CrosshairsMarkerMotion %W %x %y\
                                                                                 {*}$CrosshairsMarkerInfo]]
                 my AddBindTag $graph $tagCrosshairs
@@ -4986,7 +4989,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     $graph crosshairs off
                 }
                 bind $tagCrosshairs <Any-Motion> [namespace code [list my CrosshairsMotion %W %x %y $hide]]
-                set CrosshairsMarkerInfo [list $options closest $interpolate $halo $single]
+                set CrosshairsMarkerInfo [list closest $interpolate $halo $single]
                 bind $tagCrosshairsMarker <Any-Motion> [namespace code [list my CrosshairsMarkerMotion %W %x %y\
                                                                                 {*}$CrosshairsMarkerInfo]]
                 my AddBindTag $graph $tagCrosshairs

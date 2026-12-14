@@ -7124,6 +7124,62 @@ test graphtoolbar.232.1 {runtime active legend handles tracks created while disa
             [$widget legend state trace] [$graph element cget trace -hideplot]
 } -cleanup {destroy $widget} -result {1 trace {} hidden 1}
 
+foreach {id mode marker} {1 current gtbCrosshairsText 2 closest gtbCrosshairsClosestText} {
+    test graphtoolbar.233.$id {crosshair text options refresh under a stationary pointer and on motion} -setup {
+        set widget [graphtoolbar .gtb -controlmode contextmenu -crosshairs -crosshairsmode $mode\
+                            -crosshairsmarkopts {-foreground red -padx 7}]
+        set graph [$widget subwidget graph]
+        $graph line create trace -data {0 0 5 5 10 10}
+        pack $widget
+        WaitForWindow $graph
+        set ns [info object namespace $widget]
+        lassign [$graph transform 5 5] x y
+        # Keep the physical pointer query deterministic without moving the system cursor.
+        set point [list [expr {[winfo rootx $graph]+$x}] [expr {[winfo rooty $graph]+$y}]]
+        namespace eval $ns [list set testPointer $point]
+        namespace eval $ns [list set testGraph $graph]
+        proc ${ns}::winfo {operation args} {
+            variable testPointer
+            variable testGraph
+            switch -- $operation {
+                pointerxy {return $testPointer}
+                containing {return $testGraph}
+                default {return [::winfo $operation {*}$args]}
+            }
+        }
+        event generate $graph <Motion> -x $x -y $y
+        update idletasks
+    } -body {
+        set result [list [$graph marker cget $marker -foreground]]
+        $widget configure -crosshairsmarkopts {-foreground blue}
+        update idletasks
+        lappend result [$graph marker cget $marker -foreground]
+        event generate $graph <Motion> -x [expr {$x+1}] -y $y
+        lappend result [$graph marker cget $marker -foreground] [dict get [$widget configure -crosshairsmarkopts] -padx]
+    } -cleanup {destroy $widget} -result {red blue blue 7}
+}
+
+test graphtoolbar.233.3 {crosshair style updates leave active zoom and pan gestures intact} -setup {
+    set widget [graphtoolbar .gtb -controlmode contextmenu -interactive -crosshairsmode current]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    $widget view set {x {-min 0 -max 10} y {-min 0 -max 10}}
+    set ns [info object namespace $widget]
+    lassign [$graph transform 5 5] x y
+} -body {
+    namespace eval $ns [list my StartZoom $x $y]
+    $widget configure -crosshairsmarkopts {-foreground blue}
+    update idletasks
+    set result [list [namespace eval $ns {set ZoomInfo(corner)}] [$graph marker names gtbCrosshairs*]]
+    namespace eval $ns [list my ResetZoom $x $y]
+    namespace eval $ns [list my StartPan $x $y]
+    $widget configure -crosshairsmarkopts {-foreground red}
+    update idletasks
+    lappend result [namespace eval $ns {set PanInfo(active)}] [$graph marker names gtbCrosshairs*]\
+            [$widget history depth]
+} -cleanup {destroy $widget} -result {B {} true {} 1}
+
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests
 }
