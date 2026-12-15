@@ -990,6 +990,18 @@ the corresponding controls in a popup menu:</p>
 <p><code class="docutils literal notranslate"><span class="pre">-controlmode</span> <span class="pre">both</span></code> (the default) provides the visible toolbar and the right-click context menu together. The
 toolbar still follows <code class="docutils literal notranslate"><span class="pre">-toolbarside</span></code>; both control surfaces operate on the same graph and crosshair settings.
 Right-click cancels an active zoom or pan before it can open the menu.</p>
+<p>The default <code class="docutils literal notranslate"><span class="pre">-menupostcommand</span> <span class="pre">{}</span></code> uses Tk’s native popup. To use a different presenter, supply a Tcl
+command prefix at creation or with <code class="docutils literal notranslate"><span class="pre">configure</span></code>. The package calls the prefix at global scope as
+<code class="docutils literal notranslate"><span class="pre">prefix</span> <span class="pre">menu</span> <span class="pre">rootX</span> <span class="pre">rootY</span> <span class="pre">-onclose</span> <span class="pre">callback</span></code>. The coordinates are screen pixels. The presenter may return
+immediately or wait for dismissal. It must run <code class="docutils literal notranslate"><span class="pre">{*}$callback</span> <span class="pre">$menu</span> <span class="pre">$reason</span></code> once on dismissal, including
+cancellation. The reason is informational. The widget owns the menu and its entries.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nb">package</span><span class="w"> </span>require<span class="w"> </span>ttkmenu<span class="w"> </span><span class="mf">0.2</span>
+<span class="nv">.gtb</span><span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>menupostcommand<span class="w"> </span><span class="o">::</span>ttkmenu::popup
+</pre></div>
+</div>
+<p>This option affects graph right-click menus in <code class="docutils literal notranslate"><span class="pre">contextmenu</span></code> and <code class="docutils literal notranslate"><span class="pre">both</span></code> modes. Toolbar menubuttons
+are unchanged. Crosshairs remain suspended until dismissal and resume at idle after the selected
+command has run. A posting error also schedules recovery and propagates to the caller.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">exportMenu</span></code> subwidget is available in all control modes. Toolbar and both modes also expose
 <code class="docutils literal notranslate"><span class="pre">exportButton</span></code>. In both mode, <code class="docutils literal notranslate"><span class="pre">exportMenu</span></code> belongs to the toolbar and <code class="docutils literal notranslate"><span class="pre">contextExportMenu</span></code> belongs to
 the context menu.</p>
@@ -1982,116 +1994,119 @@ the embedded graph.</p>
 <dt class="field-odd">-controlmode mode<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Selects the user-interface control surface. Must be <code class="docutils literal notranslate"><span class="pre">toolbar</span></code>, <code class="docutils literal notranslate"><span class="pre">contextmenu</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p>
 </dd>
-<dt class="field-even">-type type<span class="colon">:</span></dt>
-<dd class="field-even"><p>Selects the embedded RBC widget. Must be <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">barchart</span></code>, <code class="docutils literal notranslate"><span class="pre">stripchart</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, or <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
+<dt class="field-even">-menupostcommand prefix<span class="colon">:</span></dt>
+<dd class="field-even"><p>Presenter for the graph context menu. Defaults to the native popup.</p>
 </dd>
-<dt class="field-odd">-representation mode<span class="colon">:</span></dt>
-<dd class="field-odd"><p>For <code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">polar</span></code>, selects <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code> representation. The default is <code class="docutils literal notranslate"><span class="pre">polar</span></code>. It is ignored by the other graph types.</p>
+<dt class="field-odd">-type type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Selects the embedded RBC widget. Must be <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">barchart</span></code>, <code class="docutils literal notranslate"><span class="pre">stripchart</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, or <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
 </dd>
-<dt class="field-even">-smithgrid mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initializes the graph grid component’s <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code> option. For a Smith representation, selects <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">impedance</span></code>. Later changes may use <code class="docutils literal notranslate"><span class="pre">configure</span> <span class="pre">-smithgrid</span> <span class="pre">mode</span></code>.</p>
+<dt class="field-even">-representation mode<span class="colon">:</span></dt>
+<dd class="field-even"><p>For <code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">polar</span></code>, selects <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code> representation. The default is <code class="docutils literal notranslate"><span class="pre">polar</span></code>. It is ignored by the other graph types.</p>
 </dd>
-<dt class="field-odd">-coordmark mode<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial value of the <code class="docutils literal notranslate"><span class="pre">-coordmark</span></code> configurable property. The default is <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p>
+<dt class="field-odd">-smithgrid mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initializes the graph grid component’s <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code> option. For a Smith representation, selects <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">impedance</span></code>. Later changes may use <code class="docutils literal notranslate"><span class="pre">configure</span> <span class="pre">-smithgrid</span> <span class="pre">mode</span></code>.</p>
 </dd>
-<dt class="field-even">-closestcommand commandPrefix<span class="colon">:</span></dt>
-<dd class="field-even"><p>Custom closest-point text callback. Receives <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">info</span></code>. The default is empty.</p>
+<dt class="field-even">-coordmark mode<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial value of the <code class="docutils literal notranslate"><span class="pre">-coordmark</span></code> configurable property. The default is <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p>
 </dd>
-<dt class="field-odd">-coordclosestmark mode<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial closest-point coordinate format. The default is <code class="docutils literal notranslate"><span class="pre">axis</span></code>. For a Smith widget with crosshairs enabled, initialization selects the normalized impedance or admittance format appropriate to <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code>.</p>
+<dt class="field-odd">-closestcommand commandPrefix<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Custom closest-point text callback. Receives <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">x</span> <span class="pre">y</span> <span class="pre">info</span></code>. The default is empty.</p>
 </dd>
-<dt class="field-even">-toolbarside side<span class="colon">:</span></dt>
-<dd class="field-even"><p>Places the visible toolbar at <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">top</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. This has no visible effect in context-menu mode.</p>
+<dt class="field-even">-coordclosestmark mode<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial closest-point coordinate format. The default is <code class="docutils literal notranslate"><span class="pre">axis</span></code>. For a Smith widget with crosshairs enabled, initialization selects the normalized impedance or admittance format appropriate to <code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoom<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables rectangle zoom bindings and navigation controls.</p>
+<dt class="field-odd">-toolbarside side<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Places the visible toolbar at <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">top</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. This has no visible effect in context-menu mode.</p>
 </dd>
-<dt class="field-even">-zoomstartbut event<span class="colon">:</span></dt>
-<dd class="field-even"><p>Event component which starts rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
+<dt class="field-even">-zoom<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables rectangle zoom bindings and navigation controls.</p>
 </dd>
-<dt class="field-odd">-zoomendbut event<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Event component which finishes rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. The finish event is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-zoommod</span></code>.</p>
+<dt class="field-odd">-zoomstartbut event<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Event component which starts rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
 </dd>
-<dt class="field-even">-zoombackbut event<span class="colon">:</span></dt>
-<dd class="field-even"><p>Event component which restores the previous view. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-2</span></code>.</p>
+<dt class="field-even">-zoomendbut event<span class="colon">:</span></dt>
+<dd class="field-even"><p>Event component which finishes rectangle zoom. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. The finish event is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-zoommod</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoommod modifier<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Tk event modifier prefix used for the zoom start and previous-view bindings. The default is <code class="docutils literal notranslate"><span class="pre">Any-</span></code>.</p>
+<dt class="field-odd">-zoombackbut event<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Event component which restores the previous view. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-2</span></code>.</p>
 </dd>
-<dt class="field-even">-zoomwheel<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables mouse-wheel zoom.</p>
+<dt class="field-even">-zoommod modifier<span class="colon">:</span></dt>
+<dd class="field-even"><p>Tk event modifier prefix used for the zoom start and previous-view bindings. The default is <code class="docutils literal notranslate"><span class="pre">Any-</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoomwheelscale factor<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Multiplicative wheel-zoom step. Must be a finite number greater than <code class="docutils literal notranslate"><span class="pre">1.0</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">1.1</span></code>.</p>
+<dt class="field-odd">-zoomwheel<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables mouse-wheel zoom.</p>
 </dd>
-<dt class="field-even">-zoomwheelmod modifier<span class="colon">:</span></dt>
-<dd class="field-even"><p>Modifier prefix for MouseWheel zoom. The default is <code class="docutils literal notranslate"><span class="pre">Control-</span></code>.</p>
+<dt class="field-even">-zoomwheelscale factor<span class="colon">:</span></dt>
+<dd class="field-even"><p>Multiplicative wheel-zoom step. Must be a finite number greater than <code class="docutils literal notranslate"><span class="pre">1.0</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">1.1</span></code>.</p>
 </dd>
-<dt class="field-odd">-zoomtitle<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> marker.</p>
+<dt class="field-odd">-zoomwheelmod modifier<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Modifier prefix for MouseWheel zoom. The default is <code class="docutils literal notranslate"><span class="pre">Control-</span></code>.</p>
 </dd>
-<dt class="field-even">-zoomtitleopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code> property.</p>
+<dt class="field-even">-zoomtitle<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> marker.</p>
 </dd>
-<dt class="field-odd">-zoomboxopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code> property.</p>
+<dt class="field-odd">-zoomtitleopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code> property.</p>
 </dd>
-<dt class="field-even">-zoommark<span class="colon">:</span></dt>
-<dd class="field-even"><p>Displays coordinate annotations at rectangle-zoom corners.</p>
+<dt class="field-even">-zoomboxopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code> property.</p>
 </dd>
-<dt class="field-odd">-zoommarkopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code> property.</p>
+<dt class="field-odd">-zoommark<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Displays coordinate annotations at rectangle-zoom corners.</p>
 </dd>
-<dt class="field-even">-zoommarkboxopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code> property.</p>
+<dt class="field-even">-zoommarkopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code> property.</p>
 </dd>
-<dt class="field-odd">-pan<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables plot-area panning.</p>
+<dt class="field-odd">-zoommarkboxopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code> property.</p>
 </dd>
-<dt class="field-even">-panstartbut event<span class="colon">:</span></dt>
-<dd class="field-even"><p>Event component which starts a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
+<dt class="field-even">-pan<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables plot-area panning.</p>
 </dd>
-<dt class="field-odd">-panendbut event<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Event component which finishes a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. It is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-panmod</span></code>.</p>
+<dt class="field-odd">-panstartbut event<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Event component which starts a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
 </dd>
-<dt class="field-even">-panmod modifier<span class="colon">:</span></dt>
-<dd class="field-even"><p>Modifier prefix required to start panning. The default is <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
+<dt class="field-even">-panendbut event<span class="colon">:</span></dt>
+<dd class="field-even"><p>Event component which finishes a pan. The default is <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>. It is intentionally not combined with <code class="docutils literal notranslate"><span class="pre">-panmod</span></code>.</p>
 </dd>
-<dt class="field-odd">-autoscale<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables menu controls for restoring automatic limits on one axis or all axes.</p>
+<dt class="field-odd">-panmod modifier<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Modifier prefix required to start panning. The default is <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairs<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables enhanced crosshair interaction.</p>
+<dt class="field-even">-autoscale<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables menu controls for restoring automatic limits on one axis or all axes.</p>
 </dd>
-<dt class="field-odd">-pointeropts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial <code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code> property. Configures the bitmap pointer used to mark closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>.</p>
+<dt class="field-odd">-crosshairs<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables enhanced crosshair interaction.</p>
 </dd>
-<dt class="field-even">-crosshairsmode mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial crosshair mode. Must be <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">closest</span></code>.</p>
+<dt class="field-even">-pointeropts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial <code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code> property. Configures the bitmap pointer used to mark closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>.</p>
 </dd>
-<dt class="field-odd">-crosshairsopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial RBC crosshair line options.</p>
+<dt class="field-odd">-crosshairsmode mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial crosshair mode. Must be <code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code>, or <code class="docutils literal notranslate"><span class="pre">disabled</span></code>. The default is <code class="docutils literal notranslate"><span class="pre">closest</span></code>.</p>
 </dd>
-<dt class="field-even">-crosshairsmarkopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial text-marker and numeric-format options used by current and closest annotations.</p>
+<dt class="field-even">-crosshairsopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial RBC crosshair line options.</p>
 </dd>
-<dt class="field-odd">-crosshairsmarkboxopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial background-box options for crosshair annotations.</p>
+<dt class="field-odd">-crosshairsmarkopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial text-marker and numeric-format options used by current and closest annotations.</p>
 </dd>
-<dt class="field-even">-crosshairsclosestopts dictionary<span class="colon">:</span></dt>
-<dd class="field-even"><p>Initial closest-search options. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code>, <code class="docutils literal notranslate"><span class="pre">-halo</span></code>, <code class="docutils literal notranslate"><span class="pre">-single</span></code>, and <code class="docutils literal notranslate"><span class="pre">-hide</span></code>.</p>
+<dt class="field-even">-crosshairsmarkboxopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial background-box options for crosshair annotations.</p>
 </dd>
-<dt class="field-odd">-crosshairsbarlineopts dictionary<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Initial line-marker options for closest-bar dimension annotations.</p>
+<dt class="field-odd">-crosshairsclosestopts dictionary<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Initial closest-search options. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code>, <code class="docutils literal notranslate"><span class="pre">-halo</span></code>, <code class="docutils literal notranslate"><span class="pre">-single</span></code>, and <code class="docutils literal notranslate"><span class="pre">-hide</span></code>.</p>
 </dd>
-<dt class="field-even">-scaletoggle axes<span class="colon">:</span></dt>
-<dd class="field-even"><p>Enables interactive linear/logarithmic scale toggling on the specified axis list. <code class="docutils literal notranslate"><span class="pre">all</span></code> selects all axes existing at construction time.</p>
+<dt class="field-even">-crosshairsbarlineopts dictionary<span class="colon">:</span></dt>
+<dd class="field-even"><p>Initial line-marker options for closest-bar dimension annotations.</p>
 </dd>
-<dt class="field-odd">-activelegend<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Enables hover activation and Button-1 interaction on legend entries.</p>
+<dt class="field-odd">-scaletoggle axes<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Enables interactive linear/logarithmic scale toggling on the specified axis list. <code class="docutils literal notranslate"><span class="pre">all</span></code> selects all axes existing at construction time.</p>
 </dd>
-<dt class="field-even">-activelegendmode mode<span class="colon">:</span></dt>
-<dd class="field-even"><p>Selects the persistent legend click cycle. Must be <code class="docutils literal notranslate"><span class="pre">show-active-hide</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">show-hide</span></code>, or <code class="docutils literal notranslate"><span class="pre">show-active</span></code>.</p>
+<dt class="field-even">-activelegend<span class="colon">:</span></dt>
+<dd class="field-even"><p>Enables hover activation and Button-1 interaction on legend entries.</p>
+</dd>
+<dt class="field-odd">-activelegendmode mode<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Selects the persistent legend click cycle. Must be <code class="docutils literal notranslate"><span class="pre">show-active-hide</span></code> (the default), <code class="docutils literal notranslate"><span class="pre">show-hide</span></code>, or <code class="docutils literal notranslate"><span class="pre">show-active</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Properties</p>
@@ -2141,77 +2156,80 @@ the embedded graph.</p>
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsopts</span></code><span class="colon">:</span></dt>
 <dd class="field-odd"><p>Readable, writable. Dictionary configuring the underlying RBC crosshair lines. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-color</span></code>, and <code class="docutils literal notranslate"><span class="pre">-dashes</span></code>. Initial values come from <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsLineWidth</span></code>, <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsColor</span></code>, and <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsDashes</span></code>.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-pan</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Boolean enabling plot-area pan bindings, independently of rectangle zoom.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-menupostcommand</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Command prefix receiving <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">rootX</span> <span class="pre">rootY</span> <span class="pre">-onclose</span> <span class="pre">callback</span></code>. An empty prefix uses <code class="docutils literal notranslate"><span class="pre">tk_popup</span></code>.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-panendbut</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Unmodified event component finishing pan; default <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-pan</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Boolean enabling plot-area pan bindings, independently of rectangle zoom.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-panmod</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Pan-start modifier prefix; default <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-panendbut</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Unmodified event component finishing pan; default <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-panstartbut</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Event component starting pan; default <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-panmod</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Pan-start modifier prefix; default <code class="docutils literal notranslate"><span class="pre">Shift-</span></code>.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary configuring the bitmap pointer used to identify closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>. <code class="docutils literal notranslate"><span class="pre">-outline</span></code> specifies the bitmap foreground color. <code class="docutils literal notranslate"><span class="pre">-rotate</span></code> specifies its rotation angle in degrees. Initial values come from <code class="docutils literal notranslate"><span class="pre">gtbPointerOutline</span></code> and <code class="docutils literal notranslate"><span class="pre">gtbPointerRotate</span></code>.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-panstartbut</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Event component starting pan; default <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-representation</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Polar widget representation, <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code>. Empty on other graph types; setting is rejected there.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-pointeropts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary configuring the bitmap pointer used to identify closest line, strip, and Polar points. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code> and <code class="docutils literal notranslate"><span class="pre">-rotate</span></code>. <code class="docutils literal notranslate"><span class="pre">-outline</span></code> specifies the bitmap foreground color. <code class="docutils literal notranslate"><span class="pre">-rotate</span></code> specifies its rotation angle in degrees. Initial values come from <code class="docutils literal notranslate"><span class="pre">gtbPointerOutline</span></code> and <code class="docutils literal notranslate"><span class="pre">gtbPointerRotate</span></code>.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-scaletoggle</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. List of axes enabling interactive scale toggling; set <code class="docutils literal notranslate"><span class="pre">all</span></code> to select all current axes or <code class="docutils literal notranslate"><span class="pre">{}</span></code> to disable.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-representation</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Polar widget representation, <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code>. Empty on other graph types; setting is rejected there.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Smith grid mode, <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Available only on Polar widgets.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-scaletoggle</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. List of axes enabling interactive scale toggling; set <code class="docutils literal notranslate"><span class="pre">all</span></code> to select all current axes or <code class="docutils literal notranslate"><span class="pre">{}</span></code> to disable.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-toolbarside</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Visible toolbar position, <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. Has no visible effect in context-menu mode.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Smith grid mode, <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Available only on Polar widgets.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-type</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable. Read-only graph type: <code class="docutils literal notranslate"><span class="pre">graph</span></code> (default), <code class="docutils literal notranslate"><span class="pre">barchart</span></code>, <code class="docutils literal notranslate"><span class="pre">stripchart</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, or <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>. Smith charts report <code class="docutils literal notranslate"><span class="pre">polar</span></code>. Query <code class="docutils literal notranslate"><span class="pre">-representation</span></code> to distinguish them.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-toolbarside</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Visible toolbar position, <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. Has no visible effect in context-menu mode.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoom</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Boolean enabling rectangle-zoom bindings. History remains available when false.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-type</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable. Read-only graph type: <code class="docutils literal notranslate"><span class="pre">graph</span></code> (default), <code class="docutils literal notranslate"><span class="pre">barchart</span></code>, <code class="docutils literal notranslate"><span class="pre">stripchart</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, or <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>. Smith charts report <code class="docutils literal notranslate"><span class="pre">polar</span></code>. Query <code class="docutils literal notranslate"><span class="pre">-representation</span></code> to distinguish them.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoombackbut</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Event component restoring a previous view; default <code class="docutils literal notranslate"><span class="pre">ButtonPress-2</span></code>.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoom</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Boolean enabling rectangle-zoom bindings. History remains available when false.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary configuring the rectangle-zoom outline. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-dashes</span></code>, <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-xor</span></code>. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomOutline*</span></code> Tk option-database resources.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoombackbut</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Event component restoring a previous view; default <code class="docutils literal notranslate"><span class="pre">ButtonPress-2</span></code>.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomendbut</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Unmodified event component finishing rectangle zoom; default <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomboxopts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary configuring the rectangle-zoom outline. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-dashes</span></code>, <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-xor</span></code>. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomOutline*</span></code> Tk option-database resources.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoommark</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Boolean controlling coordinate annotations at rectangle-selection corners.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomendbut</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Unmodified event component finishing rectangle zoom; default <code class="docutils literal notranslate"><span class="pre">ButtonRelease-1</span></code>.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Dictionary configuring the polygon drawn behind each rectangle-corner text marker. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-fill</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>. If both fill and outline are empty, no background polygon is drawn. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomTextBox*</span></code> option-database resources.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoommark</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Boolean controlling coordinate annotations at rectangle-selection corners.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary configuring rectangle-corner text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, <code class="docutils literal notranslate"><span class="pre">-justify</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-padx</span></code>, <code class="docutils literal notranslate"><span class="pre">-pady</span></code>, <code class="docutils literal notranslate"><span class="pre">-formatx</span></code>, and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code>. <code class="docutils literal notranslate"><span class="pre">-formatx</span></code> and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code> are <code class="docutils literal notranslate"><span class="pre">format</span></code> conversion bodies such as <code class="docutils literal notranslate"><span class="pre">.4g</span></code>; the leading <code class="docutils literal notranslate"><span class="pre">%</span></code> is supplied internally. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomText*</span></code> option-database resources.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoommarkboxopts</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Dictionary configuring the polygon drawn behind each rectangle-corner text marker. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-fill</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>. If both fill and outline are empty, no background polygon is drawn. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomTextBox*</span></code> option-database resources.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoommod</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Modifier prefix for rectangle-zoom start and previous-view events; default <code class="docutils literal notranslate"><span class="pre">Any-</span></code>.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoommarkopts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary configuring rectangle-corner text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, <code class="docutils literal notranslate"><span class="pre">-justify</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-padx</span></code>, <code class="docutils literal notranslate"><span class="pre">-pady</span></code>, <code class="docutils literal notranslate"><span class="pre">-formatx</span></code>, and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code>. <code class="docutils literal notranslate"><span class="pre">-formatx</span></code> and <code class="docutils literal notranslate"><span class="pre">-formaty</span></code> are <code class="docutils literal notranslate"><span class="pre">format</span></code> conversion bodies such as <code class="docutils literal notranslate"><span class="pre">.4g</span></code>; the leading <code class="docutils literal notranslate"><span class="pre">%</span></code> is supplied internally. Initial values are obtained from the <code class="docutils literal notranslate"><span class="pre">gtbZoomText*</span></code> option-database resources.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomstartbut</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Event component starting rectangle zoom; default <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoommod</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Modifier prefix for rectangle-zoom start and previous-view events; default <code class="docutils literal notranslate"><span class="pre">Any-</span></code>.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomtitle</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Boolean controlling the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> annotation produced after a completed navigation operation. Applies to completed navigation operations, including programmatic ones.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomstartbut</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Event component starting rectangle zoom; default <code class="docutils literal notranslate"><span class="pre">ButtonPress-1</span></code>.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary of RBC text-marker options used for the transient zoom-level title. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-shadow</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, and <code class="docutils literal notranslate"><span class="pre">-coords</span></code>. Initial values are obtained from the corresponding <code class="docutils literal notranslate"><span class="pre">gtbZoomTitle*</span></code> Tk option-database resources.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomtitle</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Boolean controlling the transient <code class="docutils literal notranslate"><span class="pre">Zoom</span> <span class="pre">#n</span></code> annotation produced after a completed navigation operation. Applies to completed navigation operations, including programmatic ones.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomwheel</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Boolean enabling wheel and touchpad zoom bindings, independently of rectangle zoom.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomtitleopts</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Dictionary of RBC text-marker options used for the transient zoom-level title. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-font</span></code>, <code class="docutils literal notranslate"><span class="pre">-foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">-shadow</span></code>, <code class="docutils literal notranslate"><span class="pre">-anchor</span></code>, and <code class="docutils literal notranslate"><span class="pre">-coords</span></code>. Initial values are obtained from the corresponding <code class="docutils literal notranslate"><span class="pre">gtbZoomTitle*</span></code> Tk option-database resources.</p>
 </dd>
-<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomwheelmod</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Wheel-zoom modifier prefix; default <code class="docutils literal notranslate"><span class="pre">Control-</span></code>.</p>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomwheel</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Boolean enabling wheel and touchpad zoom bindings, independently of rectangle zoom.</p>
 </dd>
-<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomwheelscale</span></code><span class="colon">:</span></dt>
-<dd class="field-odd"><p>Readable, writable. Finite wheel-zoom factor greater than one; default <code class="docutils literal notranslate"><span class="pre">1.1</span></code>.</p>
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-zoomwheelmod</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Readable, writable. Wheel-zoom modifier prefix; default <code class="docutils literal notranslate"><span class="pre">Control-</span></code>.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-zoomwheelscale</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Readable, writable. Finite wheel-zoom factor greater than one; default <code class="docutils literal notranslate"><span class="pre">1.1</span></code>.</p>
 </dd>
 </dl>
 <section id="constructor">

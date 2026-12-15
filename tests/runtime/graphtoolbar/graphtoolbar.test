@@ -7183,6 +7183,61 @@ test graphtoolbar.233.3 {crosshair style updates leave active zoom and pan gestu
             [$widget history depth]
 } -cleanup {destroy $widget} -result {1 B {} true {} 1}
 
+proc CapturePopup {label menu x y option close} {
+    set ::graphtoolbar::posting [list $label $menu $x $y $option $close]
+}
+
+test graphtoolbar.234.1 {custom presenter receives a populated menu and restores crosshairs after dismissal} -setup {
+    set prefix [list ::graphtoolbar::CapturePopup {Plot actions}]
+    set widget [graphtoolbar .gtb -controlmode contextmenu -crosshairs -crosshairsmode current\
+                        -menupostcommand $prefix]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    set ns [info object namespace $widget]
+} -body {
+    namespace eval $ns {my PostContextMenu 2 3 102 103}
+    lassign $::graphtoolbar::posting label menu x y option close
+    set result [list [expr {[$widget configure -menupostcommand] eq $prefix}] $label\
+            [expr {$menu eq [$widget subwidget contextMenu]}] $x $y $option [$menu entrycget 0 -label]\
+            [expr {"gtb-crosshairs-marker-$graph" in [bindtags $graph]}]]
+    {*}$close $menu cancel
+    update idletasks
+    lappend result [expr {"gtb-crosshairs-marker-$graph" in [bindtags $graph]}]
+} -cleanup {destroy $widget} -result {1 {Plot actions} 1 102 103 -onclose Export 0 1}
+
+test graphtoolbar.234.2 {posting errors restore input and preserve the original error} -setup {
+    set widget [graphtoolbar .gtb -crosshairs -crosshairsmode current]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    set ns [info object namespace $widget]
+} -body {
+    set result [list [$widget configure -menupostcommand] [catch {$widget configure -menupostcommand [format %c 123]}]]
+    $widget configure -menupostcommand [list apply {{args} {error {popup failed}}}]
+    lappend result [catch {namespace eval $ns {my PostContextMenu 0 0 20 30}} message] $message
+    update idletasks
+    $widget configure -menupostcommand {}
+    lappend result [expr {"gtb-crosshairs-marker-$graph" in [bindtags $graph]}] [$widget configure -menupostcommand]
+} -cleanup {destroy $widget} -result {{} 1 1 {popup failed} 1 {}}
+
+test graphtoolbar.234.3 {late callbacks cannot affect a later posting or a destroyed graph} -setup {
+    set widget [graphtoolbar .gtb -menupostcommand [list ::graphtoolbar::CapturePopup test]]
+    set ns [info object namespace $widget]
+} -body {
+    namespace eval $ns {my PostContextMenu 0 0 20 30}
+    lassign $::graphtoolbar::posting label menu x y option first
+    namespace eval $ns {my PostContextMenu 0 0 40 50}
+    set second [lindex $::graphtoolbar::posting end]
+    {*}$first $menu replace
+    update idletasks
+    set result [list [namespace eval $ns {set ContextMenuPosted}]]
+    {*}$second $menu invoke
+    destroy $widget
+    update idletasks
+    lappend result [catch {{*}$second $menu destroy}]
+} -cleanup {destroy .gtb} -result {true 0}
+
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests
 }

@@ -199,6 +199,21 @@ namespace eval ::rbc::graphtoolbar {
         toolbar still follows `-toolbarside`; both control surfaces operate on the same graph and crosshair settings.
         Right-click cancels an active zoom or pan before it can open the menu.
 
+        The default `-menupostcommand {}` uses Tk's native popup. To use a different presenter, supply a Tcl
+        command prefix at creation or with `configure`. The package calls the prefix at global scope as
+        `prefix menu rootX rootY -onclose callback`. The coordinates are screen pixels. The presenter may return
+        immediately or wait for dismissal. It must run `{*}$callback $menu $reason` once on dismissal, including
+        cancellation. The reason is informational. The widget owns the menu and its entries.
+
+        ```tcl
+        package require ttkmenu 0.2
+        .gtb configure -menupostcommand ::ttkmenu::popup
+        ```
+
+        This option affects graph right-click menus in `contextmenu` and `both` modes. Toolbar menubuttons
+        are unchanged. Crosshairs remain suspended until dismissal and resume at idle after the selected
+        command has run. A posting error also schedules recovery and propagates to the caller.
+
         The `exportMenu` subwidget is available in all control modes. Toolbar and both modes also expose
         `exportButton`. In both mode, `exportMenu` belongs to the toolbar and `contextExportMenu` belongs to
         the context menu.
@@ -1167,6 +1182,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 -buttonimages dictionary - Initial Tk image overrides for toolbar buttons.
                 -controlmode mode - Selects the user-interface control surface. Must be `toolbar`, `contextmenu`, or\
                  `both`. The default is `both`.
+                -menupostcommand prefix - Presenter for the graph context menu. Defaults to the native popup.
                 -type type - Selects the embedded RBC widget. Must be `graph`, `barchart`, `stripchart`,
                  `polar`, or `trackgraph`. The default is `graph`.
                 -representation mode - For `-type polar`, selects `polar` or `smith` representation. The default is
@@ -1231,6 +1247,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 }
                 -controlmode {
                     Read-only control surface: `toolbar`, `contextmenu`, or `both` (default).
+                }
+                -menupostcommand {
+                    Command prefix receiving `menu rootX rootY -onclose callback`. An empty prefix uses `tk_popup`.
                 }
                 -zoom {
                     Boolean enabling rectangle-zoom bindings. History remains available when false.
@@ -1623,6 +1642,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set coordmark $value
     }
+    property menupostcommand -set {
+        llength $value
+        set menupostcommand $value
+    }
     property closestcommand -set {
         if {[catch {llength $value} count]} {
             return -code error "closest command must be a Tcl command prefix"
@@ -1944,6 +1967,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             crosshairsclosestopts crosshairsopts crosshairsbarlineopts CrosshairsMarkerInfo pointeropts closestcommand\
             CrosshairsSelector ClosestCoordSelector CrosshairsRefreshAfter CrosshairsRefreshTag CrosshairsRefreshTop\
             CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted\
+            menupostcommand ContextMenuSerial ContextMenuIdle NativeMenuSerial\
             InteractionOptions RuntimeReady ContextControls HistoryTransaction
 
     classmethod unknown {w args} {
@@ -1979,6 +2003,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             {-width= -default 800}
             {-height= -default 600}
             {-buttonimages= -type dict -default {}}
+            {-menupostcommand= -type list -default {}}
             {-controlmode= -default both -enum {toolbar contextmenu both}}
             {-type= -default graph -enum {graph barchart stripchart polar trackgraph}}
             {-representation= -default polar -enum {polar smith}}
@@ -2041,6 +2066,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set ZoomMod [dict get $arguments zoommod]
         set GraphType [dict get $arguments type]
         set ControlMode [dict get $arguments controlmode]
+        set ContextMenuSerial 0
+        set ContextMenuIdle {}
+        my configure -menupostcommand [dict get $arguments menupostcommand]
         set ActiveLegendMode [dict get $arguments activelegendmode]
         set currentNamespace [namespace current]
         set frameName [dict get $arguments path]
@@ -2103,6 +2131,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     }
     destructor {
         # Cancel asynchronous work before the object namespace disappears.
+        if {[info exists ContextMenuIdle]} {
+            after cancel $ContextMenuIdle
+        }
         my CancelCrosshairsRefresh
         if {[info exists CrosshairsCleanupAfter]} {
             after cancel $CrosshairsCleanupAfter
@@ -3135,11 +3166,13 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set menu $graph.contextMenu
         menu $menu -tearoff no
         set Subwidgets(contextMenu) $menu
-        bind $menu <Unmap> [namespace code {
-            after idle [namespace code {
-                my RestoreContextMenuCrosshairs
+        if {[tk windowingsystem] ne {win32}} {
+            bind $menu <Unmap> [namespace code {
+                if {[info exists NativeMenuSerial]} {
+                    my ContextMenuClosed $NativeMenuSerial
+                }
             }]
-        }]
+        }
         set exportMenu [my CreateExportMenu $menu.export]
         if {[info exists Subwidgets(exportMenu)]} {
             # Keep the toolbar export menu addressable in both mode.
@@ -4258,12 +4291,16 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Crosshair marker graphics and XOR hairs are suspended while the popup is active because posting a Tk menu
         # does not provide the graph with the normal Leave/Enter sequence.
         #
-        # Windows `tk_popup` is synchronous, while X11 requires restoration after the menu Unmap event. Both paths
-        # eventually call [RestoreContextMenuCrosshairs].
+        # Native Windows menus block. Native X11 menus signal Unmap. A custom presenter reports dismissal
+        # explicitly because the original Tk menu can remain unmapped.
         #
         # Returns: Nothing.
         set graph $Subwidgets(graph)
         set menu $Subwidgets(contextMenu)
+        after cancel $ContextMenuIdle
+        set ContextMenuIdle {}
+        unset -nocomplain NativeMenuSerial
+        set serial [incr ContextMenuSerial]
         set ContextMenuPosted true
         # A popup menu does not give the graph its normal <Leave>
         # handling, so explicitly suspend all crosshair graphics.
@@ -4276,26 +4313,45 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my RemoveBindTag $graph [my BindTagName crosshairs-marker]
             my RemoveBindTag $graph [my BindTagName crosshairs]
         }
-        my UpdateContextMenu
-        if {[tk windowingsystem] eq {win32}} {
-            # On Windows tk_popup is synchronous. It returns only after
-            # the popup has disappeared, so this is the reliable place to
-            # restore the crosshair state.
-            tk_popup $menu $rootX $rootY
-            set ContextMenuPosted false
-            my RestoreContextMenuCrosshairs
-        } else {
-            # On X11 tk_popup returns immediately. There we need to wait
-            # for the menu to be unmapped.
-            bind $menu <Unmap> [namespace code {
-                bind %W <Unmap> {}
-                after idle [namespace code {
+        try {
+            my UpdateContextMenu
+            if {[llength $menupostcommand]} {
+                # A presenter can outlive the graph. Never dispatch to a replacement at the same pathname.
+                set close [list apply {{ns serial menu reason} {
+                    if {[namespace exists $ns]} {
+                        namespace eval $ns [list my ContextMenuClosed $serial]
+                    }
+                }} [namespace current] $serial]
+                uplevel #0 [list {*}$menupostcommand $menu $rootX $rootY -onclose $close]
+            } elseif {[tk windowingsystem] eq {win32}} {
+                tk_popup $menu $rootX $rootY
+                if {[winfo exists $graph] && $serial == $ContextMenuSerial} {
                     set ContextMenuPosted false
                     my RestoreContextMenuCrosshairs
-                }]
-            }]
-            tk_popup $menu $rootX $rootY
+                }
+            } else {
+                set NativeMenuSerial $serial
+                tk_popup $menu $rootX $rootY
+            }
+        } on error {message options} {
+            if {[winfo exists $graph]} {
+                my ContextMenuClosed $serial
+            }
+            return -options $options $message
         }
+        return
+    }
+    method ContextMenuClosed {serial} {
+        # Resume after the selected command has changed modes or destroyed the graph.
+        #  serial - Posting generation. Late or repeated notifications have no effect.
+        if {$serial != $ContextMenuSerial || !$ContextMenuPosted || $ContextMenuIdle ne {}} {
+            return
+        }
+        set ContextMenuIdle [after idle [namespace code {
+            set ContextMenuIdle {}
+            set ContextMenuPosted false
+            my RestoreContextMenuCrosshairs
+        }]]
     }
     method RestoreContextMenuCrosshairs {} {
         # Restores crosshair bindings after the context menu is dismissed.

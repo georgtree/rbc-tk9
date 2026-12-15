@@ -265,6 +265,23 @@ The toolbar frame still exists in context-menu mode but is neither populated nor
 toolbar still follows -toolbarside; both control surfaces operate on the same graph and crosshair settings\&.
 Right-click cancels an active zoom or pan before it can open the menu\&.
 .PP
+The default -menupostcommand {} uses Tk's native popup\&. To use a different presenter, supply a Tcl
+command prefix at creation or with configure\&. The package calls the prefix at global scope as
+prefix menu rootX rootY -onclose callback\&. The coordinates are screen pixels\&. The presenter may return
+immediately or wait for dismissal\&. It must run {*}$callback $menu $reason once on dismissal, including
+cancellation\&. The reason is informational\&. The widget owns the menu and its entries\&.
+.PP
+.RS 4n
+.nf
+package require ttkmenu 0\&.2
+\&.gtb configure -menupostcommand ::ttkmenu::popup
+.fi
+.RE
+.PP
+This option affects graph right-click menus in contextmenu and both modes\&. Toolbar menubuttons
+are unchanged\&. Crosshairs remain suspended until dismissal and resume at idle after the selected
+command has run\&. A posting error also schedules recovery and propagates to the caller\&.
+.PP
 The exportMenu subwidget is available in all control modes\&. Toolbar and both modes also expose
 exportButton\&. In both mode, exportMenu belongs to the toolbar and contextExportMenu belongs to
 the context menu\&.
@@ -1195,6 +1212,9 @@ Initial Tk image overrides for toolbar buttons\&.
 -controlmode mode
 Selects the user-interface control surface\&. Must be toolbar, contextmenu, or both\&. The default is both\&.
 .TP
+-menupostcommand prefix
+Presenter for the graph context menu\&. Defaults to the native popup\&.
+.TP
 -type type
 Selects the embedded RBC widget\&. Must be graph, barchart, stripchart, polar, or trackgraph\&. The default is graph\&.
 .TP
@@ -1354,6 +1374,9 @@ Readable, writable\&. Selects enhanced crosshair behaviour\&. Accepted values ar
 .TP
 -crosshairsopts
 Readable, writable\&. Dictionary configuring the underlying RBC crosshair lines\&. Recognized keys are -linewidth, -color, and -dashes\&. Initial values come from gtbCrosshairsLineWidth, gtbCrosshairsColor, and gtbCrosshairsDashes\&.
+.TP
+-menupostcommand
+Readable, writable\&. Command prefix receiving menu rootX rootY -onclose callback\&. An empty prefix uses tk_popup\&.
 .TP
 -pan
 Readable, writable\&. Boolean enabling plot-area pan bindings, independently of rectangle zoom\&.
