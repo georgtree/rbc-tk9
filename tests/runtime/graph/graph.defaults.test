@@ -129,6 +129,7 @@ namespace eval graph.defaults {
         graph -justify Justify left
         graph -plotrelief PlotRelief raised
         graph -relief Relief groove
+        graph -settleredraw SettleRedraw 1
         axis -autorange AutoRange 10
         axis -descending Descending 1
         axis -hide Hide 1

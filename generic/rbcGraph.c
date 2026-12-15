@@ -267,6 +267,8 @@ static const Tk_OptionSpec graphOptionSpecs[] = {
     {TK_OPTION_STRING, "-rightvariable", "rightVariable", "RightVariable", NULL, -1,
      offsetof(Graph, rightMargin.varName), TK_OPTION_NULL_OK, NULL, GRAPH_REDRAW_MASK},
     {TK_OPTION_SYNONYM, "-rm", NULL, NULL, NULL, -1, -1, 0, "-rightmargin", 0},
+    {TK_OPTION_BOOLEAN, "-settleredraw", "settleRedraw", "SettleRedraw", "0", -1, offsetof(Graph, settleRedraw), 0,
+     NULL, GRAPH_REDRAW_MASK},
     {TK_OPTION_STRING, "-shadow", "shadow", "Shadow", NULL, offsetof(Graph, shadowObjPtr), -1, TK_OPTION_NULL_OK, NULL,
      GRAPH_SHADOW_MASK | GRAPH_TEXT_STYLE_MASK | GRAPH_REDRAW_MASK},
     {TK_OPTION_STRING, "-takefocus", "takeFocus", "TakeFocus", "", -1, offsetof(Graph, takeFocus), TK_OPTION_NULL_OK,
@@ -1237,7 +1239,7 @@ static void FreeGraphRedrawSettle(Graph *graphPtr) {
  * @brief Wait for two unchanged ancestry samples before presenting a frame.
  *
  * Requires the graph-owned redrawSettle record installed by
- * EventuallyRedrawSettledGraph. Samples window identity, position, size and
+ * ScheduleGeometryRedraw. Samples window identity, position, size and
  * border from the widget through its toplevel; reallocates samples when the
  * ancestry length changes. Changed geometry resets the stable-pass count.
  * Requeues itself until two unchanged passes, then frees samples and delegates
@@ -1294,9 +1296,9 @@ static void SettleGraphRedraw(ClientData clientData) {
 
 /**
  * @ingroup graph_lifecycle_support
- * @brief Replace ordinary idle drawing with ancestry-settled drawing.
+ * @brief Schedule ordinary idle drawing unless the graph requests geometry settling.
  *
- * Does nothing for a dead window or an already active settle request. Cancels
+ * With settling enabled, ignore dead windows and duplicate requests. Cancels
  * a pending DisplayGraph call, allocates a fresh sampling record, sets
  * REDRAW_PENDING and schedules SettleGraphRedraw. Also requests external legend
  * redraw. Callers set geometry and drawing invalidation flags themselves.
@@ -1304,7 +1306,11 @@ static void SettleGraphRedraw(ClientData clientData) {
  * @param[in,out] graphPtr Borrowed widget-owned graph; required configuration or mapping state is described
  *   above.
  */
-static void EventuallyRedrawSettledGraph(Graph *graphPtr) {
+static void ScheduleGeometryRedraw(Graph *graphPtr) {
+    if (!graphPtr->settleRedraw) {
+        Rbc_EventuallyRedrawGraph(graphPtr);
+        return;
+    }
     if (graphPtr->tkwin == NULL || graphPtr->redrawSettle != NULL) return;
     if (graphPtr->flags & REDRAW_PENDING) {
         Tcl_CancelIdleCall(DisplayGraph, graphPtr);
@@ -1372,7 +1378,7 @@ static const Tk_ClassProcs graphClassProcs = {
  * @param[in] clientData Graph record registered with Tk_CreateEventHandler.
  * @param[in] eventPtr Borrowed event; never retained.
  *
- * Expose/resize use ancestry-settled idle drawing; focus uses ordinary idle
+ * Expose/resize optionally wait for stable geometry; focus uses ordinary idle
  * drawing. DestroyNotify releases window-dependent resources before clearing
  * tkwin, deletes the widget command, cancels both display idle callbacks and
  * schedules DestroyGraph through Tcl_EventuallyFree.
@@ -1387,7 +1393,7 @@ static void GraphEventProc(ClientData clientData, register XEvent *eventPtr) {
     if (eventPtr->type == Expose) {
         if (eventPtr->xexpose.count == 0) {
             graphPtr->flags |= REDRAW_WORLD;
-            EventuallyRedrawSettledGraph(graphPtr);
+            ScheduleGeometryRedraw(graphPtr);
         }
     } else if ((eventPtr->type == FocusIn) || (eventPtr->type == FocusOut)) {
         if (eventPtr->xfocus.detail != NotifyInferior) {
@@ -1433,7 +1439,7 @@ static void GraphEventProc(ClientData clientData, register XEvent *eventPtr) {
         Tcl_EventuallyFree(graphPtr, DestroyGraph);
     } else if (eventPtr->type == ConfigureNotify) {
         graphPtr->flags |= (MAP_WORLD | REDRAW_WORLD);
-        EventuallyRedrawSettledGraph(graphPtr);
+        ScheduleGeometryRedraw(graphPtr);
     }
 }
 
@@ -2150,6 +2156,13 @@ static int ConfigureGraph(Graph *graphPtr) {
     }
     if (graphPtr->optionMask & (GRAPH_RENDERER_MASK | GRAPH_TRACK_SEPARATOR_MASK)) {
         graphPtr->flags |= REDRAW_BACKING_STORE;
+    }
+    /* Only switch queues after validation succeeds. The ordinary request below
+     * must not be suppressed by the pending bit owned by the cancelled callback. */
+    if (!graphPtr->settleRedraw && graphPtr->redrawSettle != NULL) {
+        Tcl_CancelIdleCall(SettleGraphRedraw, graphPtr);
+        FreeGraphRedrawSettle(graphPtr);
+        graphPtr->flags &= ~REDRAW_PENDING;
     }
     graphPtr->flags |= REDRAW_WORLD;
     Rbc_EventuallyRedrawGraph(graphPtr);

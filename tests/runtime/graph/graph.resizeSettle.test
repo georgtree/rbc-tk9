@@ -1,9 +1,55 @@
-# Temporary native-trace regression tests for nested resize scheduling.
+# Regression tests for ordinary and geometry-settled redraw scheduling.
 package require rbc
 package require tcltest
 namespace eval ::resizeSettleTest {
     namespace import ::tcltest::*
     testConstraint resizeTrace [expr {[info commands ::rbc::resizeTrace] ne {}}]
+    # DisplayGraphFrame writes the margin variable after presenting the graph.
+    # An idle probe queued behind the event distinguishes a direct display from
+    # a geometry sample without requiring a tracing build or a wall-clock delay.
+    proc Probe {event {script {}}} {
+        variable margin
+        variable first
+        set margin pending
+        event generate .rs.g $event -when now
+        if {$script ne {}} {
+            uplevel 1 $script
+        }
+        after idle {set ::resizeSettleTest::first $::resizeSettleTest::margin}
+        update idletasks
+        return [list [string is integer -strict $first] [string is integer -strict $margin]]
+    }
+    foreach kind {graph stripchart barchart polar trackgraph} {
+        test resizeSettle-$kind {geometry settling is opt-in for exposure and resizing} -setup {
+            toplevel .rs
+            rbc::$kind .rs.g -leftvariable ::resizeSettleTest::margin -width 240 -height 180
+            pack .rs.g
+            update
+        } -body {
+            set result [list [.rs.g cget -settleredraw] [Probe <Expose>] [Probe <Configure>]]
+            .rs.g configure -settleredraw true
+            update idletasks
+            lappend result [Probe <Expose>] [Probe <Configure>]
+            lappend result [catch {.rs.g configure -settleredraw invalid}] [.rs.g cget -settleredraw]
+        } -cleanup {
+            destroy .rs
+        } -result {0 {1 1} {1 1} {0 1} {0 1} 1 1}
+    }
+    test resizeSettle-cancel {failed edits retain pending samples and disabling resumes ordinary drawing} -setup {
+        toplevel .rs
+        rbc::graph .rs.g -settleredraw yes -leftvariable ::resizeSettleTest::margin
+        pack .rs.g
+        update
+    } -body {
+        set failed [Probe <Expose> {
+            set code [catch {.rs.g configure -settleredraw no -width -10}]
+        }]
+        set result [list $code $failed [.rs.g cget -settleredraw]]
+        lappend result [Probe <Configure> {.rs.g configure -settleredraw no}] [Probe <Expose>]
+    } -cleanup {
+        destroy .rs
+    } -result {1 {0 1} 1 {1 1} {1 1}}
+
     variable graphs {}
     proc Create {depth orient} {
         variable graphs
@@ -22,7 +68,7 @@ namespace eval ::resizeSettleTest {
                 pack $next -fill both -expand 1
                 set w $next
             }
-            rbc::graph $w.g -width 400 -height 300
+            rbc::graph $w.g -width 400 -height 300 -settleredraw true
             $w.g element create e -data {0 0 1 1 2 0} -symbol none
             pack $w.g -fill both -expand 1
             lappend graphs $w.g

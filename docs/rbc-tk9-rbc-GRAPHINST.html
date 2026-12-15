@@ -434,6 +434,7 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#bar-modes">Bar modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#buffering">Buffering</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#redraw-scheduling">Redraw scheduling</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#svg-output">SVG output</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#pdf-output">PDF output</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#named-fonts-and-display-scaling">Named fonts and display scaling</a></li>
@@ -1448,61 +1449,67 @@ on all four graph widget types.</p>
 <td><p>Empty</p></td>
 <td><p>Names a global Tcl variable that is updated with the actual size of the right margin after graph layout. An empty value disables the variable update.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-shadow</span> <span class="pre">shadow</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-settleredraw</span> <span class="pre">boolean</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">settleRedraw</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">SettleRedraw</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>Wait for stable widget and ancestor geometry before redrawing after exposure or resize. See <a class="reference internal" href="#r-3a3arbc3a3agraphinstqzredraw20scheduling"><span class="std std-ref">Redraw scheduling</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-shadow</span> <span class="pre">shadow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">shadow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Shadow</span></code></p></td>
 <td><p>Empty</p></td>
 <td><p>Specifies the shadow used when drawing the graph title. An empty value disables the title shadow.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-takefocus</span> <span class="pre">focus</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-takefocus</span> <span class="pre">focus</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">takeFocus</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TakeFocus</span></code></p></td>
 <td><p>Empty</p></td>
 <td><p>Controls whether the graph participates in keyboard focus traversal. It has the same interpretation as the standard Tk <code class="docutils literal notranslate"><span class="pre">-takefocus</span></code> option.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tile</span> <span class="pre">image</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tile</span> <span class="pre">image</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">tile</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Tile</span></code></p></td>
 <td><p>Empty</p></td>
 <td><p>Specifies an image used to tile the background of the graph margins. An empty value disables tiling and uses the normal <code class="docutils literal notranslate"><span class="pre">-background</span></code> instead.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-tracklayout</span> <span class="pre">mode</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-tracklayout</span> <span class="pre">mode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">trackLayout</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TrackLayout</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">fit</span></code></p></td>
 <td><p>Track layout policy. <code class="docutils literal notranslate"><span class="pre">scroll</span></code> preserves requested track sizes. See <a class="reference internal" href="rbc-tk9-rbc-TRACKGRAPH.html#r-namespaceqz3a3arbc3a3atrackgraph"><span class="std std-ref">::rbc::TRACKGRAPH</span></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-trackscrollcommand</span> <span class="pre">commandPrefix</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-trackscrollcommand</span> <span class="pre">commandPrefix</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">trackScrollCommand</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TrackScrollCommand</span></code></p></td>
 <td><p>Empty</p></td>
 <td><p>Optional command prefix called with track-list <code class="docutils literal notranslate"><span class="pre">first</span> <span class="pre">last</span></code> scrollbar fractions after display. Empty disables it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-trackresize</span> <span class="pre">boolean</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-trackresize</span> <span class="pre">boolean</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">trackResize</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TrackResize</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 <td><p>Enables mouse dragging of separators in trackgraph widgets. Ordinary graphs reject <code class="docutils literal notranslate"><span class="pre">yes</span></code>. Native track layout commands remain available when disabled. See <a class="reference internal" href="rbc-tk9-rbc-TRACKGRAPH.html#r-namespaceqz3a3arbc3a3atrackgraph"><span class="std std-ref">::rbc::TRACKGRAPH</span></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-title</span> <span class="pre">text</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-title</span> <span class="pre">text</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">title</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Title</span></code></p></td>
 <td><p>Empty</p></td>
 <td><p>Specifies the graph title. An empty value suppresses the title.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-topmargin</span> <span class="pre">size</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-topmargin</span> <span class="pre">size</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">topMargin</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Margin</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
 <td><p>Sets the requested size of the top margin. A value of <code class="docutils literal notranslate"><span class="pre">0</span></code> lets the graph calculate the required size automatically. <code class="docutils literal notranslate"><span class="pre">-tm</span></code> is a synonym.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-topvariable</span> <span class="pre">varName</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-topvariable</span> <span class="pre">varName</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">topVariable</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">TopVariable</span></code></p></td>
 <td><p>Empty</p></td>
 <td><p>Names a global Tcl variable that is updated with the actual size of the top margin after graph layout. An empty value disables the variable update.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-width</span> <span class="pre">distance</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-width</span> <span class="pre">distance</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">width</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Width</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5i</span></code></p></td>
@@ -1793,6 +1800,19 @@ a cache that cannot be reused.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">.g</span><span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>buffergraph<span class="w"> </span>yes<span class="w"> </span><span class="o">-</span>bufferelements<span class="w"> </span>no
 </pre></div>
 </div>
+</section>
+<section id="redraw-scheduling">
+<span id="r-rbc-graphinst-redraw-scheduling"></span><span id="r-3a3arbc3a3agraphinstqzredraw20scheduling"></span><h2>Redraw scheduling<a class="headerlink" href="#redraw-scheduling" title="Link to this heading"></a></h2>
+<p>By default, resize and exposure events request a redraw at the next idle opportunity. Multiple pending
+requests share a single redraw. For expensive plots inside nested layouts, enable <code class="docutils literal notranslate"><span class="pre">-settleredraw</span></code> to wait
+until the graph and its ancestors through the toplevel have unchanged geometry for two consecutive idle
+passes. This can avoid drawing intermediate sizes at the cost of a later first repaint.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">rbc</span><span class="o">::</span>graph<span class="w"> </span>.g<span class="w"> </span><span class="o">-</span>settleredraw<span class="w"> </span>true
+<span class="nv">.g</span><span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>settleredraw<span class="w"> </span>false
+</pre></div>
+</div>
+<p>Turning the option off while a redraw is waiting schedules an ordinary idle redraw. Data changes alone
+continue to use ordinary idle scheduling. The option is independent of <code class="docutils literal notranslate"><span class="pre">-buffergraph</span></code> and <code class="docutils literal notranslate"><span class="pre">-bufferelements</span></code>.</p>
 </section>
 <section id="svg-output">
 <span id="r-rbc-graphinst-svg-output"></span><span id="r-3a3arbc3a3agraphinstqzsvg20output"></span><h2>SVG output<a class="headerlink" href="#svg-output" title="Link to this heading"></a></h2>

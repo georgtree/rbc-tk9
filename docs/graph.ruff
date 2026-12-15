@@ -557,6 +557,7 @@ namespace eval ::rbc::GRAPHINST {
         | `-renderer name`                    | `renderer`              | `Renderer`              | `cairo` with Cairo support; otherwise `native`                        | Selects the screen renderer: `native` or `cairo`. Selecting `cairo` without that support reports an error.                                                                                                                                                                                                                                                                          |
         | `-rightmargin size`                 | `rightMargin`           | `Margin`                | `0`                                                                   | Sets the requested size of the right margin. A value of `0` lets the graph calculate the required size automatically. `-rm` is a synonym.                                                                                                                                                                                                                                           |
         | `-rightvariable varName`            | `rightVariable`         | `RightVariable`         | Empty                                                                 | Names a global Tcl variable that is updated with the actual size of the right margin after graph layout. An empty value disables the variable update.                                                                                                                                                                                                                               |
+        | `-settleredraw boolean`             | `settleRedraw`          | `SettleRedraw`          | `0`                                                                   | Wait for stable widget and ancestor geometry before redrawing after exposure or resize. See [Redraw scheduling].                                                                                                                                                                                                                                                                    |
         | `-shadow shadow`                    | `shadow`                | `Shadow`                | Empty                                                                 | Specifies the shadow used when drawing the graph title. An empty value disables the title shadow.                                                                                                                                                                                                                                                                                   |
         | `-takefocus focus`                  | `takeFocus`             | `TakeFocus`             | Empty                                                                 | Controls whether the graph participates in keyboard focus traversal. It has the same interpretation as the standard Tk `-takefocus` option.                                                                                                                                                                                                                                         |
         | `-tile image`                       | `tile`                  | `Tile`                  | Empty                                                                 | Specifies an image used to tile the background of the graph margins. An empty value disables tiling and uses the normal `-background` instead.                                                                                                                                                                                                                                      |
@@ -783,6 +784,20 @@ namespace eval ::rbc::GRAPHINST {
         ```tcl
         .g configure -buffergraph yes -bufferelements no
         ```
+
+        ## Redraw scheduling
+        By default, resize and exposure events request a redraw at the next idle opportunity. Multiple pending
+        requests share a single redraw. For expensive plots inside nested layouts, enable `-settleredraw` to wait
+        until the graph and its ancestors through the toplevel have unchanged geometry for two consecutive idle
+        passes. This can avoid drawing intermediate sizes at the cost of a later first repaint.
+
+        ```tcl
+        rbc::graph .g -settleredraw true
+        .g configure -settleredraw false
+        ```
+
+        Turning the option off while a redraw is waiting schedules an ordinary idle redraw. Data changes alone
+        continue to use ordinary idle scheduling. The option is independent of `-buffergraph` and `-bufferelements`.
 
         ## SVG output
         The [SVG][::rbc::SVG] component exports the complete graph as SVG, independently of the screen renderer

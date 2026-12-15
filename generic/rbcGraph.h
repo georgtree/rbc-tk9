@@ -398,6 +398,7 @@ struct Component {
 struct GraphStruct {
     int axisFormatActive; /**< Nonzero during a synchronous axis label callback. */
     int axisFormatInvalid; /**< Nonzero when a label callback invalidates the current mapping. */
+    int settleRedraw; /**< Wait for stable ancestor geometry on resize and exposure when enabled. */
     struct GraphRedrawSettle *redrawSettle; /**< Owned pending resize/exposure settling state, or NULL. */
     unsigned int flags; /**< Flags; see below for definitions. */
     Tcl_Interp *interp; /**< Borrowed interpreter owning the widget command. */

@@ -130,7 +130,8 @@ redraw request a cancellation signal for the current layout.
    * - ``GRAPH_EXPORT``
      - Distinguish temporary export layout from an on-screen view change.
 
-Expose and configure events use :c:func:`rbcGraphLifecycle.EventuallyRedrawSettledGraph`. It replaces an ordinary
+Expose and configure events use :c:func:`rbcGraphLifecycle.ScheduleGeometryRedraw`. By default it requests the usual
+idle display through :c:func:`Rbc_EventuallyRedrawGraph`. With ``-settleredraw`` enabled it replaces an ordinary
 pending display with :c:func:`rbcGraphLifecycle.SettleGraphRedraw`, which samples the widget and its Tk ancestors
 through the toplevel. Presentation waits for two successive unchanged geometry samples. This coalesces nested
 geometry-manager work without entering a recursive event loop; it does not wait for arbitrary application timers or
@@ -311,7 +312,9 @@ The geometry-settling record owns its sample array but only borrows window ident
 ancestry and compares identity, position, size and border width. It never dereferences a previously sampled window
 handle. Two consecutive unchanged passes are required after the latest change. A pending settle request absorbs later
 ordinary redraw requests via ``REDRAW_PENDING``. Freeing the sampling record alone does not cancel an idle call;
-destruction must cancel scheduling separately before releasing it.
+destruction must cancel scheduling separately before releasing it. On successful configuration with settling disabled,
+cancel the queued sampling callback, release its record and clear ``REDRAW_PENDING`` before requesting an ordinary
+display. A failed configuration leaves the original callback and record intact.
 
 :c:func:`rbcGraphLifecycle.Rbc_GetGraphFromWindowData` searches the supplied window and its ancestors for RBC instance
 data. The result is borrowed, with no added preservation or class check. This supports graph descendants but is not a

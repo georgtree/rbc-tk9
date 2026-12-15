@@ -709,6 +709,11 @@ on all four graph widget types\&.
 │                        │                     │                     │                        │ graph layout\&. An empty │
 │                        │                     │                     │                        │ value disables the     │
 │                        │                     │                     │                        │ variable update\&.       │
+│ -settleredraw boolean  │ settleRedraw        │ SettleRedraw        │ 0                      │ Wait for stable widget │
+│                        │                     │                     │                        │ and ancestor geometry  │
+│                        │                     │                     │                        │ before redrawing after │
+│                        │                     │                     │                        │ exposure or resize\&.    │
+│                        │                     │                     │                        │ See Redraw scheduling\&. │
 │ -shadow shadow         │ shadow              │ Shadow              │ Empty                  │ Specifies the shadow   │
 │                        │                     │                     │                        │ used when drawing the  │
 │                        │                     │                     │                        │ graph title\&. An empty  │
@@ -1022,6 +1027,22 @@ For example:
 \&.g configure -buffergraph yes -bufferelements no
 .fi
 .RE
+.SH "REDRAW SCHEDULING"
+.PP
+By default, resize and exposure events request a redraw at the next idle opportunity\&. Multiple pending
+requests share a single redraw\&. For expensive plots inside nested layouts, enable -settleredraw to wait
+until the graph and its ancestors through the toplevel have unchanged geometry for two consecutive idle
+passes\&. This can avoid drawing intermediate sizes at the cost of a later first repaint\&.
+.PP
+.RS 4n
+.nf
+rbc::graph \&.g -settleredraw true
+\&.g configure -settleredraw false
+.fi
+.RE
+.PP
+Turning the option off while a redraw is waiting schedules an ordinary idle redraw\&. Data changes alone
+continue to use ordinary idle scheduling\&. The option is independent of -buffergraph and -bufferelements\&.
 .SH "SVG OUTPUT"
 .PP
 The \fISVG\fP component exports the complete graph as SVG, independently of the screen renderer

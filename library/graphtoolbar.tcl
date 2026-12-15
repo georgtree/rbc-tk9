@@ -6598,6 +6598,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {[my CheckBindTagExistence $graph [my BindTagName crosshairs-marker]]} {
             set ZoomTransientChecks(crosshairsMarker) true
             my RemoveBindTag $graph [my BindTagName crosshairs-marker]
+            my DeleteCrosshairsMarkers
         }
         if {$ZoomMark} {
             my MarkZoomPoint A
