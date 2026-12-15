@@ -648,6 +648,16 @@ on all four graph widget types\&.
 │                        │                     │                     │                        │ graph layout\&. An empty │
 │                        │                     │                     │                        │ value disables the     │
 │                        │                     │                     │                        │ variable update\&.       │
+│ -markersaboveactive    │ markersAboveActive  │ MarkersAboveActive  │ 0                      │ Draw foreground        │
+│ boolean                │                     │                     │                        │ markers above active   │
+│                        │                     │                     │                        │ elements on screen, in │
+│                        │                     │                     │                        │ snapshots and in       │
+│                        │                     │                     │                        │ exports\&. By default    │
+│                        │                     │                     │                        │ active elements cover  │
+│                        │                     │                     │                        │ foreground markers\&.    │
+│                        │                     │                     │                        │ Markers with -under    │
+│                        │                     │                     │                        │ yes stay below the     │
+│                        │                     │                     │                        │ data\&.                  │
 │ -plotbackground color  │ plotBackground      │ Background          │ #ffffff                │ Specifies the          │
 │                        │                     │                     │                        │ background color of    │
 │                        │                     │                     │                        │ the plotting area\&.     │

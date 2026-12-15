@@ -593,8 +593,13 @@ int Rbc_ExportGraph(Graph *graphPtr, Rbc_ExportContext *exportPtr) {
         /* Print legend above elements (but not markers) */
         Rbc_LegendExport(graphPtr->legend, exportPtr);
     }
-    Rbc_MarkersExport(graphPtr, exportPtr, FALSE);
-    Rbc_ActiveElementsExport(graphPtr, exportPtr);
+    if (graphPtr->markersAboveActive) {
+        Rbc_ActiveElementsExport(graphPtr, exportPtr);
+        Rbc_MarkersExport(graphPtr, exportPtr, FALSE);
+    } else {
+        Rbc_MarkersExport(graphPtr, exportPtr, FALSE);
+        Rbc_ActiveElementsExport(graphPtr, exportPtr);
+    }
     Rbc_RenderPlotEnd(output);
     MarginsExport(graphPtr, exportPtr);
     Rbc_RenderEnd(output);

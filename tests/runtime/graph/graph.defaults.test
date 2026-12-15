@@ -68,7 +68,7 @@ namespace eval graph.defaults {
                 .g element create curve
                 set failures [Check {.g cget} {
                     -aspect 0 -bufferelements 1 -buffergraph 1 -data {} -datacommand {}
-                    -invertxy 0 -justify center -plotrelief sunken -relief flat
+                    -invertxy 0 -justify center -markersaboveactive 0 -plotrelief sunken -relief flat
                 }]
                 foreach axis {x y x2 y2} {
                     set hidden [expr {$axis in {x2 y2}}]
@@ -130,6 +130,7 @@ namespace eval graph.defaults {
         graph -plotrelief PlotRelief raised
         graph -relief Relief groove
         graph -settleredraw SettleRedraw 1
+        graph -markersaboveactive MarkersAboveActive 1
         axis -autorange AutoRange 10
         axis -descending Descending 1
         axis -hide Hide 1

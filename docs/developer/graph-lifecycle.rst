@@ -178,7 +178,8 @@ The plot backing store and full-frame double buffer have different roles:
 
 * The backing store caches the plot background, separators, grids, polar labels, under-markers, lowered legends, axis
   limits and ordinary elements.
-* The frame adds above-markers, active elements, requested margins, raised legends, widget border and focus highlight.
+* The frame adds foreground markers and active elements in the configured order, followed by requested margins,
+  raised legends, widget border and focus highlight.
 * Crosshairs are not part of the backing store. Double-buffered presentation composes them into the final pixmap and
   presents once. Direct drawing erases old crosshairs, updates their geometry, draws the graph and enables them again.
 
@@ -263,7 +264,8 @@ Screen composition and snapshot capture
 Polar/Smith labels, under markers, lowered legends, axis-limit annotations and ordinary elements. It checks callback
 validity after the Polar label stage. Its caller must also check validity because a void drawing return does not
 communicate cancellation. :c:func:`Rbc_DrawGraph` adds above markers, active elements, margins, raised legends, outer
-border and focus decoration around that layer.
+border and focus decoration around that layer. With ``-markersaboveactive`` enabled, the active overlay precedes
+foreground markers on screen and in exports. Both passes remain outside the plot cache.
 
 Margin drawing sets a shared tile origin and fills four rectangles surrounding the plot. Nonpositive rectangles are
 skipped at the fill helper. The plot border, margin legend, graph title and axes follow. These helpers consume mapped

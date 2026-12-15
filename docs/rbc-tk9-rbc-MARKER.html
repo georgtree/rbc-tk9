@@ -952,9 +952,11 @@ rectangle; other Tk image types are drawn at their natural size.</p>
 <span id="r-rbc-marker-drawing-order"></span><span id="r-3a3arbc3a3amarkerqzdrawing20order"></span><h2>Drawing order<a class="headerlink" href="#drawing-order" title="Link to this heading"></a></h2>
 <p>Markers have their own display order. <code class="docutils literal notranslate"><span class="pre">MARKER</span> <span class="pre">before</span></code> and <code class="docutils literal notranslate"><span class="pre">MARKER</span> <span class="pre">after</span></code> change the position of a marker in
 that order.</p>
-<p>By default markers are drawn over graph elements. The <code class="docutils literal notranslate"><span class="pre">-under</span></code> option changes whether an individual marker is
-drawn below or above the element layer.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">.g</span><span class="w"> </span>marker<span class="w"> </span>configure<span class="w"> </span>region<span class="w"> </span><span class="o">-</span>under<span class="w"> </span>yes
+<p>By default, foreground markers (<code class="docutils literal notranslate"><span class="pre">-under</span> <span class="pre">no</span></code>) appear above ordinary elements and below active elements.
+Enable <code class="docutils literal notranslate"><span class="pre">-markersaboveactive</span></code> on a graph to keep annotations visible over active curves and points.
+This setting applies to the display, snapshots and exports. Markers with <code class="docutils literal notranslate"><span class="pre">-under</span> <span class="pre">yes</span></code> stay below both layers.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">.g</span><span class="w"> </span>configure<span class="w"> </span><span class="o">-</span>markersaboveactive<span class="w"> </span>yes
+<span class="nv">.g</span><span class="w"> </span>marker<span class="w"> </span>configure<span class="w"> </span>region<span class="w"> </span><span class="o">-</span>under<span class="w"> </span>yes
 </pre></div>
 </div>
 <p>The marker ordering operations affect ordering between markers; they do not replace the <code class="docutils literal notranslate"><span class="pre">-under</span></code> setting.</p>

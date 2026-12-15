@@ -4078,10 +4078,12 @@ namespace eval ::rbc::MARKER {
         Markers have their own display order. `MARKER before` and `MARKER after` change the position of a marker in
         that order.
 
-        By default markers are drawn over graph elements. The `-under` option changes whether an individual marker is
-        drawn below or above the element layer.
+        By default, foreground markers (`-under no`) appear above ordinary elements and below active elements.
+        Enable `-markersaboveactive` on a graph to keep annotations visible over active curves and points.
+        This setting applies to the display, snapshots and exports. Markers with `-under yes` stay below both layers.
 
         ```tcl
+        .g configure -markersaboveactive yes
         .g marker configure region -under yes
         ```
 

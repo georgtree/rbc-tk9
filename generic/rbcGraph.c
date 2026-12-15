@@ -248,6 +248,8 @@ static const Tk_OptionSpec graphOptionSpecs[] = {
     {TK_OPTION_STRING, "-leftvariable", "leftVariable", "LeftVariable", NULL, -1, offsetof(Graph, leftMargin.varName),
      TK_OPTION_NULL_OK, NULL, GRAPH_REDRAW_MASK},
     {TK_OPTION_SYNONYM, "-lm", NULL, NULL, NULL, -1, -1, 0, "-leftmargin", 0},
+    {TK_OPTION_BOOLEAN, "-markersaboveactive", "markersAboveActive", "MarkersAboveActive", "0", -1,
+     offsetof(Graph, markersAboveActive), 0, NULL, GRAPH_REDRAW_MASK},
     {TK_OPTION_COLOR, "-plotbackground", "plotBackground", "Background", RGB_WHITE, -1, offsetof(Graph, plotBg), 0,
      RGB_WHITE, GRAPH_GC_MASK | GRAPH_BACKING_STORE_MASK | GRAPH_PLOT_BACKGROUND_MASK | GRAPH_REDRAW_MASK},
     {TK_OPTION_STRING, "-plotborderwidth", "plotBorderWidth", "BorderWidth", STD_BORDERWIDTH,
@@ -3649,9 +3651,13 @@ void Rbc_DrawGraph(Graph *graphPtr, Drawable drawable, int backingStore) {
             return;
         }
     }
-    /* Draw markers above elements */
-    Rbc_DrawMarkers(graphPtr, drawable, MARKER_ABOVE);
-    Rbc_DrawActiveElements(graphPtr, drawable);
+    if (graphPtr->markersAboveActive) {
+        Rbc_DrawActiveElements(graphPtr, drawable);
+        Rbc_DrawMarkers(graphPtr, drawable, MARKER_ABOVE);
+    } else {
+        Rbc_DrawMarkers(graphPtr, drawable, MARKER_ABOVE);
+        Rbc_DrawActiveElements(graphPtr, drawable);
+    }
     if (graphPtr->flags & DRAW_MARGINS) {
         DrawMargins(graphPtr, drawable);
     }

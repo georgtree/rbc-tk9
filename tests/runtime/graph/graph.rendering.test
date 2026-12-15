@@ -556,5 +556,50 @@ namespace eval graph.rendering {
         } -result {1 1 1}
     }
 
+    test graph.rendering.markerOrder.1 {marker order is local to each graph and rejects invalid values} -setup {
+        ::rbc::graph .renderer -markersaboveactive yes
+        ::rbc::graph .other
+    } -body {
+        list [.renderer cget -markersaboveactive] [.other cget -markersaboveactive] \
+            [catch {.renderer configure -markersaboveactive invalid}] [.renderer cget -markersaboveactive]
+    } -cleanup {
+        destroy .renderer .other
+    } -result {1 0 1 1}
+
+    foreach renderer {native cairo} {
+        test graph.rendering.markerOrder.$renderer {foreground marker crosses an active curve on screen and in output}\
+                -constraints [expr {$renderer eq "cairo" ? "rbcCairo" : {}}] -setup {
+            StrokeFixture graph $renderer
+            .renderer element configure signal -data {1 5 9 5} -linewidth 7
+            .renderer pen configure activeLine -color red -linewidth 7 -symbol none
+            .renderer marker create line -name cross -coords {5 1 5 9} -outline blue -linewidth 7 -under no
+            .renderer element activate signal
+            set photo [image create photo]
+            update
+        } -body {
+            set result {}
+            foreach above {0 1 0 1} under {0 0 0 1} {
+                .renderer configure -markersaboveactive $above
+                if {$under} {
+                    .renderer marker configure cross -under yes
+                }
+                update
+                lassign [.renderer transform 5 5] x y
+                ::rbc::winop snap .renderer $photo
+                set screen [$photo get $x $y]
+                .renderer snap $photo
+                set ps [.renderer postscript output]
+                set marker [string first {% Marker "cross"} $ps]
+                set active [string first {% Active Element "signal"} $ps]
+                lappend result $screen [expr {$screen eq [$photo get $x $y]}] \
+                    [expr {$marker >= 0 && $active >= 0 && ($marker > $active) == ($above && !$under)}]
+            }
+            set result
+        } -cleanup {
+            destroy .renderer
+            catch {image delete $photo}
+        } -result {{255 0 0} 1 1 {0 0 255} 1 1 {255 0 0} 1 1 {255 0 0} 1 1}
+    }
+
     cleanupTests
 }
