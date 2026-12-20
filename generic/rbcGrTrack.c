@@ -25,6 +25,7 @@ typedef struct {
     Tcl_Obj *weight; /**< Default relative fitted-layout weight. */
     Tcl_Obj *minHeight; /**< Default minimum stacking extent in pixels. */
     Tcl_Obj *height; /**< Default requested stacking extent in pixels. */
+    Tcl_Obj *y2Axes; /**< Default secondary Y-axis names. */
     Tcl_Obj *yAxes; /**< Tcl representation of default local Y-axis names. */
     Tcl_Obj *barMode; /**< Default bar mode; -1 inherits the graph setting. */
 } TrackDefaults;
@@ -39,6 +40,7 @@ static const Tk_OptionSpec trackOptionSpecs[] = {
      0},
     {TK_OPTION_STRING, "-height", "height", "Height", "160", offsetof(TrackDefaults, height), -1, 0, NULL, 0},
     {TK_OPTION_STRING, "-yaxes", "yAxes", "YAxes", "", offsetof(TrackDefaults, yAxes), -1, 0, NULL, 0},
+    {TK_OPTION_STRING, "-y2axes", "y2Axes", "Y2Axes", "", offsetof(TrackDefaults, y2Axes), -1, 0, NULL, 0},
     {TK_OPTION_STRING, "-barmode", "barMode", "BarMode", "inherit", offsetof(TrackDefaults, barMode), -1, 0, NULL, 0},
     {TK_OPTION_END, NULL, NULL, NULL, NULL, 0, 0, 0, NULL, 0}};
 
@@ -185,7 +187,6 @@ void Rbc_LayoutTracks(Graph *graphPtr) {
         track->top = CLAMP(track->top, graphPtr->top, graphPtr->bottom);
         track->bottom = CLAMP(track->bottom, graphPtr->top, graphPtr->bottom);
         cursor += height;
-        track->axisOffset = 0;
         cursor += gap;
     }
 }
@@ -193,7 +194,7 @@ void Rbc_LayoutTracks(Graph *graphPtr) {
 /* Keep track-owned Y axes in layout order, independent of orientation. */
 /**
  * @ingroup track_ownership
- * @brief Rebuild the displayed Y-axis chain in track order.
+ * @brief Rebuild the displayed Y-axis chains in track order.
  * Clears old chain links and on-screen flags without destroying axes, then appends each track axis in
  * its configured order. Borrows tracks and their retained axis references. Requests a world reset and
  * deferred redraw; caller must have committed valid ownership first.
@@ -202,20 +203,24 @@ void Rbc_LayoutTracks(Graph *graphPtr) {
  *   its Tk thread.
  */
 static void SyncTrackAxes(Graph *graphPtr) {
-    Rbc_Chain *chain = graphPtr->axisChain[1];
-    Rbc_ChainLink *link;
     RbcTrack *track;
     Tcl_Size i;
-    for (link = Rbc_ChainFirstLink(chain); link != NULL; link = Rbc_ChainNextLink(link)) {
-        Axis *axis = Rbc_ChainGetValue(link);
-        axis->linkPtr = NULL;
-        axis->chainPtr = NULL;
-        axis->flags &= ~AXIS_ONSCREEN;
+    int side;
+    for (side = 1; side <= 3; side += 2) {
+        Rbc_Chain *chain = graphPtr->axisChain[side];
+        Rbc_ChainLink *link;
+        for (link = Rbc_ChainFirstLink(chain); link != NULL; link = Rbc_ChainNextLink(link)) {
+            Axis *axis = Rbc_ChainGetValue(link);
+            axis->linkPtr = NULL;
+            axis->chainPtr = NULL;
+            axis->flags &= ~AXIS_ONSCREEN;
+        }
+        Rbc_ChainReset(chain);
     }
-    Rbc_ChainReset(chain);
     for (track = graphPtr->tracks; track != NULL; track = track->next) {
         for (i = 0; i < track->nAxes; i++) {
             Axis *axis = track->axes[i];
+            Rbc_Chain *chain = graphPtr->axisChain[i < track->nPrimary ? 1 : 3];
             axis->chainPtr = chain;
             axis->linkPtr = Rbc_ChainAppend(chain, axis);
             axis->flags |= AXIS_ONSCREEN;
@@ -268,6 +273,14 @@ static void FreeTrack(Graph *graphPtr, RbcTrack *track) {
  * @param[out] indexPtr Required specification-index output, meaningful only on TCL_OK.
  */
 static int TrackOptionIndex(Tcl_Interp *interp, Tcl_Obj *obj, int *indexPtr) {
+    /* Preserve the previously unambiguous -y abbreviation. */
+    if (strcmp(Tcl_GetString(obj), "-y") == 0) {
+        for (*indexPtr = 0; trackOptionSpecs[*indexPtr].type != TK_OPTION_END; (*indexPtr)++) {
+            if (strcmp(trackOptionSpecs[*indexPtr].optionName, "-yaxes") == 0) {
+                return TCL_OK;
+            }
+        }
+    }
     return Rbc_GetComponentOptionIndex(interp, obj, trackOptionSpecs, "track option", indexPtr);
 }
 
@@ -283,7 +296,7 @@ static int TrackOptionIndex(Tcl_Interp *interp, Tcl_Obj *obj, int *indexPtr) {
  */
 static Tcl_Obj *TrackOption(RbcTrack *track, const char *option) {
     Tcl_Obj *result;
-    Tcl_Size i;
+    Tcl_Size i, end;
     if (strcmp(option, "-barmode") == 0) {
         const char *names[] = {"normal", "stacked", "aligned", "overlap"};
         return Tcl_NewStringObj(track->barMode < 0 ? "inherit" : names[track->barMode], -1);
@@ -297,11 +310,17 @@ static Tcl_Obj *TrackOption(RbcTrack *track, const char *option) {
     if (strcmp(option, "-minheight") == 0) {
         return Tcl_NewIntObj(track->minHeight);
     }
-    if (strcmp(option, "-yaxes") != 0) {
+    if (strcmp(option, "-yaxes") == 0) {
+        i = 0;
+        end = track->nPrimary;
+    } else if (strcmp(option, "-y2axes") == 0) {
+        i = track->nPrimary;
+        end = track->nAxes;
+    } else {
         return NULL;
     }
     result = Tcl_NewListObj(0, NULL);
-    for (i = 0; i < track->nAxes; i++) {
+    for (; i < end; i++) {
         Tcl_ListObjAppendElement(NULL, result, Tcl_NewStringObj(track->axes[i]->name, -1));
     }
     return result;
@@ -346,7 +365,7 @@ static int ConfigureTrack(Graph *graphPtr, RbcTrack *track, Tcl_Size objc, Tcl_O
     double weight = track->weight;
     int minHeight = track->minHeight;
     int height = track->height;
-    Tcl_Obj *axesObj = NULL;
+    Tcl_Obj *axesObj = NULL, *secondaryObj = NULL;
     Axis **axes = NULL;
     Tcl_Size nAxes = 0, i, j;
     Tcl_HashSearch search;
@@ -397,27 +416,42 @@ static int ConfigureTrack(Graph *graphPtr, RbcTrack *track, Tcl_Size objc, Tcl_O
             barMode = index == 5 ? MODE_INFRONT : index - 1;
         } else if (strcmp(option, "-yaxes") == 0) {
             axesObj = objv[i + 1];
+        } else if (strcmp(option, "-y2axes") == 0) {
+            secondaryObj = objv[i + 1];
         } else {
             Tcl_SetObjResult(graphPtr->interp, Tcl_ObjPrintf("unknown track option \"%s\"", option));
             return TCL_ERROR;
         }
     }
-    if (axesObj != NULL) {
-        Tcl_Obj **names;
-        if (Tcl_ListObjGetElements(graphPtr->interp, axesObj, &nAxes, &names) != TCL_OK) {
+    if (axesObj != NULL || secondaryObj != NULL) {
+        Tcl_Obj **primary = NULL, **secondary = NULL;
+        Tcl_Size nPrimary = track->nPrimary, nSecondary = track->nAxes - track->nPrimary;
+        if ((axesObj && Tcl_ListObjGetElements(graphPtr->interp, axesObj, &nPrimary, &primary) != TCL_OK) ||
+            (secondaryObj && Tcl_ListObjGetElements(graphPtr->interp, secondaryObj, &nSecondary, &secondary) != TCL_OK)) {
             return TCL_ERROR;
         }
-        if ((size_t)nAxes > SIZE_MAX / sizeof(*axes)) {
+        if (nPrimary > TCL_SIZE_MAX - nSecondary || (size_t)(nPrimary + nSecondary) > SIZE_MAX / sizeof(*axes)) {
+            Tcl_SetObjResult(graphPtr->interp, Tcl_NewStringObj("too many track Y axes", -1));
             return TCL_ERROR;
         }
+        /* Validate both margins as one ownership change so a live axis can
+         * move without detaching elements, markers or grids. */
+        nAxes = nPrimary + nSecondary;
         axes = ckalloc(MAX(1, (size_t)nAxes * sizeof(*axes)));
         for (i = 0; i < nAxes; i++) {
-            entry = Tcl_FindHashEntry(&graphPtr->axes.table, Tcl_GetString(names[i]));
-            if (entry == NULL) {
-                Tcl_SetObjResult(graphPtr->interp, Tcl_ObjPrintf("unknown Y axis \"%s\"", Tcl_GetString(names[i])));
-                goto error;
+            if (i < nPrimary && axesObj == NULL) {
+                axes[i] = track->axes[i];
+            } else if (i >= nPrimary && secondaryObj == NULL) {
+                axes[i] = track->axes[track->nPrimary + (i - nPrimary)];
+            } else {
+                const char *name = Tcl_GetString(i < nPrimary ? primary[i] : secondary[i - nPrimary]);
+                entry = Tcl_FindHashEntry(&graphPtr->axes.table, name);
+                if (entry == NULL) {
+                    Tcl_SetObjResult(graphPtr->interp, Tcl_ObjPrintf("unknown Y axis \"%s\"", name));
+                    goto error;
+                }
+                axes[i] = Tcl_GetHashValue(entry);
             }
-            axes[i] = Tcl_GetHashValue(entry);
             if (Rbc_MarkersUseTrack(graphPtr, NULL, axes[i])) {
                 Tcl_SetObjResult(graphPtr->interp,
                                  Tcl_NewStringObj("cannot assign a Y axis used by a graph-wide marker", -1));
@@ -425,7 +459,8 @@ static int ConfigureTrack(Graph *graphPtr, RbcTrack *track, Tcl_Size objc, Tcl_O
             }
             if (axes[i]->deletePending || (axes[i]->track != NULL && axes[i]->track != track) ||
                 (axes[i]->refCount > 0 && axes[i]->classUid != rbcYAxisUid) ||
-                (axes[i]->chainPtr != NULL && axes[i]->chainPtr != graphPtr->axisChain[1])) {
+                (axes[i]->chainPtr != NULL && axes[i]->chainPtr != graphPtr->axisChain[1] &&
+                 axes[i]->chainPtr != graphPtr->axisChain[3])) {
                 Tcl_SetObjResult(graphPtr->interp,
                                  Tcl_NewStringObj("axis is already assigned to another track or margin", -1));
                 goto error;
@@ -475,6 +510,7 @@ static int ConfigureTrack(Graph *graphPtr, RbcTrack *track, Tcl_Size objc, Tcl_O
             ckfree(track->axes);
         }
         track->axes = axes;
+        track->nPrimary = nPrimary;
         track->nAxes = nAxes;
         for (i = 0; i < nAxes; i++) {
             axes[i]->track = track;

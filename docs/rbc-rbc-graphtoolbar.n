@@ -206,7 +206,7 @@ representation, including Polar radians/degrees and configured Custom text\&.
 Enable -autoscale to add an \fBAutoscale\fP menu button\&. Use \fBAutoscale X\fP or \fBAutoscale Y\fP to select one
 axis\&.  A single eligible axis is rescaled immediately\&. With multiple axes, select the axis by name\&.
 Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid\&.
-On a trackgraph, choose the track first\&. Y choices come from that track's -yaxes, while X choices
+On a trackgraph, choose the track first\&. Y choices come from that track's -yaxes and -y2axes, while X choices
 are shared across tracks\&. The menu follows the current track order and axis mappings each time it opens\&.
 .PP
 \fBAll axes\fP autoscales every eligible X and Y axis together\&. On a trackgraph, choose \fBAll axes\fP

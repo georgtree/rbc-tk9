@@ -4832,16 +4832,16 @@ static int GetMarginGeometry(Graph *graphPtr, Margin *marginPtr) {
             }
         }
     }
-    /* Tracks share the left (or inverted bottom) margin: reserve the maximum
-     * per-track thickness. Axes within a track still occupy separate bands. */
-    if (graphPtr->trackGraph && marginPtr == &graphPtr->margins[graphPtr->inverted ? MARGIN_BOTTOM : MARGIN_LEFT]) {
+    /* Each Y margin needs space for its widest track, independently. */
+    if (graphPtr->trackGraph &&
+        (marginPtr->axes == graphPtr->axisChain[1] || marginPtr->axes == graphPtr->axisChain[3])) {
         RbcTrack *track;
         Tcl_WideInt maximum = 0;
         for (track = graphPtr->tracks; track != NULL; track = track->next) {
             Tcl_WideInt rowWidth = 0;
             Tcl_Size i;
             for (i = 0; i < track->nAxes; i++) {
-                if (!track->axes[i]->hidden) {
+                if (track->axes[i]->chainPtr == marginPtr->axes && !track->axes[i]->hidden) {
                     rowWidth += isHoriz ? track->axes[i]->height : track->axes[i]->width;
                 }
             }
@@ -6080,7 +6080,7 @@ static int UseOp(Graph *graphPtr, Axis *axisPtr, int margin, Tcl_Size objc, Tcl_
         classUid = (graphPtr->inverted) ? rbcXAxisUid : rbcYAxisUid;
     }
     if (graphPtr->trackGraph && classUid == rbcYAxisUid) {
-        Tcl_SetObjResult(interp, Tcl_NewStringObj("use track configure -yaxes to arrange trackgraph Y axes", -1));
+        Tcl_SetObjResult(interp, Tcl_NewStringObj("use track configure -yaxes or -y2axes to arrange trackgraph Y axes", -1));
         return TCL_ERROR;
     }
     if (Tcl_ListObjGetElements(interp, objv[0], &nNames, &names) != TCL_OK) {
@@ -6759,6 +6759,7 @@ void Rbc_MapAxes(Graph *graphPtr) {
 
     Rbc_LayoutTracks(graphPtr);
     for (margin = 0; margin < 4; margin++) {
+        RbcTrack *previous = NULL;
         chainPtr = graphPtr->margins[margin].axes;
         offset = 0;
         for (linkPtr = Rbc_ChainFirstLink(chainPtr); linkPtr != NULL; linkPtr = Rbc_ChainNextLink(linkPtr)) {
@@ -6775,9 +6776,13 @@ void Rbc_MapAxes(Graph *graphPtr) {
                     graphPtr->right = axisPtr->track->worldRight;
                     graphPtr->top = axisPtr->track->worldTop;
                     graphPtr->bottom = axisPtr->track->worldBottom;
-                    MapAxis(graphPtr, axisPtr, axisPtr->track->axisOffset, margin);
-                    axisPtr->track->axisOffset +=
-                        AxisIsHorizontal(graphPtr, axisPtr) ? axisPtr->height : axisPtr->width;
+                    /* SyncTrackAxes groups each margin by track. */
+                    if (previous != axisPtr->track) {
+                        previous = axisPtr->track;
+                        offset = 0;
+                    }
+                    MapAxis(graphPtr, axisPtr, offset, margin);
+                    offset += AxisIsHorizontal(graphPtr, axisPtr) ? axisPtr->height : axisPtr->width;
                     Rbc_LeaveTrack(graphPtr, &saved);
                     continue;
                 }

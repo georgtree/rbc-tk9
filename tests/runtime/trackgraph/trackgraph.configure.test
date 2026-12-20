@@ -36,7 +36,7 @@ namespace eval trackgraph.configure {
         set result {}
         foreach {option resource class default} {
             -weight weight Weight 1.0 -minheight minHeight MinHeight 40
-            -height height Height 160 -yaxes yAxes YAxes {}
+            -height height Height 160 -yaxes yAxes YAxes {} -y2axes y2Axes Y2Axes {}
         } {
             set info [.tg track configure voltage $option]
             lappend result [expr {[llength $info]==5 &&\
@@ -45,7 +45,7 @@ namespace eval trackgraph.configure {
         }
         set options [.tg track configure voltage]
         .tg track configure voltage -weight 3 -height 250
-        lappend result [expr {[llength $options]==5}]\
+        lappend result [expr {[llength $options]==6}]\
                 [expr {[lindex [.tg track configure voltage -weight] 4]==3.0}]\
                 [expr {[lindex [.tg track configure voltage -height] 4]==250}]
         expr {0 ni $result}

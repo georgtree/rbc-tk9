@@ -156,7 +156,7 @@ namespace eval ::rbc::graphtoolbar {
         Enable `-autoscale` to add an **Autoscale** menu button. Use **Autoscale X** or **Autoscale Y** to select one
         axis.  A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
         Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
-        On a trackgraph, choose the track first. Y choices come from that track's `-yaxes`, while X choices
+        On a trackgraph, choose the track first. Y choices come from that track's `-yaxes` and `-y2axes`, while X choices
         are shared across tracks. The menu follows the current track order and axis mappings each time it opens.
 
         **All axes** autoscales every eligible X and Y axis together. On a trackgraph, choose **All axes**
@@ -2542,7 +2542,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set available [concat [my UsedAxes x] [my UsedAxes y]]
         if {$GraphType eq {trackgraph}} {
             foreach name [$Subwidgets(graph) track names] {
-                lappend available {*}[$Subwidgets(graph) track cget $name -yaxes]
+                lappend available {*}[my TrackYAxes $name]
             }
         }
         if {$track ne {}} {
@@ -3231,7 +3231,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             }
         }
         foreach track $tracks {
-            set yAxes [$graph track cget $track -yaxes]
+            set yAxes [my TrackYAxes $track]
             my AddAutoscaleAxes $trackMenu(x) $track $xAxes
             my AddAutoscaleAxes $trackMenu(y) $track $yAxes
             my AddAutoscaleCommand $trackMenu(all) $track [concat $xAxes $yAxes]
@@ -3648,10 +3648,14 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         expr {$GraphType eq {trackgraph} && [info exists ::rbc::trackgraph::drag] &&\
                       [dict exists $::rbc::trackgraph::drag $Subwidgets(graph)]}
     }
+    method TrackYAxes {track} {
+        set graph $Subwidgets(graph)
+        return [list {*}[$graph track cget $track -yaxes] {*}[$graph track cget $track -y2axes]]
+    }
     method TrackForAxis {axis} {
         if {$GraphType eq {trackgraph}} {
             foreach track [$Subwidgets(graph) track names] {
-                if {$axis in [$Subwidgets(graph) track cget $track -yaxes]} {
+                if {$axis in [my TrackYAxes $track]} {
                     return $track
                 }
             }
@@ -3677,7 +3681,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             if {$track ni [$Subwidgets(graph) track names]} {
                 return
             }
-            return [$Subwidgets(graph) track cget $track -yaxes]
+            return [my TrackYAxes $track]
         }
         return [my UsedAxes $dimension]
     }

@@ -6495,6 +6495,21 @@ test graphtoolbar.195.1 {track choices follow order, owned Y axes and shared X a
 } -result [list {{command lower} {cascade upper}} {{command volts} {command power}}\
                 {{command x} {command samples}} {} {} 10 1 10]
 
+test graphtoolbar.195.2 {autoscale offers secondary axes on their owning track} -setup {
+    lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
+    set menu [[$widget subwidget contextMenu] entrycget Autoscale -menu]
+    $graph axis create power -min 1 -max 5
+    $graph track configure upper -y2axes power
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    set rows [$menu entrycget {Autoscale Y} -menu]
+    set yMenu [$rows entrycget upper -menu]
+    $yMenu invoke power
+    list [MenuDescription $yMenu] [$graph axis cget power -max] [$graph axis cget volts -max]
+} -cleanup {
+    destroy $widget
+} -result {{{command volts} {command power}} {} 1}
+
 test graphtoolbar.196.1 {empty trackgraph disables all three autoscale choices} -setup {
     set widget [graphtoolbar .gtb -type trackgraph -autoscale]
     set menu [$widget subwidget autoscaleMenu]

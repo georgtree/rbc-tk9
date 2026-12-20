@@ -864,7 +864,7 @@ more Y axes and their elements into a row.</p>
 </div>
 <p>Tracks initially appear in creation order from top to bottom. Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">order</span></code> to change their order without
 recreating axes, elements or markers. Every track receives the same horizontal plotting bounds.</p>
-<p>The common left margin accommodates the widest set of track Y axes, including titles and tick labels. X axes
+<p>Each Y margin accommodates its widest set of track axes, including titles and tick labels. X axes
 remain widget-wide: elements select them with <code class="docutils literal notranslate"><span class="pre">-mapx</span></code>, and ordinary <code class="docutils literal notranslate"><span class="pre">xaxis</span> <span class="pre">use</span></code> and <code class="docutils literal notranslate"><span class="pre">x2axis</span> <span class="pre">use</span></code> control their
 display. Independent X axes need not have matching tick positions. By default, tracks inherit the graph’s
 <a class="reference internal" href="rbc-tk9-rbc-GRID.html#r-namespaceqz3a3arbc3a3agrid"><span class="std std-ref">::rbc::GRID</span></a> settings: <code class="docutils literal notranslate"><span class="pre">grid</span> <span class="pre">-mapx</span></code> selects the shared X axis, and a nonempty <code class="docutils literal notranslate"><span class="pre">grid</span> <span class="pre">-mapy</span></code> enables grid lines
@@ -899,7 +899,11 @@ from each track’s first Y axis. An empty axis selection disables that directio
 <td><p>empty</p></td>
 <td><p>List of existing Y axes assigned exclusively to this track and displayed in its left margin (bottom when inverted).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-barmode</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-y2axes</span></code></p></td>
+<td><p>empty</p></td>
+<td><p>List of existing Y axes assigned exclusively to this track and displayed in its right margin (top when inverted).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-barmode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">inherit</span></code></p></td>
 <td><p>Bar mode for this track: inherit the graph setting, or use normal, aligned, overlap or stacked.</p></td>
 </tr>
@@ -1033,7 +1037,12 @@ changes do not modify existing tracks, including during <code class="docutils li
 <td><p><code class="docutils literal notranslate"><span class="pre">YAxes</span></code></p></td>
 <td><p>Empty</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-barmode</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-y2axes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">y2Axes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Y2Axes</span></code></p></td>
+<td><p>Empty</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-barmode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">barMode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">BarMode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">inherit</span></code></p></td>
@@ -1047,7 +1056,7 @@ changes do not modify existing tracks, including during <code class="docutils li
 <span class="nv">.g</span><span class="w"> </span>track<span class="w"> </span>create<span class="w"> </span>current<span class="w"> </span><span class="o">-</span>yaxes<span class="w"> </span>amps<span class="w"> </span><span class="o">-</span>height<span class="w"> </span><span class="mi">240</span>
 </pre></div>
 </div>
-<p>Database values undergo the same validation as explicit values. Axes supplied through <code class="docutils literal notranslate"><span class="pre">yAxes</span></code> must
+<p>Database values undergo the same validation as explicit values. Axes supplied through <code class="docutils literal notranslate"><span class="pre">yAxes</span></code> or <code class="docutils literal notranslate"><span class="pre">y2Axes</span></code> must
 already exist and satisfy the usual exclusive ownership rules. Prefer a track-specific resource for
 axis assignments; a class-wide assignment cannot give the same axis to several tracks. Failed creation
 leaves no track or axis ownership behind. Tracks do not create child windows for resource lookup.</p>
@@ -1095,7 +1104,10 @@ screen scroll position or notify its scrollbar. Local axes, legends, grids and o
 clipped to the viewport. Window markers retain the existing partial-child-clipping limitations described
 in <a class="reference internal" href="rbc-tk9-rbc-MARKER.html#r-namespaceqz3a3arbc3a3amarker"><span class="std std-ref">::rbc::MARKER</span></a>; fully offscreen track windows are hidden.
 <code class="docutils literal notranslate"><span class="pre">demos/trackgraph1.tcl</span></code> includes a track-list scrollbar and separate local Y scrollbars.</p>
-<p>Assign axes with <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span> <span class="pre">-yaxes</span></code>, rather than <code class="docutils literal notranslate"><span class="pre">yaxis</span> <span class="pre">use</span></code>. An axis may belong to only one track.
+<p>Assign each axis to one track and one side. Use <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code> for the left and <code class="docutils literal notranslate"><span class="pre">-y2axes</span></code> for the right.
+Each list starts at the plot edge. Operations that need a default Y axis use the first
+primary axis, falling back to the first secondary axis. To move a live axis, set both lists together, as in
+<code class="docutils literal notranslate"><span class="pre">.g</span> <span class="pre">track</span> <span class="pre">configure</span> <span class="pre">voltage</span> <span class="pre">-yaxes</span> <span class="pre">{}</span> <span class="pre">-y2axes</span> <span class="pre">volts</span></code>. Omitting a list preserves it.
 Elements must specify both <code class="docutils literal notranslate"><span class="pre">-track</span></code> and a <code class="docutils literal notranslate"><span class="pre">-mapy</span></code> axis belonging to that track. Change both options in one
 <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code> call to move an element. An axis in use by an element cannot be detached, and an axis owned
 by a track cannot be deleted until detached. These ownership checks include markers, even hidden markers or
@@ -1162,8 +1174,8 @@ even when the graph-wide grid is hidden.</p>
 <section id="inverted-tracks">
 <span id="r-rbc-trackgraph-inverted-tracks"></span><span id="r-3a3arbc3a3atrackgraphqzinverted20tracks"></span><h3>Inverted tracks<a class="headerlink" href="#inverted-tracks" title="Link to this heading"></a></h3>
 <p>Set <code class="docutils literal notranslate"><span class="pre">.g</span> <span class="pre">configure</span> <span class="pre">-invertxy</span> <span class="pre">yes</span></code> to rotate the layout into side-by-side columns. Track order runs left to
-right, shared X axes run vertically, and each track’s Y axes run horizontally below its column. The common
-bottom margin accommodates the largest set of track Y axes. Shared X grid lines are horizontal; local Y grid
+right, shared X axes run vertically, and each track’s Y axes run horizontally below or above its column. The common
+bottom and top margins are sized independently. Shared X grid lines are horizontal; local Y grid
 lines are vertical. Track weights divide the available width. The existing <code class="docutils literal notranslate"><span class="pre">-minheight</span></code> option now requests a
 minimum column width; it retains its name and value when toggling orientation. Tiny layouts compress those
 minima proportionally in either orientation.</p>

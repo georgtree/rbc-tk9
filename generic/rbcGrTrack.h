@@ -78,8 +78,8 @@ struct RbcTrack {
     int right; /**< Visible intersection with the plot viewport. */
     int top; /**< Visible intersection with the plot viewport. */
     int bottom; /**< Visible intersection with the plot viewport. */
-    int axisOffset; /**< Accumulated local-axis layout offset in pixels. */
     Axis **axes; /**< Owned array of retained Y-axis references. */
+    Tcl_Size nPrimary; /**< First nPrimary entries belong to the primary Y margin. */
     Tcl_Size nAxes; /**< Number of entries in axes. */
     RbcTrack *next; /**< Next graph-owned track in display order, or NULL. */
 };

@@ -1281,7 +1281,7 @@ namespace eval ::rbc::TRACKGRAPH {
         Tracks initially appear in creation order from top to bottom. Use `track order` to change their order without
         recreating axes, elements or markers. Every track receives the same horizontal plotting bounds.
 
-        The common left margin accommodates the widest set of track Y axes, including titles and tick labels. X axes
+        Each Y margin accommodates its widest set of track axes, including titles and tick labels. X axes
         remain widget-wide: elements select them with `-mapx`, and ordinary `xaxis use` and `x2axis use` control their
         display. Independent X axes need not have matching tick positions. By default, tracks inherit the graph's
         [::rbc::GRID] settings: `grid -mapx` selects the shared X axis, and a nonempty `grid -mapy` enables grid lines
@@ -1294,6 +1294,7 @@ namespace eval ::rbc::TRACKGRAPH {
         | `-minheight`   | `40`      | Positive minimum requested plot height, or width when inverted, in Tk screen-distance units.                                                                                                            |
         | `-height`      | `160`     | Requested plot height in scroll layout, or width when inverted; from 1 to 1000000 pixels, with Tk screen-distance units accepted. The effective size is at least `-minheight`. Ignored in fit layout.   |
         | `-yaxes`       | empty     | List of existing Y axes assigned exclusively to this track and displayed in its left margin (bottom when inverted).                                                                                     |
+        | `-y2axes`      | empty     | List of existing Y axes assigned exclusively to this track and displayed in its right margin (top when inverted).                                                                                     |
         | `-barmode`     | `inherit` | Bar mode for this track: inherit the graph setting, or use normal, aligned, overlap or stacked.                                                                                                         |
 
         ### Track configuration and lifecycle
@@ -1408,6 +1409,7 @@ namespace eval ::rbc::TRACKGRAPH {
         | `-minheight` | `minHeight`     | `MinHeight`      | `40`      |
         | `-height`    | `height`        | `Height`         | `160`     |
         | `-yaxes`     | `yAxes`         | `YAxes`          | Empty     |
+        | `-y2axes`    | `y2Axes`        | `Y2Axes`         | Empty     |
         | `-barmode`   | `barMode`       | `BarMode`        | `inherit` |
 
         ```tcl
@@ -1418,7 +1420,7 @@ namespace eval ::rbc::TRACKGRAPH {
         .g track create current -yaxes amps -height 240
         ```
 
-        Database values undergo the same validation as explicit values. Axes supplied through `yAxes` must
+        Database values undergo the same validation as explicit values. Axes supplied through `yAxes` or `y2Axes` must
         already exist and satisfy the usual exclusive ownership rules. Prefer a track-specific resource for
         axis assignments; a class-wide assignment cannot give the same axis to several tracks. Failed creation
         leaves no track or axis ownership behind. Tracks do not create child windows for resource lookup.
@@ -1473,7 +1475,10 @@ namespace eval ::rbc::TRACKGRAPH {
         in [::rbc::MARKER]; fully offscreen track windows are hidden.
         `demos/trackgraph1.tcl` includes a track-list scrollbar and separate local Y scrollbars.
 
-        Assign axes with `track configure -yaxes`, rather than `yaxis use`. An axis may belong to only one track.
+        Assign each axis to one track and one side. Use `-yaxes` for the left and `-y2axes` for the right.
+        Each list starts at the plot edge. Operations that need a default Y axis use the first
+        primary axis, falling back to the first secondary axis. To move a live axis, set both lists together, as in
+        `.g track configure voltage -yaxes {} -y2axes volts`. Omitting a list preserves it.
         Elements must specify both `-track` and a `-mapy` axis belonging to that track. Change both options in one
         `element configure` call to move an element. An axis in use by an element cannot be detached, and an axis owned
         by a track cannot be deleted until detached. These ownership checks include markers, even hidden markers or
@@ -1546,8 +1551,8 @@ namespace eval ::rbc::TRACKGRAPH {
 
         ### Inverted tracks
         Set `.g configure -invertxy yes` to rotate the layout into side-by-side columns. Track order runs left to
-        right, shared X axes run vertically, and each track's Y axes run horizontally below its column. The common
-        bottom margin accommodates the largest set of track Y axes. Shared X grid lines are horizontal; local Y grid
+        right, shared X axes run vertically, and each track's Y axes run horizontally below or above its column. The common
+        bottom and top margins are sized independently. Shared X grid lines are horizontal; local Y grid
         lines are vertical. Track weights divide the available width. The existing `-minheight` option now requests a
         minimum column width; it retains its name and value when toggling orientation. Tiny layouts compress those
         minima proportionally in either orientation.
@@ -1617,7 +1622,7 @@ namespace eval ::rbc::TRACKGRAPH {
     }
 
     proc create {name args} {
-        # Creates a uniquely named track and returns its name. Options are `-yaxes`, `-weight`, `-height`, `-minheight` and `-barmode`.
+        # Creates a uniquely named track and returns its name. Options are `-yaxes`, `-y2axes`, `-weight`, `-height`, `-minheight` and `-barmode`.
         # name - Track name.
         # args - Optional arguments shown in the synopsis.
         # Synopsis: name ?option value ...?

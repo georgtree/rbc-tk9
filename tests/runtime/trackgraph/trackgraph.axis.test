@@ -72,6 +72,53 @@ namespace eval trackgraph.axis {
         lassign [.tg track transform voltage 5 50 -mapy volts2] x2 y2
         list [expr {$x1==$x2 && $y1==$y2}] [.tg yaxis use]
     } -cleanup {destroy .tg} -result {1 {volts volts2 amps}}
+
+    test trackgraph.axis.5.1 {each margin follows track order and retains its own axis order} -setup {
+        Create
+        foreach axis {a b c} {.tg axis create $axis}
+        .tg track configure voltage -y2axes {a b}
+        .tg track configure current -y2axes c
+    } -body {
+        .tg track order {current voltage}
+        set result [list [.tg yaxis use] [.tg y2axis use]]
+        .tg track configure voltage -y2axes b -yaxes {volts a}
+        lappend result [.tg yaxis use] [.tg y2axis use] [.tg track cget voltage -y]
+    } -cleanup {destroy .tg} -result {{amps volts} {c a b} {amps volts a} {c b} {volts a}}
+
+    test trackgraph.axis.5.2 {move an in-use axis atomically and reject invalid replacements} -setup {
+        Create
+        .tg track configure voltage -yaxes {} -y2axes volts
+    } -body {
+        set before [.tg track configure voltage]
+        set result {}
+        foreach opts {{-yaxes volts} {-y2axes amps} {-y2axes x} {-y2axes {}} {-y2axes {volts volts}}} {
+            lappend result [catch {.tg track configure voltage {*}$opts}]
+        }
+        lappend result [expr {$before eq [.tg track configure voltage]}] [.tg element cget v -mapy] \
+                [.tg yaxis use] [.tg y2axis use] [expr {[.tg track transform voltage 5 0] eq \
+                [.tg track transform voltage 5 0 -mapy volts]}]
+    } -cleanup {destroy .tg} -result {1 1 1 1 1 1 volts amps volts 1}
+
+    test trackgraph.axis.5.3 {secondary axes reserve space on the right or inverted top} -setup {
+        Create
+        .tg axis create aux -min 0 -max 100 -loose no -title Auxiliary
+        .tg track create extra -y2axes aux
+    } -body {
+        set result {}
+        foreach inverted {0 1} {
+            .tg configure -invertxy $inverted
+            .tg axis configure aux -hide yes
+            update
+            lassign [.tg track bbox extra] l t r b
+            .tg axis configure aux -hide no
+            update
+            lassign [.tg track bbox extra] left top right bottom
+            lappend result [expr {$inverted ? $top > $t : $right < $r}]
+        }
+        .tg track delete extra
+        lappend result [.tg y2axis use]
+    } -cleanup {destroy .tg} -result {1 1 {}}
+
     cleanupTests
 }
 namespace delete ::trackgraph.axis
