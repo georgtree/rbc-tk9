@@ -265,6 +265,21 @@ The toolbar frame still exists in context-menu mode but is neither populated nor
 toolbar still follows -toolbarside; both control surfaces operate on the same graph and crosshair settings\&.
 Right-click cancels an active zoom or pan before it can open the menu\&.
 .PP
+Use -axislabelcommand to customize individual axis labels in the toolbar and context
+autoscale menus\&. When building a submenu, the widget calls the prefix at global scope
+with the graph pathname and the RBC axis name\&. An empty prefix or result uses the name\&.
+Labels may repeat\&. Each command still targets the original axis\&. The single-axis shortcuts
+retain their dimension or track labels\&.
+.PP
+.RS 4n
+.nf
+proc axisLabel {graph axis} {
+    return [$graph axis cget $axis -title]
+}
+\&.gtb configure -axislabelcommand axisLabel
+.fi
+.RE
+.PP
 The default -menupostcommand {} uses Tk's native popup\&. To use a different presenter, supply a Tcl
 command prefix at creation or with configure\&. The package calls the prefix at global scope as
 prefix menu rootX rootY -onclose callback\&. The coordinates are screen pixels\&. The presenter may return
@@ -1212,6 +1227,9 @@ Initial Tk image overrides for toolbar buttons\&.
 -controlmode mode
 Selects the user-interface control surface\&. Must be toolbar, contextmenu, or both\&. The default is both\&.
 .TP
+-axislabelcommand prefix
+Optional label provider for autoscale axis choices\&.
+.TP
 -menupostcommand prefix
 Presenter for the graph context menu\&. Defaults to the native popup\&.
 .TP
@@ -1338,6 +1356,9 @@ Readable, writable\&. Persistent click cycle: show-active-hide, show-hide, or sh
 .TP
 -autoscale
 Readable, writable\&. Boolean controlling the autoscale menus and toolbar button\&.
+.TP
+-axislabelcommand
+Readable, writable\&. Called with graph axis for each individual axis menu entry\&. Defaults to the RBC name\&.
 .TP
 -buttonimages
 Readable, writable\&. Dictionary of application-owned Tk image names keyed by export, reset, previous, crosshairs, and autoscale\&. An empty value selects the built-in SVG\&. Querying returns all five keys\&. Partial updates preserve other overrides\&.

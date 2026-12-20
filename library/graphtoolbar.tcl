@@ -199,6 +199,19 @@ namespace eval ::rbc::graphtoolbar {
         toolbar still follows `-toolbarside`; both control surfaces operate on the same graph and crosshair settings.
         Right-click cancels an active zoom or pan before it can open the menu.
 
+        Use `-axislabelcommand` to customize individual axis labels in the toolbar and context
+        autoscale menus. When building a submenu, the widget calls the prefix at global scope
+        with the graph pathname and the RBC axis name. An empty prefix or result uses the name.
+        Labels may repeat. Each command still targets the original axis. The single-axis shortcuts
+        retain their dimension or track labels.
+
+        ```tcl
+        proc axisLabel {graph axis} {
+            return [$graph axis cget $axis -title]
+        }
+        .gtb configure -axislabelcommand axisLabel
+        ```
+
         The default `-menupostcommand {}` uses Tk's native popup. To use a different presenter, supply a Tcl
         command prefix at creation or with `configure`. The package calls the prefix at global scope as
         `prefix menu rootX rootY -onclose callback`. The coordinates are screen pixels. The presenter may return
@@ -1182,6 +1195,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 -buttonimages dictionary - Initial Tk image overrides for toolbar buttons.
                 -controlmode mode - Selects the user-interface control surface. Must be `toolbar`, `contextmenu`, or\
                  `both`. The default is `both`.
+                -axislabelcommand prefix - Optional label provider for autoscale axis choices.
                 -menupostcommand prefix - Presenter for the graph context menu. Defaults to the native popup.
                 -type type - Selects the embedded RBC widget. Must be `graph`, `barchart`, `stripchart`,
                  `polar`, or `trackgraph`. The default is `graph`.
@@ -1247,6 +1261,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 }
                 -controlmode {
                     Read-only control surface: `toolbar`, `contextmenu`, or `both` (default).
+                }
+                -axislabelcommand {
+                    Called with `graph axis` for each individual axis menu entry. Defaults to the RBC name.
                 }
                 -menupostcommand {
                     Command prefix receiving `menu rootX rootY -onclose callback`. An empty prefix uses `tk_popup`.
@@ -1642,6 +1659,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set coordmark $value
     }
+    property axislabelcommand -set {
+        llength $value
+        set axislabelcommand $value
+    }
     property menupostcommand -set {
         llength $value
         set menupostcommand $value
@@ -1967,7 +1988,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             crosshairsclosestopts crosshairsopts crosshairsbarlineopts CrosshairsMarkerInfo pointeropts closestcommand\
             CrosshairsSelector ClosestCoordSelector CrosshairsRefreshAfter CrosshairsRefreshTag CrosshairsRefreshTop\
             CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted\
-            menupostcommand ContextMenuSerial ContextMenuIdle NativeMenuSerial\
+            axislabelcommand menupostcommand ContextMenuSerial ContextMenuIdle NativeMenuSerial\
             InteractionOptions RuntimeReady ContextControls HistoryTransaction
 
     classmethod unknown {w args} {
@@ -2003,6 +2024,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             {-width= -default 800}
             {-height= -default 600}
             {-buttonimages= -type dict -default {}}
+            {-axislabelcommand= -type list -default {}}
             {-menupostcommand= -type list -default {}}
             {-controlmode= -default both -enum {toolbar contextmenu both}}
             {-type= -default graph -enum {graph barchart stripchart polar trackgraph}}
@@ -2068,6 +2090,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set ControlMode [dict get $arguments controlmode]
         set ContextMenuSerial 0
         set ContextMenuIdle {}
+        my configure -axislabelcommand [dict get $arguments axislabelcommand]
         my configure -menupostcommand [dict get $arguments menupostcommand]
         set ActiveLegendMode [dict get $arguments activelegendmode]
         set currentNamespace [namespace current]
@@ -3251,7 +3274,14 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set axisMenu [menu $menu.axes[llength [winfo children $menu]] -tearoff no]
         $menu add cascade -label $label -menu $axisMenu
         foreach axis $axes {
-            my AddAutoscaleCommand $axisMenu $axis [list $axis]
+            set text {}
+            if {[llength $axislabelcommand]} {
+                set text [uplevel #0 [list {*}$axislabelcommand $Subwidgets(graph) $axis]]
+            }
+            if {$text eq {}} {
+                set text $axis
+            }
+            my AddAutoscaleCommand $axisMenu $text [list $axis]
         }
     }
     method AddAutoscaleCommand {menu label axes} {

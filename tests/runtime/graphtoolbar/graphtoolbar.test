@@ -6510,6 +6510,41 @@ test graphtoolbar.195.2 {autoscale offers secondary axes on their owning track} 
     destroy $widget
 } -result {{{command volts} {command power}} {} 1}
 
+test graphtoolbar.195.3 {axis labels refresh on post and leave the target untouched} -setup {
+    set prefix [list apply {{key graph axis} {return [$graph axis cget $axis $key]}} -title]
+    set widget [graphtoolbar .gtb -autoscale -axislabelcommand $prefix]
+    set graph [$widget subwidget graph]
+    set menu [$widget subwidget autoscaleMenu]
+    $graph axis configure y -min 1 -max 9
+    $graph axis configure y2 -hide false -min 1 -max 7 -title {Output [V]}
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    set choices [$menu entrycget {Autoscale Y} -menu]
+    set result [list [MenuDescription $choices]]
+    $choices invoke 1
+    lappend result [$graph axis cget y2 -max] [$graph axis cget y -max]
+    $widget configure -axislabelcommand {}
+    uplevel #0 [$menu cget -postcommand]
+    lappend result [MenuDescription [$menu entrycget {Autoscale Y} -menu]]
+} -cleanup {
+    destroy $widget
+} -result {{{command y} {command {Output [V]}}} {} 9 {{command y} {command y2}}}
+
+test graphtoolbar.195.4 {duplicate track labels still resolve to distinct axis IDs} -setup {
+    lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
+    set menu [[$widget subwidget contextMenu] entrycget Autoscale -menu]
+    $graph axis create power -min 1 -max 5
+    $graph track configure upper -y2axes power
+    $widget configure -axislabelcommand [list apply {{graph axis} {return Signal}}]
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    set choices [[$menu entrycget {Autoscale Y} -menu] entrycget upper -menu]
+    $choices invoke 1
+    list [MenuDescription $choices] [$graph axis cget power -max] [$graph axis cget volts -max]
+} -cleanup {
+    destroy $widget
+} -result {{{command Signal} {command Signal}} {} 1}
+
 test graphtoolbar.196.1 {empty trackgraph disables all three autoscale choices} -setup {
     set widget [graphtoolbar .gtb -type trackgraph -autoscale]
     set menu [$widget subwidget autoscaleMenu]
