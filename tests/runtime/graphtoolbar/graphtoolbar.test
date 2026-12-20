@@ -6545,6 +6545,81 @@ test graphtoolbar.195.4 {duplicate track labels still resolve to distinct axis I
     destroy $widget
 } -result {{{command Signal} {command Signal}} {} 1}
 
+test graphtoolbar.195.5 {current and zoom markers resolve live labels and retain original mappings} \
+        -constraints {isInteractive isCrosshairs isZoom} -setup {
+    set savedPointer [winfo pointerxy .]
+    set widget [graphtoolbar .gtb {*}$winSize -crosshairs -crosshairsmode current -coordmark axis\
+            -zoom -zoommod {Any-} -zoommark -axislabelcommand [list apply {{graph axis} {
+                return [$graph axis cget $axis -title]
+            }}]]
+    pack $widget -fill both -expand yes
+    set graph [$widget subwidget graph]
+    $graph axis configure x -min 0 -max 10 -title {}
+    $graph axis configure y -min 0 -max 10 -title {Drain [V]}
+} -body {
+    WaitForWindow $graph
+    set x [$graph axis transform x 3]
+    set y [$graph axis transform y 4]
+    MoveCrosshairsPointer $graph $x $y
+    sleep $defaultDelay
+    set text [$graph marker cget gtbCrosshairsText -text]
+    set result [list [regexp {^x\(h\)=} $text] [expr {[string first {Drain [V](v)=} $text] >= 0}]]
+    $graph axis configure y -title {Voltage}
+    update
+    GenerateGraphEvent $graph <ButtonPress-1> $x $y $defaultDelay
+    GenerateGraphEvent $graph <Motion> [$graph axis transform x 7] [$graph axis transform y 8] $defaultDelay
+    foreach marker {gtbZoomText_A gtbZoomText_B} {
+        lappend result [expr {[string first {Voltage(v)=} [$graph marker cget $marker -text]] >= 0}]\
+                [$graph marker cget $marker -mapx] [$graph marker cget $marker -mapy]
+    }
+    set result
+} -cleanup {
+    destroy $widget
+    RestorePointer $savedPointer
+} -result {1 1 1 x y 1 x y}
+
+test graphtoolbar.195.6 {closest marker labels and numeric formatters follow the mapped secondary axes} -setup {
+    set widget [graphtoolbar .gtb -axislabelcommand [list apply {{graph axis} {
+        return [dict get {samples Time gain {Power [W]}} $axis]
+    }}]]
+    set graph [$widget subwidget graph]
+    $graph axis create samples
+    $graph axis create gain -command [list apply {{graph value} {return "P:$value"}}]
+    $graph x2axis use samples
+    $graph y2axis use gain
+    $graph element create signal -label Output -mapx samples -mapy gain -data {1 2 3 4}
+    set ns [info object namespace $widget]
+} -body {
+    set options {-formatx .1f -formaty .1f}
+    set command [list my ClosestAxisMarkerText signal 1 2 $options]
+    set result [split [namespace eval $ns $command] \n]
+    $widget configure -axislabelcommand {}
+    lappend result {*}[lrange [split [namespace eval $ns $command] \n] 1 end]
+} -cleanup {
+    destroy $widget
+} -result {Output Time(h)=1.0 {Power [W](v)=P:2} samples(h)=1.0 gain(v)=P:2}
+
+test graphtoolbar.195.7 {polar and Smith axis semantics take precedence over display labels} -body {
+    set result {}
+    foreach mode {polar smith} {
+        set widget [graphtoolbar .gtb -type polar -representation $mode\
+                -axislabelcommand [list apply {{graph axis} {return "label-$axis"}}]]
+        set graph [$widget subwidget graph]
+        $graph element create signal -data {0.2 0.4}
+        $graph axis create aux
+        $graph y2axis use aux
+        set ns [info object namespace $widget]
+        lappend result [namespace eval $ns {my AxisMarkerName x x}] [namespace eval $ns {my AxisMarkerName y y}]\
+                [namespace eval $ns {my AxisMarkerName aux y}]
+        set text [namespace eval $ns {my ClosestAxisMarkerText signal 0.2 0.4 {-formatx .1f -formaty .1f}}]
+        lappend result {*}[lrange [split $text \n] 1 end]
+        destroy $widget
+    }
+    set result
+} -cleanup {
+    destroy .gtb
+} -result {real imag label-aux real(h)=0.2 imag(v)=0.4 real imag label-aux real(h)=0.2 imag(v)=0.4}
+
 test graphtoolbar.196.1 {empty trackgraph disables all three autoscale choices} -setup {
     set widget [graphtoolbar .gtb -type trackgraph -autoscale]
     set menu [$widget subwidget autoscaleMenu]

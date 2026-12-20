@@ -265,11 +265,20 @@ The toolbar frame still exists in context-menu mode but is neither populated nor
 toolbar still follows -toolbarside; both control surfaces operate on the same graph and crosshair settings\&.
 Right-click cancels an active zoom or pan before it can open the menu\&.
 .PP
-Use -axislabelcommand to customize individual axis labels in the toolbar and context
-autoscale menus\&. When building a submenu, the widget calls the prefix at global scope
-with the graph pathname and the RBC axis name\&. An empty prefix or result uses the name\&.
-Labels may repeat\&. Each command still targets the original axis\&. The single-axis shortcuts
-retain their dimension or track labels\&.
+Use -axislabelcommand to customize individual axis labels in autoscale menus, current
+crosshair readouts, closest-point annotations and rectangle zoom corner markers\&.
+The prefix runs at global scope with the graph pathname and the RBC axis name\&.
+An empty prefix or result uses the original name\&. Keep the callback inexpensive because
+axis markers request fresh labels during pointer motion\&.
+.PP
+Labels affect only the displayed text\&. They may repeat\&. Menu actions, marker mappings,
+value formatters and coordinate transforms still use the original axes\&. Single-axis
+autoscale shortcuts retain their dimension or track labels\&.
+.PP
+Marker labels apply in axis mode (-coordmark axis or -coordclosestmark axis)\&.
+Polar and Smith grid coordinates and closest points on polar elements keep real and
+imag\&. Auxiliary axes can use custom labels\&. Other coordinate representations and
+custom closest-point callbacks retain their own formatting\&.
 .PP
 .RS 4n
 .nf
@@ -1228,7 +1237,7 @@ Initial Tk image overrides for toolbar buttons\&.
 Selects the user-interface control surface\&. Must be toolbar, contextmenu, or both\&. The default is both\&.
 .TP
 -axislabelcommand prefix
-Optional label provider for autoscale axis choices\&.
+Optional axis label provider for autoscale menus and coordinate markers\&.
 .TP
 -menupostcommand prefix
 Presenter for the graph context menu\&. Defaults to the native popup\&.
@@ -1358,7 +1367,7 @@ Readable, writable\&. Persistent click cycle: show-active-hide, show-hide, or sh
 Readable, writable\&. Boolean controlling the autoscale menus and toolbar button\&.
 .TP
 -axislabelcommand
-Readable, writable\&. Called with graph axis for each individual axis menu entry\&. Defaults to the RBC name\&.
+Readable, writable\&. Called with graph axis for individual autoscale entries and axis-mode current, closest-point and zoom markers\&. An empty result uses the RBC axis name\&.
 .TP
 -buttonimages
 Readable, writable\&. Dictionary of application-owned Tk image names keyed by export, reset, previous, crosshairs, and autoscale\&. An empty value selects the built-in SVG\&. Querying returns all five keys\&. Partial updates preserve other overrides\&.

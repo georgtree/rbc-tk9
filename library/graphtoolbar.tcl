@@ -199,11 +199,20 @@ namespace eval ::rbc::graphtoolbar {
         toolbar still follows `-toolbarside`; both control surfaces operate on the same graph and crosshair settings.
         Right-click cancels an active zoom or pan before it can open the menu.
 
-        Use `-axislabelcommand` to customize individual axis labels in the toolbar and context
-        autoscale menus. When building a submenu, the widget calls the prefix at global scope
-        with the graph pathname and the RBC axis name. An empty prefix or result uses the name.
-        Labels may repeat. Each command still targets the original axis. The single-axis shortcuts
-        retain their dimension or track labels.
+        Use `-axislabelcommand` to customize individual axis labels in autoscale menus, current
+        crosshair readouts, closest-point annotations and rectangle zoom corner markers.
+        The prefix runs at global scope with the graph pathname and the RBC axis name.
+        An empty prefix or result uses the original name. Keep the callback inexpensive because
+        axis markers request fresh labels during pointer motion.
+
+        Labels affect only the displayed text. They may repeat. Menu actions, marker mappings,
+        value formatters and coordinate transforms still use the original axes. Single-axis
+        autoscale shortcuts retain their dimension or track labels.
+
+        Marker labels apply in axis mode (`-coordmark axis` or `-coordclosestmark axis`).
+        Polar and Smith grid coordinates and closest points on polar elements keep `real` and
+        `imag`. Auxiliary axes can use custom labels. Other coordinate representations and
+        custom closest-point callbacks retain their own formatting.
 
         ```tcl
         proc axisLabel {graph axis} {
@@ -1195,7 +1204,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 -buttonimages dictionary - Initial Tk image overrides for toolbar buttons.
                 -controlmode mode - Selects the user-interface control surface. Must be `toolbar`, `contextmenu`, or\
                  `both`. The default is `both`.
-                -axislabelcommand prefix - Optional label provider for autoscale axis choices.
+                -axislabelcommand prefix - Optional axis label provider for autoscale menus and coordinate markers.
                 -menupostcommand prefix - Presenter for the graph context menu. Defaults to the native popup.
                 -type type - Selects the embedded RBC widget. Must be `graph`, `barchart`, `stripchart`,
                  `polar`, or `trackgraph`. The default is `graph`.
@@ -1263,7 +1272,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     Read-only control surface: `toolbar`, `contextmenu`, or `both` (default).
                 }
                 -axislabelcommand {
-                    Called with `graph axis` for each individual axis menu entry. Defaults to the RBC name.
+                    Called with `graph axis` for individual autoscale entries and axis-mode current,
+                    closest-point and zoom markers. An empty result uses the RBC axis name.
                 }
                 -menupostcommand {
                     Command prefix receiving `menu rootX rootY -onclose callback`. An empty prefix uses `tk_popup`.
@@ -3274,15 +3284,21 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set axisMenu [menu $menu.axes[llength [winfo children $menu]] -tearoff no]
         $menu add cascade -label $label -menu $axisMenu
         foreach axis $axes {
-            set text {}
-            if {[llength $axislabelcommand]} {
-                set text [uplevel #0 [list {*}$axislabelcommand $Subwidgets(graph) $axis]]
-            }
-            if {$text eq {}} {
-                set text $axis
-            }
-            my AddAutoscaleCommand $axisMenu $text [list $axis]
+            my AddAutoscaleCommand $axisMenu [my AxisDisplayLabel $axis] [list $axis]
         }
+    }
+    method AxisDisplayLabel {axis} {
+        # Resolve a display label when building an autoscale menu or formatting axis coordinates.
+        #  axis - Original RBC axis name.
+        #
+        # Returns: The callback result, falling back to the axis name for an empty prefix or result.
+        if {[llength $axislabelcommand]} {
+            set text [uplevel #0 [list {*}$axislabelcommand $Subwidgets(graph) $axis]]
+            if {$text ne {}} {
+                return $text
+            }
+        }
+        return $axis
     }
     method AddAutoscaleCommand {menu label axes} {
         # Adds one action for the supplied axes, disabled when there are no eligible axes.
@@ -4033,12 +4049,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #  axis - RBC axis name.
         #  dimension - `x` or `y`.
         #
-        # Polar/Smith grid axes are displayed as `real` and `imag`; auxiliary axes retain their actual RBC axis names.
+        # Polar/Smith grid axes are displayed as `real` and `imag`; auxiliary axes use the display label callback.
         #
         # Returns: Display name.
         set graph $Subwidgets(graph)
         if {$GraphType ne {polar}} {
-            return $axis
+            return [my AxisDisplayLabel $axis]
         }
         switch -- $dimension {
             x {
@@ -4057,11 +4073,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 return -code error "unknown axis dimension '$dimension': must be x or y"
             }
         }
-        #
-        # An auxiliary visible axis which is not part of the specialized
-        # Polar/Smith grid retains its real axis name.
-        #
-        return $axis
+        return [my AxisDisplayLabel $axis]
     }
 
     method FormatComplexMarkerValue {name value formatReal formatImag {unit {}}} {
@@ -5338,8 +5350,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #  yValue - selected Y value.
         #  options - crosshair marker options.
         #
-        # PolarElement Cartesian axes receive semantic `real`/`imag` names; ordinary elements retain their actual
-        # mapped axis names.
+        # PolarElement Cartesian axes receive semantic `real`/`imag` names. Other elements use display
+        # labels for their mapped axes. Value formatting always receives the original axis names.
         #
         # Returns: Marker text.
         set graph $Subwidgets(graph)
@@ -5355,14 +5367,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # In Smith representation:
         #     x/y = real/imaginary components of Gamma.
         #
-        # Other element types retain their actual RBC axis names.
-        #
         if {($GraphType eq {polar}) && ([$graph element type $element] eq {PolarElement})} {
             set xName real
             set yName imag
         } else {
-            set xName $mapx
-            set yName $mapy
+            set xName [my AxisDisplayLabel $mapx]
+            set yName [my AxisDisplayLabel $mapy]
         }
         set xText [my ClosestAxisFormattedValue $mapx $xValue [dict get $options -formatx]]
         set yText [my ClosestAxisFormattedValue $mapy $yValue [dict get $options -formaty]]
