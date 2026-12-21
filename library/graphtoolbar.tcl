@@ -128,6 +128,14 @@ namespace eval ::rbc::graphtoolbar {
         is horizontal. Point selection and separator dragging follow the columns. Window markers retain ordinary
         graph overlap behaviour.
 
+        For vector exports, use `exportform info` while the modal dialog is open. The draft
+        belongs to this toolbar. A failed accept keeps it available for correction. The native
+        PNG file picker has no intermediate settings form.
+
+        Use `cursor coordinates x y` for live axis values at graph-local pixels or `cursor closest x y`
+        for the nearest element. Neither query moves the pointer. `cursor set x y` displays the configured
+        tool. Read it with `cursor info` or dismiss it with `cursor clear`. Mouse motion resumes tracking.
+
         Show a local legend with `$g track legend voltage configure -hide no`. Active-legend bindings are added
         for tracks created after the toolbar, once graph changes are displayed. Existing nonempty custom local
         bindings are preserved. Box zoom and pan do not start over local legend rectangles, and coordinate
@@ -1985,8 +1993,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
     }
     variable PsData ZoomInfo ZoomMod zoomtitle ZoomMark zoomtitleopts zoomboxopts zoommarkopts ZoomTransientChecks\
             zoommarkboxopts GraphType coordmark coordclosestmark crosshairsmode PanInfo PanTransientChecks ControlMode\
-            ActiveLegendMode ExportData CrosshairsSelector crosshairsmarkopts crosshairsmarkboxopts\
-            crosshairsclosestopts crosshairsopts crosshairsbarlineopts CrosshairsMarkerInfo pointeropts closestcommand\
+            ActiveLegendMode ExportFormat ExportData CrosshairsSelector crosshairsmarkopts crosshairsmarkboxopts\
+            crosshairsclosestopts crosshairsopts crosshairsbarlineopts CursorOverride CrosshairsMarkerInfo pointeropts closestcommand\
             CrosshairsSelector ClosestCoordSelector CrosshairsRefreshAfter CrosshairsRefreshTag CrosshairsRefreshTop\
             CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted\
             axislabelcommand menupostcommand ContextMenuSerial ContextMenuIdle NativeMenuSerial\
@@ -2260,6 +2268,116 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set menu [menu $parent.custom[incr CustomControlSerial] -tearoff no {*}$args]
         $parent add cascade -label $label -menu $menu
         return $menu
+    }
+    method cursor {operation args} {
+        # Inspect graph-local pixels or display the current crosshair tool without moving the pointer.
+        #  operation - coordinates, closest, set, info or clear.
+        #  args - Integer x and y for coordinates, closest and set. Closest accepts -halo and -interpolate.
+        #
+        # Synopsis: coordinates x y
+        # Synopsis: closest x y ?-halo pixels? ?-interpolate boolean?
+        # Synopsis: set x y
+        # Synopsis: info
+        # Synopsis: clear
+        #
+        # Set overrides physical pointer tracking until motion or a mode change. Clear hides the
+        # tool until motion. Coordinates include pixel, track and a list of axis records with
+        # id, label, dimension and value. Info also provides mode and the nearest hit in closest
+        # mode. Closest returns the native hit dictionary. A miss or a track gap returns empty.
+        set graph $Subwidgets(graph)
+        switch -- $operation {
+            clear - info {
+                if {[llength $args]} {
+                    error "Unexpected arguments to cursor $operation"
+                }
+                if {$operation eq {clear}} {
+                    set CursorOverride {}
+                    $graph crosshairs off
+                    my DeleteCrosshairsMarkers
+                    return
+                }
+                if {![dict get $InteractionOptions crosshairs] || $crosshairsmode eq {disabled}} {
+                    return
+                }
+                if {[info exists CursorOverride]} {
+                    if {$CursorOverride eq {}} {
+                        return
+                    }
+                    lassign $CursorOverride x y
+                } else {
+                    lassign [winfo pointerxy $graph] X Y
+                    if {[winfo containing $X $Y] ne $graph} {
+                        return
+                    }
+                    set x [expr {$X - [winfo rootx $graph]}]
+                    set y [expr {$Y - [winfo rooty $graph]}]
+                }
+            }
+            coordinates - set - closest {
+                set spec {
+                    {x -type integer}
+                    {y -type integer}
+                }
+                if {$operation eq {closest}} {
+                    lappend spec {-halo= -type integer} {-interpolate= -type boolean}
+                }
+                set opts [argparse -exact -inline -pfirst $spec $args]
+                set x [dict get $opts x]
+                set y [dict get $opts y]
+                if {[dict exists $opts halo] && [dict get $opts halo] < 0} {
+                    error {Expected a nonnegative halo}
+                }
+            }
+            default {
+                error {Expected coordinates, closest, set, info or clear}
+            }
+        }
+        set track [my TrackAt $x $y]
+        if {![$graph inside $x $y] || ($GraphType eq {trackgraph} && $track eq {})} {
+            if {$operation eq {set}} {
+                error {Point outside the plot area}
+            }
+            return
+        }
+        if {$operation eq {closest}} {
+            set search [dict merge $crosshairsclosestopts $opts]
+            set halo [dict get $search halo]
+            set interpolate [dict get $search interpolate]
+            if {[$graph element closest $x $y hit -along both -halo $halo -interpolate $interpolate]} {
+                return [array get hit]
+            }
+            return
+        }
+        set axes {}
+        foreach dimension {x y} pixel [my WidgetToAxisPixels $x $y] {
+            foreach id [my InteractionAxes $dimension $track] {
+                lappend axes [dict create id $id label [my AxisDisplayLabel $id] dimension $dimension \
+                        value [$graph axis invtransform $id $pixel]]
+            }
+        }
+        set result [dict create pixel [list $x $y] track $track axes $axes]
+        if {$operation eq {coordinates}} {
+            return $result
+        }
+        if {$operation eq {set}} {
+            if {![dict get $InteractionOptions crosshairs] || $crosshairsmode eq {disabled}} {
+                error {Crosshairs are disabled}
+            }
+            set hide [expr {$crosshairsmode eq {closest} && [dict get $crosshairsclosestopts hide]}]
+            if {!$hide} {
+                $graph crosshairs on
+            }
+            my CrosshairsMotion $graph $x $y $hide
+            if {[info exists CrosshairsMarkerInfo]} {
+                my CrosshairsMarkerMotion $graph $x $y {*}$CrosshairsMarkerInfo
+            }
+            set CursorOverride [list $x $y]
+        }
+        dict set result mode $crosshairsmode
+        if {$crosshairsmode eq {closest}} {
+            dict set result closest [my cursor closest $x $y]
+        }
+        return $result
     }
     method crosshairs {operation args} {
         # Inspect or update crosshair settings as one validated batch.
@@ -4835,6 +4953,9 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                 my DeleteCrosshairsMarkers
                 return
             }
+            if {[info exists CursorOverride]} {
+                return
+            }
             lassign [winfo pointerxy $graph] rootX rootY
             set x [expr {$rootX - [winfo rootx $graph]}]
             set y [expr {$rootY - [winfo rooty $graph]}]
@@ -4891,6 +5012,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             return
         }
         if {![my CheckBindTagExistence $graph [my BindTagName crosshairs-marker]]} {
+            return
+        }
+        if {[info exists CursorOverride]} {
+            if {$CursorOverride ne {}} {
+                my RefreshCrosshairsMarker {*}$CursorOverride
+            }
             return
         }
         lassign [winfo pointerxy $graph] rootX rootY
@@ -5035,6 +5162,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Existing enhanced crosshair marker graphics are removed before moving the hairs.
         #
         # Returns: Nothing.
+        if {[info exists CursorOverride]} {
+            unset CursorOverride
+            if {!$hide} {
+                $graph crosshairs on
+            }
+        }
         set markerNames [$graph marker names gtbCrosshairs*]
         $graph marker delete {*}$markerNames
         if {$GraphType eq {trackgraph}} {
@@ -5115,6 +5248,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set graph $Subwidgets(graph)
         set tagCrosshairs [my BindTagName crosshairs]
         set tagCrosshairsMarker [my BindTagName crosshairs-marker]
+        unset -nocomplain CursorOverride
         # A mode change invalidates any marker representation produced by
         # the previous mode. This is especially important when changing
         # from current/closest to none or disabled.
@@ -7383,6 +7517,108 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             return
         }
     }
+    method exportform {operation args} {
+        # Control the live modal vector export form for this toolbar.
+        #  operation - info, draft, reset, accept or cancel.
+        #  args - Optional dictionary for draft or optional destination path for accept.
+        #
+        # Synopsis: info
+        # Synopsis: draft ?changes?
+        # Synopsis: reset
+        # Synopsis: accept ?file?
+        # Synopsis: cancel
+        #
+        # Info returns format (ps, svg or pdf) and draft, or empty when closed. Draft keys are
+        # graph export option names without dashes. The form shares its variables with the actual
+        # controls. Reset rereads graph settings. Accept validates and exports, then closes on
+        # success. Omitting the file opens the native picker. Use an event callback during tkwait.
+        set top $Subwidgets(toolbarFrame).top
+        if {$operation ni {info draft reset accept cancel} ||
+                [llength $args] > ($operation in {draft accept})} {
+            error {Expected info, draft ?changes?, reset, accept ?file? or cancel}
+        }
+        if {![winfo exists $top] || ![info exists ExportFormat]} {
+            if {$operation in {info cancel}} {
+                return
+            }
+            error {No vector export dialog is open}
+        }
+        set graph $Subwidgets(graph)
+        set format $ExportFormat
+        if {$format eq {postscript}} {
+            upvar 0 PsData fields
+            set keys {center landscape maxpect decorations padx pady paperwidth paperheight width height colormode}
+            set suffix eps
+        } else {
+            upvar 0 ExportData fields
+            set keys {decorations embedfonts width height}
+            set suffix $format
+        }
+        switch -- $operation {
+            cancel {
+                destroy $top
+                return
+            }
+            reset {
+                foreach key $keys {
+                    set fields($graph.$key) [$graph $format cget -$key]
+                }
+            }
+            draft {
+                if {[llength $args]} {
+                    set changes [lindex $args 0]
+                    foreach key [dict keys $changes] {
+                        if {$key ni $keys} {
+                            error "Unknown export field '$key'"
+                        }
+                    }
+                    dict for {key value} $changes {
+                        if {$key in {center landscape maxpect decorations embedfonts} &&
+                                [string is boolean -strict $value]} {
+                            set value [expr {!!$value}]
+                        }
+                        set fields($graph.$key) $value
+                    }
+                }
+            }
+            accept {
+                if {[llength $args]} {
+                    set path [lindex $args 0]
+                    if {$path eq {}} {
+                        error {Expected a destination file}
+                    }
+                } else {
+                    set path [tk_getSaveFile -parent $top -initialfile snapshot.$suffix]
+                    if {$path eq {}} {
+                        return
+                    }
+                }
+                set old {}
+                try {
+                    foreach key $keys {
+                        dict set old -$key [$graph $format cget -$key]
+                        $graph $format configure -$key $fields($graph.$key)
+                    }
+                    $graph $format output $path
+                } on error {message options} {
+                    dict for {key value} $old {
+                        $graph $format configure $key $value
+                    }
+                    return -options $options $message
+                }
+                destroy $top
+                return $path
+            }
+        }
+        set draft {}
+        foreach key $keys {
+            dict set draft $key $fields($graph.$key)
+        }
+        if {$operation eq {info}} {
+            return [dict create format [expr {$format eq {postscript} ? "ps" : $format}] draft $draft]
+        }
+        return $draft
+    }
     method PostScriptDialog {} {
         # Opens the graphtoolbar PostScript configuration dialog.
         #
@@ -7402,6 +7638,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set oldFocus [focus]
         toplevel $top
+        set ExportFormat postscript
         wm title $top {Postscript dialog}
         wm transient $top $parent
         wm protocol $top WM_DELETE_WINDOW [list destroy $top]
@@ -7487,10 +7724,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # Reset PostScript graph options to last saved ones.
         #
         # Returns: Nothing.
-        set graph $Subwidgets(graph)
-        foreach var {center landscape maxpect decorations padx pady paperwidth paperheight width height colormode} {
-            set PsData($graph.$var) [$graph postscript cget -$var]
-        }
+        my exportform reset
+        return
     }
     method PrintPostScript {} {
         # Applies values from the PostScript dialog and writes PostScript output.
@@ -7548,6 +7783,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set oldFocus [focus]
         toplevel $top
+        set ExportFormat $format
         wm title $top "$label dialog"
         wm transient $top $parent
         wm protocol $top WM_DELETE_WINDOW [list destroy $top]
@@ -7625,10 +7861,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         #  format - svg or pdf.
         #
         # Returns: Nothing.
-        set graph $Subwidgets(graph)
-        foreach var {decorations embedfonts width height} {
-            set ExportData($graph.$var) [$graph $format cget -$var]
-        }
+        my exportform reset
+        return
     }
     method PrintExport {format} {
         # Applies SVG or PDF dialog values and writes the selected output format.

@@ -17,6 +17,26 @@ rbc::graphtoolbar - Commands in namespace rbc::graphtoolbar
 .br
 \fBGRAPHTOOLBAROBJ crosshairs\fP \fIoperation ?settings?\fP
 .br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIcoordinates x y\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIclosest x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIset x y\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIinfo\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIclear\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIinfo\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIdraft ?changes?\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIreset\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIaccept ?file?\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIcancel\fP
+.br
 \fBGRAPHTOOLBAROBJ getAxisActiveScale\fP
 .br
 \fBGRAPHTOOLBAROBJ graph\fP \fI?graphCommand \&.\&.\&.?\fP
@@ -176,6 +196,14 @@ Track zoom boxes use clipped redraws, including when -zoomboxopts {-xor yes} sel
 With -invertxy yes, tracks become columns: shared X navigation is vertical and local Y navigation
 is horizontal\&. Point selection and separator dragging follow the columns\&. Window markers retain ordinary
 graph overlap behaviour\&.
+.PP
+For vector exports, use exportform info while the modal dialog is open\&. The draft
+belongs to this toolbar\&. A failed accept keeps it available for correction\&. The native
+PNG file picker has no intermediate settings form\&.
+.PP
+Use cursor coordinates x y for live axis values at graph-local pixels or cursor closest x y
+for the nearest element\&. Neither query moves the pointer\&. cursor set x y displays the configured
+tool\&. Read it with cursor info or dismiss it with cursor clear\&. Mouse motion resumes tracking\&.
 .PP
 Show a local legend with $g track legend voltage configure -hide no\&. Active-legend bindings are added
 for tracks created after the toolbar, once graph changes are displayed\&. Existing nonempty custom local
@@ -1217,6 +1245,12 @@ Appends an application button to the toolbar\&.
 crosshairs
 Inspect or update crosshair settings as one validated batch\&.
 .TP
+cursor
+Inspect graph-local pixels or display the current crosshair tool without moving the pointer\&.
+.TP
+exportform
+Control the live modal vector export form for this toolbar\&.
+.TP
 getAxisActiveScale
 Returns axes currently enabled for interactive scale toggling\&. List of axis names carrying the graphtoolbar active-scale binding tag\&.
 .TP
@@ -1625,6 +1659,76 @@ enable flag, annotation styles and navigation history unchanged\&.
 \fBReturn value\fR
 .PP
 Supported format names for formats, otherwise the complete settings dictionary\&.
+.PP
+.RS -4n
+\fBcursor\fR (::rbc::graphtoolbar::graphtoolbar)
+.RE
+.PP
+Inspect graph-local pixels or display the current crosshair tool without moving the pointer\&.
+.RS 4n
+\fBGRAPHTOOLBAROBJ cursor\fP \fIcoordinates x y\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIclosest x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIset x y\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIinfo\fP
+.br
+\fBGRAPHTOOLBAROBJ cursor\fP \fIclear\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Coordinates, closest, set, info or clear\&.
+.TP
+args
+Integer x and y for coordinates, closest and set\&. Closest accepts -halo and -interpolate\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Set overrides physical pointer tracking until motion or a mode change\&. Clear hides the
+tool until motion\&. Coordinates include pixel, track and a list of axis records with
+id, label, dimension and value\&. Info also provides mode and the nearest hit in closest
+mode\&. Closest returns the native hit dictionary\&. A miss or a track gap returns empty\&.
+.PP
+.RS -4n
+\fBexportform\fR (::rbc::graphtoolbar::graphtoolbar)
+.RE
+.PP
+Control the live modal vector export form for this toolbar\&.
+.RS 4n
+\fBGRAPHTOOLBAROBJ exportform\fP \fIinfo\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIdraft ?changes?\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIreset\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIaccept ?file?\fP
+.br
+\fBGRAPHTOOLBAROBJ exportform\fP \fIcancel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Info, draft, reset, accept or cancel\&.
+.TP
+args
+Optional dictionary for draft or optional destination path for accept\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Info returns format (ps, svg or pdf) and draft, or empty when closed\&. Draft keys are
+graph export option names without dashes\&. The form shares its variables with the actual
+controls\&. Reset rereads graph settings\&. Accept validates and exports, then closes on
+success\&. Omitting the file opens the native picker\&. Use an event callback during tkwait\&.
 .PP
 .RS -4n
 \fBgetAxisActiveScale\fR (::rbc::graphtoolbar::graphtoolbar)

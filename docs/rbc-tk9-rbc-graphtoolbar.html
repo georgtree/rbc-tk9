@@ -397,6 +397,8 @@
 <li class="toctree-l4"><a class="reference internal" href="#addcontextmenu"><code class="docutils literal notranslate"><span class="pre">addContextMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#addtoolbarbutton"><code class="docutils literal notranslate"><span class="pre">addToolbarButton</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acrosshairs"><code class="docutils literal notranslate"><span class="pre">crosshairs</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#cursor"><code class="docutils literal notranslate"><span class="pre">cursor</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#exportform"><code class="docutils literal notranslate"><span class="pre">exportform</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#getaxisactivescale"><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#graph"><code class="docutils literal notranslate"><span class="pre">graph</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#history"><code class="docutils literal notranslate"><span class="pre">history</span></code></a></li>
@@ -928,6 +930,12 @@ saved limits. Toolbar and context-menu modes share these behaviors, including <c
 With <code class="docutils literal notranslate"><span class="pre">-invertxy</span> <span class="pre">yes</span></code>, tracks become columns: shared X navigation is vertical and local Y navigation
 is horizontal. Point selection and separator dragging follow the columns. Window markers retain ordinary
 graph overlap behaviour.</p>
+<p>For vector exports, use <code class="docutils literal notranslate"><span class="pre">exportform</span> <span class="pre">info</span></code> while the modal dialog is open. The draft
+belongs to this toolbar. A failed accept keeps it available for correction. The native
+PNG file picker has no intermediate settings form.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">coordinates</span> <span class="pre">x</span> <span class="pre">y</span></code> for live axis values at graph-local pixels or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">closest</span> <span class="pre">x</span> <span class="pre">y</span></code>
+for the nearest element. Neither query moves the pointer. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">set</span> <span class="pre">x</span> <span class="pre">y</span></code> displays the configured
+tool. Read it with <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code> or dismiss it with <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">clear</span></code>. Mouse motion resumes tracking.</p>
 <p>Show a local legend with <code class="docutils literal notranslate"><span class="pre">$g</span> <span class="pre">track</span> <span class="pre">legend</span> <span class="pre">voltage</span> <span class="pre">configure</span> <span class="pre">-hide</span> <span class="pre">no</span></code>. Active-legend bindings are added
 for tracks created after the toolbar, once graph changes are displayed. Existing nonempty custom local
 bindings are preserved. Box zoom and pan do not start over local legend rectangles, and coordinate
@@ -1996,6 +2004,10 @@ the embedded graph.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acrosshairs"><span class="std std-ref">crosshairs</span></a></dt><dd><p>Inspect or update crosshair settings as one validated batch.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acursor"><span class="std std-ref">cursor</span></a></dt><dd><p>Inspect graph-local pixels or display the current crosshair tool without moving the pointer.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aexportform"><span class="std std-ref">exportform</span></a></dt><dd><p>Control the live modal vector export form for this toolbar.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"><span class="std std-ref">getAxisActiveScale</span></a></dt><dd><p>Returns axes currently enabled for interactive scale toggling. List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"><span class="std std-ref">graph</span></a></dt><dd><p>Forwards a command directly to the embedded RBC graph widget.</p>
@@ -2350,8 +2362,54 @@ enable flag, annotation styles and navigation history unchanged.</p>
 <p class="rubric">Return value</p>
 <p>Supported format names for formats, otherwise the complete settings dictionary.</p>
 </section>
+<section id="cursor">
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acursor"></span><span id="index-12"></span><span id="index-11"></span><h4><code class="docutils literal notranslate"><span class="pre">cursor</span></code><a class="headerlink" href="#cursor" title="Link to this heading"></a></h4>
+<p>Inspect graph-local pixels or display the current crosshair tool without moving the pointer.</p>
+<pre class="literal-block"><strong>GRAPHTOOLBAROBJ cursor</strong> <em>coordinates x y</em>
+<strong>GRAPHTOOLBAROBJ cursor</strong> <em>closest x y ?-halo pixels? ?-interpolate boolean?</em>
+<strong>GRAPHTOOLBAROBJ cursor</strong> <em>set x y</em>
+<strong>GRAPHTOOLBAROBJ cursor</strong> <em>info</em>
+<strong>GRAPHTOOLBAROBJ cursor</strong> <em>clear</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">operation</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Coordinates, closest, set, info or clear.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">args</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Integer x and y for coordinates, closest and set. Closest accepts -halo and -interpolate.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Set overrides physical pointer tracking until motion or a mode change. Clear hides the
+tool until motion. Coordinates include pixel, track and a list of axis records with
+id, label, dimension and value. Info also provides mode and the nearest hit in closest
+mode. Closest returns the native hit dictionary. A miss or a track gap returns empty.</p>
+</section>
+<section id="exportform">
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aexportform"></span><span id="index-14"></span><span id="index-13"></span><h4><code class="docutils literal notranslate"><span class="pre">exportform</span></code><a class="headerlink" href="#exportform" title="Link to this heading"></a></h4>
+<p>Control the live modal vector export form for this toolbar.</p>
+<pre class="literal-block"><strong>GRAPHTOOLBAROBJ exportform</strong> <em>info</em>
+<strong>GRAPHTOOLBAROBJ exportform</strong> <em>draft ?changes?</em>
+<strong>GRAPHTOOLBAROBJ exportform</strong> <em>reset</em>
+<strong>GRAPHTOOLBAROBJ exportform</strong> <em>accept ?file?</em>
+<strong>GRAPHTOOLBAROBJ exportform</strong> <em>cancel</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">operation</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Info, draft, reset, accept or cancel.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">args</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Optional dictionary for draft or optional destination path for accept.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Info returns format (ps, svg or pdf) and draft, or empty when closed. Draft keys are
+graph export option names without dashes. The form shares its variables with the actual
+controls. Reset rereads graph settings. Accept validates and exports, then closes on
+success. Omitting the file opens the native picker. Use an event callback during tkwait.</p>
+</section>
 <section id="getaxisactivescale">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"></span><span id="index-12"></span><span id="index-11"></span><h4><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code><a class="headerlink" href="#getaxisactivescale" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"></span><span id="index-16"></span><span id="index-15"></span><h4><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code><a class="headerlink" href="#getaxisactivescale" title="Link to this heading"></a></h4>
 <p>Returns axes currently enabled for interactive scale toggling.
 List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ getAxisActiveScale</strong></pre>
@@ -2360,7 +2418,7 @@ List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 </section>
 <section id="graph">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"></span><span id="index-13"></span><h4><code class="docutils literal notranslate"><span class="pre">graph</span></code><a class="headerlink" href="#graph" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"></span><span id="index-17"></span><h4><code class="docutils literal notranslate"><span class="pre">graph</span></code><a class="headerlink" href="#graph" title="Link to this heading"></a></h4>
 <p>Forwards a command directly to the embedded RBC graph widget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ graph</strong> <em>?graphCommand ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2379,7 +2437,7 @@ List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 <p>Result returned by the embedded graph command.</p>
 </section>
 <section id="history">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3ahistory"></span><span id="index-15"></span><span id="index-14"></span><h4><code class="docutils literal notranslate"><span class="pre">history</span></code><a class="headerlink" href="#history" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3ahistory"></span><span id="index-19"></span><span id="index-18"></span><h4><code class="docutils literal notranslate"><span class="pre">history</span></code><a class="headerlink" href="#history" title="Link to this heading"></a></h4>
 <p>Inspects or manages navigation history and external axis-change transactions.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ history</strong> <em>operation ?arg ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2399,7 +2457,7 @@ Transactions cover axis minimum, maximum, and logarithmic-scale settings.</p>
 <p>History data for get, its size for depth, a snapshot for begin, otherwise the new history depth.</p>
 </section>
 <section id="legend">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3alegend"></span><span id="index-16"></span><h4><code class="docutils literal notranslate"><span class="pre">legend</span></code><a class="headerlink" href="#legend" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3alegend"></span><span id="index-20"></span><h4><code class="docutils literal notranslate"><span class="pre">legend</span></code><a class="headerlink" href="#legend" title="Link to this heading"></a></h4>
 <p>Queries or changes an element’s coordinated legend and plot state.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ legend</strong> <em>operation element ?state?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2421,7 +2479,7 @@ The configured active-legend cycle applies to cycle, including when mouse legend
 <p>Persistent state for state/cycle; nothing for highlighting.</p>
 </section>
 <section id="names">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3anames"></span><span id="index-17"></span><h4><code class="docutils literal notranslate"><span class="pre">names</span></code><a class="headerlink" href="#names" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3anames"></span><span id="index-21"></span><h4><code class="docutils literal notranslate"><span class="pre">names</span></code><a class="headerlink" href="#names" title="Link to this heading"></a></h4>
 <p>Returns the names of all subwidgets created for this instance.
 List of subwidget names.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ names</strong></pre>
@@ -2433,7 +2491,7 @@ and <code class="docutils literal notranslate"><span class="pre">toolbarFrame</s
 List of subwidget names.</p>
 </section>
 <section id="setaxisactivescale">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-19"></span><span id="index-18"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-23"></span><span id="index-22"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
 <p>Configures interactive linear/logarithmic scale toggling for axes.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ setAxisActiveScale</strong> <em>axes ?-disabled? ?-event event? ?-background color?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2462,7 +2520,7 @@ finishes.</p>
 <p>Nothing.</p>
 </section>
 <section id="subwidget">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-21"></span><span id="index-20"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-25"></span><span id="index-24"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
 <p>Returns the Tk pathname of a named subwidget.
 Tk pathname of the requested subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ subwidget</strong> <em>name</em></pre>
@@ -2481,7 +2539,7 @@ In both mode, contextExportMenu identifies the separate context-menu export subm
 Tk pathname of the requested subwidget.</p>
 </section>
 <section id="view">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aview"></span><span id="index-22"></span><h4><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aview"></span><span id="index-26"></span><h4><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h4>
 <p>Queries or changes the displayed axis ranges through the shared navigation history.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ view</strong> <em>operation ?arg ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2500,7 +2558,7 @@ Each successful mutation records one undo step unless an external history transa
 <p>A state dictionary for get; otherwise the resulting state or the operation result.</p>
 </section>
 <section id="widgetcommand">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-24"></span><span id="index-23"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-28"></span><span id="index-27"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
 <p>Invokes a command on a named graphtoolbar subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ widgetcommand</strong> <em>subwidgetName ?command ...?</em></pre>
 <p class="rubric">Parameters</p>

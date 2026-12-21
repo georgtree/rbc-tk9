@@ -7424,6 +7424,54 @@ test graphtoolbar.235.3 {formats follow the representation, Smith grid and custo
     destroy $widget
 } -result {{axis gamma normalizedimpedance impedance normalizedadmittance admittance} custom normalizedadmittance {axis complex polar polardegrees} axis}
 
+test parity-7.1 {manual cursor reads live axis coordinates and closest results without moving the pointer} -setup {
+    set widget [graphtoolbar .gtb -interactive -controlmode contextmenu -crosshairsmode current]
+    pack $widget
+    set g [$widget subwidget graph]
+    $g element create signal -x {0 1 2} -y {0 1 2}
+    update
+    lassign [$g transform 1 1] x y
+    set x [expr {round($x)}]
+    set y [expr {round($y)}]
+} -body {
+    set a [$widget cursor set $x $y]
+    set result [list [dict get $a mode] [llength [dict get $a axes]] \
+            [dict get [$widget cursor closest $x $y] name] [expr {[$widget cursor info] eq $a}] \
+            [catch {$widget cursor set -20 -20}]]
+    $widget cursor clear
+    lappend result [$widget cursor info] [$g marker names gtbCrosshairs*]
+} -cleanup {
+    destroy $widget
+} -result {current 2 signal 1 1 {} {}}
+
+test parity-8.1 {export form changes are local to a live dialog and reset uses current options} -setup {
+    set widget [graphtoolbar .gtb -controlmode contextmenu]
+    pack $widget
+    update
+} -body {
+    set result {}
+    foreach format {PostScript SVG PDF} {
+        set ::formResult {}
+        after 0 [list apply {{bar} {
+            try {
+                set info [$bar exportform info]
+                set changed [$bar exportform draft {width 444}]
+                set ::formResult [list [dict get $info format] [dict get $changed width] \
+                        [catch {$bar exportform draft {width 222 bad 1}}] [dict get [$bar exportform draft] width] \
+                        [expr {[$bar exportform reset] eq [dict get $info draft]}]]
+            } finally {
+                $bar exportform cancel
+            }
+        }} $widget]
+        [$widget subwidget exportMenu] invoke $format...
+        lappend result $::formResult [$widget exportform info]
+    }
+    set result
+} -cleanup {
+    unset -nocomplain ::formResult
+    destroy $widget
+} -result {{ps 444 1 444 1} {} {svg 444 1 444 1} {} {pdf 444 1 444 1} {}}
+
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests
 }
