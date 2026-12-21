@@ -7363,6 +7363,67 @@ test graphtoolbar.234.3 {late callbacks cannot affect a later posting or a destr
     lappend result [catch {{*}$second $menu destroy}]
 } -cleanup {destroy .gtb} -result {true 0}
 
+test graphtoolbar.235.1 {runtime search changes rebuild the active motion bindings immediately} -setup {
+    set widget [graphtoolbar .gtb -interactive -crosshairsclosestopts {-halo 1 -interpolate no}]
+    set graph [$widget subwidget graph]
+    pack $widget
+    WaitForWindow $graph
+    $graph element create Signal -data {0 0 10 10}
+    $widget view set {x {-min 0 -max 10} y {-min 0 -max 10}}
+    update
+    lassign [$graph transform 5 5] x y
+} -body {
+    event generate $graph <Motion> -x $x -y $y
+    set result [list [$graph marker exists gtbCrosshairsClosestText]]
+    $widget configure -crosshairsclosestopts {-interpolate yes -hide no -halo 8}
+    event generate $graph <Motion> -x $x -y $y
+    lappend result [$graph marker exists gtbCrosshairsClosestText] [$graph crosshairs cget -hide]
+    $widget crosshairs set {interpolate false single false hide true}
+    event generate $graph <Motion> -x $x -y $y
+    lappend result [$graph marker names gtbCrosshairs*] [$graph crosshairs cget -hide] [$widget crosshairs get]
+} -cleanup {
+    destroy $widget
+} -result {0 1 0 {} 1 {mode closest format axis interpolate 0 halo 8 single 0 hide 1}}
+
+test graphtoolbar.235.2 {validate whole batches and emit one queued notification per effective edit} -setup {
+    set widget [graphtoolbar .gtb -type trackgraph -interactive -controlmode contextmenu]
+    set ::changes 0
+    bind $widget <<GraphtoolbarCrosshairsChanged>> {incr ::changes}
+    set initial [$widget crosshairs get]
+} -body {
+    set result [list [$widget crosshairs formats]]
+    foreach bad {{mode current format polar} {mode current halo -1} {single maybe} {halo 1.5} {bad key}} {
+        lappend result [catch {$widget crosshairs set $bad}]
+    }
+    lappend result [catch {$widget configure -crosshairsclosestopts {-halo 20 -hide bad}}] \
+            [expr {[$widget crosshairs get] eq $initial}]
+    $widget crosshairs set {mode current halo 0 single false}
+    $widget configure -crosshairsclosestopts {-single no}
+    lappend result $::changes
+    update
+    lappend result $::changes [expr {[$widget crosshairs reset] eq $initial}]
+    update
+    lappend result $::changes
+} -cleanup {
+    destroy $widget
+    unset ::changes
+} -result {axis 1 1 1 1 1 1 1 0 1 1 2}
+
+test graphtoolbar.235.3 {formats follow the representation, Smith grid and custom callback} -setup {
+    set widget [graphtoolbar .gtb -type polar -representation smith -smithgrid admittance -interactive]
+} -body {
+    set result [list [$widget crosshairs formats]]
+    $widget configure -closestcommand list
+    lappend result [lindex [$widget crosshairs formats] end]
+    $widget crosshairs set {format custom mode current}
+    lappend result [dict get [$widget crosshairs reset] format]
+    $widget graph configure -representation polar
+    $widget configure -closestcommand {}
+    lappend result [$widget crosshairs formats] [dict get [$widget crosshairs reset] format]
+} -cleanup {
+    destroy $widget
+} -result {{axis gamma normalizedimpedance impedance normalizedadmittance admittance} custom normalizedadmittance {axis complex polar polardegrees} axis}
+
 rbc::vector destroy ::xVec1 ::yVec1 ::xVec2 ::yVec2
 cleanupTests
 }

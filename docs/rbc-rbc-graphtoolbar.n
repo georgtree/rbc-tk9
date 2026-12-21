@@ -15,6 +15,8 @@ rbc::graphtoolbar - Commands in namespace rbc::graphtoolbar
 .br
 \fBGRAPHTOOLBAROBJ addToolbarButton\fP \fI?option value \&.\&.\&.?\fP
 .br
+\fBGRAPHTOOLBAROBJ crosshairs\fP \fIoperation ?settings?\fP
+.br
 \fBGRAPHTOOLBAROBJ getAxisActiveScale\fP
 .br
 \fBGRAPHTOOLBAROBJ graph\fP \fI?graphCommand \&.\&.\&.?\fP
@@ -488,7 +490,9 @@ enter the axis navigation history\&.
 .PP
 The hull emits <<GraphtoolbarViewChanged>> and <<GraphtoolbarHistoryChanged>> for toolbar-managed navigation
 and history updates\&. Their %d payload is a dictionary containing depth\&. Persistent legend changes emit
-<<GraphtoolbarLegendChanged>> with element and state keys\&. Events are queued, so applications should query
+<<GraphtoolbarLegendChanged>> with element and state keys\&. The hull emits
+<<GraphtoolbarCrosshairsChanged>> when crosshair settings or available formats change\&.
+Read the current settings with crosshairs get\&. Events are queued, so applications should query
 current state when handling them\&. Direct native graph changes require history push or a transaction to
 produce toolbar notifications\&.
 .SH "ZOOMING AND NAVIGATION"
@@ -673,6 +677,26 @@ none - show ordinary RBC crosshair lines without an annotation marker\&.
 disabled - disable both the lines and the annotation marker\&.
 .PP
 The default is closest\&.
+.PP
+Use the \fIcrosshairs\fP method to inspect or change the mode, closest format and search settings
+together\&. The set operation validates the entire dictionary before applying it\&. Changes to an
+active search take effect on the next motion without having to toggle modes\&. A posted context
+menu restores the new bindings on dismissal\&.
+.PP
+.RS 4n
+.nf
+set saved [\&.gtb crosshairs get]
+set formats [\&.gtb crosshairs formats]
+\&.gtb crosshairs set {mode closest format axis interpolate false halo 16 single true hide false}
+\&.gtb crosshairs set $saved
+\&.gtb crosshairs reset
+.fi
+.RE
+.PP
+The dictionary uses plain keys\&. Booleans are returned as zero or one\&. A successful batch
+that changes settings queues one <<GraphtoolbarCrosshairsChanged>> event\&. A rejected or
+unchanged batch queues none\&. Reset uses the current representation and Smith grid to choose
+the default format\&. It leaves the -crosshairs interaction flag and marker appearance alone\&.
 .PP
 In closest mode, -crosshairsclosestopts controls the search:
 .TP
@@ -1190,6 +1214,9 @@ Appends a cascade to the graph's context menu\&.
 addToolbarButton
 Appends an application button to the toolbar\&.
 .TP
+crosshairs
+Inspect or update crosshair settings as one validated batch\&.
+.TP
 getAxisActiveScale
 Returns axes currently enabled for interactive scale toggling\&. List of axis names carrying the graphtoolbar active-scale binding tag\&.
 .TP
@@ -1391,7 +1418,7 @@ Readable, writable\&. Boolean enabling enhanced crosshair bindings, refresh call
 Readable, writable\&. Dictionary configuring the dimension line used when the closest result is a bar\&. Recognized keys are -outline, -linewidth, and -arrowshape\&. -arrowshape contains the three screen distances used by an RBC line-marker arrowhead\&. Initial values come from the gtbCrosshairsBarLine* Tk option-database resources\&.
 .TP
 -crosshairsclosestopts
-Readable, writable\&. Dictionary controlling closest-element searches\&. Recognized keys and defaults are: tcl -interpolate yes -halo 10 -single yes -hide yes -interpolate is forwarded to element closest\&. -halo is the search distance in pixels\&. -single yes selects one globally closest result; -single no searches every visible element separately\&. -hide controls visibility of the ordinary RBC crosshair lines while closest annotations are displayed\&.
+Readable, writable\&. Dictionary controlling closest-element searches\&. Recognized keys and defaults are: tcl -interpolate yes -halo 10 -single yes -hide yes At runtime, supply only the fields to change\&. The setter accepts the switches above and the plain dictionary keys returned by the getter\&. Changes also update active bindings\&. -interpolate is forwarded to element closest\&. -halo is a nonnegative integer search distance in pixels\&. -single yes selects one globally closest result; -single no searches every visible element separately\&. -hide controls visibility of the ordinary RBC crosshair lines while closest annotations are displayed\&.
 .TP
 -crosshairsmarkboxopts
 Readable, writable\&. Dictionary configuring the polygon background behind current and closest text annotations\&. Recognized keys are -fill, -outline, and -linewidth\&. If fill and outline are both empty, no background is drawn\&. Initial values come from the gtbCrosshairsTextBox* Tk option-database resources\&.
@@ -1568,6 +1595,36 @@ Ttk::button option/value pairs, including the application's -command script\&.
 \fBReturn value\fR
 .PP
 Tk button pathname\&.
+.PP
+.RS -4n
+\fBcrosshairs\fR (::rbc::graphtoolbar::graphtoolbar)
+.RE
+.PP
+Inspect or update crosshair settings as one validated batch\&.
+.RS 4n
+\fBGRAPHTOOLBAROBJ crosshairs\fP \fIoperation ?settings?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Get, set, formats or reset\&.
+.TP
+args
+For set, a dictionary with any subset of mode, format, interpolate, halo, single and hide\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The format list depends on representation and the custom closest callback\&. Reset restores
+the built-in defaults for the current representation\&. These operations leave the interaction
+enable flag, annotation styles and navigation history unchanged\&.
+.PP
+\fBReturn value\fR
+.PP
+Supported format names for formats, otherwise the complete settings dictionary\&.
 .PP
 .RS -4n
 \fBgetAxisActiveScale\fR (::rbc::graphtoolbar::graphtoolbar)

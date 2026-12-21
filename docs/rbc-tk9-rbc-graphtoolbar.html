@@ -396,6 +396,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#addcontextmenu"><code class="docutils literal notranslate"><span class="pre">addContextMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#addtoolbarbutton"><code class="docutils literal notranslate"><span class="pre">addToolbarButton</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acrosshairs"><code class="docutils literal notranslate"><span class="pre">crosshairs</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#getaxisactivescale"><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#graph"><code class="docutils literal notranslate"><span class="pre">graph</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#history"><code class="docutils literal notranslate"><span class="pre">history</span></code></a></li>
@@ -1193,7 +1194,9 @@ and <code class="docutils literal notranslate"><span class="pre">-hideplot</span
 enter the axis navigation history.</p>
 <p>The hull emits <code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarViewChanged&gt;&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarHistoryChanged&gt;&gt;</span></code> for toolbar-managed navigation
 and history updates. Their <code class="docutils literal notranslate"><span class="pre">%d</span></code> payload is a dictionary containing <code class="docutils literal notranslate"><span class="pre">depth</span></code>. Persistent legend changes emit
-<code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarLegendChanged&gt;&gt;</span></code> with <code class="docutils literal notranslate"><span class="pre">element</span></code> and <code class="docutils literal notranslate"><span class="pre">state</span></code> keys. Events are queued, so applications should query
+<code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarLegendChanged&gt;&gt;</span></code> with <code class="docutils literal notranslate"><span class="pre">element</span></code> and <code class="docutils literal notranslate"><span class="pre">state</span></code> keys. The hull emits
+<code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarCrosshairsChanged&gt;&gt;</span></code> when crosshair settings or available formats change.
+Read the current settings with <code class="docutils literal notranslate"><span class="pre">crosshairs</span> <span class="pre">get</span></code>. Events are queued, so applications should query
 current state when handling them. Direct native graph changes require <code class="docutils literal notranslate"><span class="pre">history</span> <span class="pre">push</span></code> or a transaction to
 produce toolbar notifications.</p>
 </section>
@@ -1322,6 +1325,21 @@ changes are suppressed. Normal legend interaction resumes when the transient ope
 <li><p><code class="docutils literal notranslate"><span class="pre">disabled</span></code> - disable both the lines and the annotation marker.</p></li>
 </ul>
 <p>The default is <code class="docutils literal notranslate"><span class="pre">closest</span></code>.</p>
+<p>Use the [crosshairs] method to inspect or change the mode, closest format and search settings
+together. The <code class="docutils literal notranslate"><span class="pre">set</span></code> operation validates the entire dictionary before applying it. Changes to an
+active search take effect on the next motion without having to toggle modes. A posted context
+menu restores the new bindings on dismissal.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>saved<span class="w"> </span><span class="k">[</span><span class="nv">.gtb</span><span class="w"> </span>crosshairs<span class="w"> </span>get<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>formats<span class="w"> </span><span class="k">[</span><span class="nv">.gtb</span><span class="w"> </span>crosshairs<span class="w"> </span>formats<span class="k">]</span>
+<span class="nv">.gtb</span><span class="w"> </span>crosshairs<span class="w"> </span>set<span class="w"> </span><span class="k">{</span><span class="nv">mode</span><span class="w"> </span>closest<span class="w"> </span>format<span class="w"> </span>axis<span class="w"> </span>interpolate<span class="w"> </span>false<span class="w"> </span>halo<span class="w"> </span><span class="mi">16</span><span class="w"> </span>single<span class="w"> </span>true<span class="w"> </span>hide<span class="w"> </span>false<span class="k">}</span>
+<span class="nv">.gtb</span><span class="w"> </span>crosshairs<span class="w"> </span>set<span class="w"> </span><span class="nv">$saved</span>
+<span class="nv">.gtb</span><span class="w"> </span>crosshairs<span class="w"> </span>reset
+</pre></div>
+</div>
+<p>The dictionary uses plain keys. Booleans are returned as zero or one. A successful batch
+that changes settings queues one <code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarCrosshairsChanged&gt;&gt;</span></code> event. A rejected or
+unchanged batch queues none. Reset uses the current representation and Smith grid to choose
+the default format. It leaves the <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code> interaction flag and marker appearance alone.</p>
 <p>In closest mode, <code class="docutils literal notranslate"><span class="pre">-crosshairsclosestopts</span></code> controls the search:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">-interpolate</span> <span class="pre">yes</span></code> allows a closest point on an interpolated trace.</p></li>
@@ -1976,6 +1994,8 @@ the embedded graph.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aaddtoolbarbutton"><span class="std std-ref">addToolbarButton</span></a></dt><dd><p>Appends an application button to the toolbar.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acrosshairs"><span class="std std-ref">crosshairs</span></a></dt><dd><p>Inspect or update crosshair settings as one validated batch.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"><span class="std std-ref">getAxisActiveScale</span></a></dt><dd><p>Returns axes currently enabled for interactive scale toggling. List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"><span class="std std-ref">graph</span></a></dt><dd><p>Forwards a command directly to the embedded RBC graph widget.</p>
@@ -2166,7 +2186,7 @@ the embedded graph.</p>
 <dd class="field-odd"><p>Readable, writable. Dictionary configuring the dimension line used when the closest result is a bar. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>, and <code class="docutils literal notranslate"><span class="pre">-arrowshape</span></code>. <code class="docutils literal notranslate"><span class="pre">-arrowshape</span></code> contains the three screen distances used by an RBC line-marker arrowhead. Initial values come from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsBarLine*</span></code> Tk option-database resources.</p>
 </dd>
 <dt class="field-even"><code class="docutils literal notranslate"><span class="pre">-crosshairsclosestopts</span></code><span class="colon">:</span></dt>
-<dd class="field-even"><p>Readable, writable. Dictionary controlling closest-element searches. Recognized keys and defaults are: <code class="docutils literal notranslate"><span class="pre">tcl</span> <span class="pre">-interpolate</span> <span class="pre">yes</span> <span class="pre">-halo</span> <span class="pre">10</span> <span class="pre">-single</span> <span class="pre">yes</span> <span class="pre">-hide</span> <span class="pre">yes</span></code> <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code> is forwarded to <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">closest</span></code>. <code class="docutils literal notranslate"><span class="pre">-halo</span></code> is the search distance in pixels. <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">yes</span></code> selects one globally closest result; <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">no</span></code> searches every visible element separately. <code class="docutils literal notranslate"><span class="pre">-hide</span></code> controls visibility of the ordinary RBC crosshair lines while closest annotations are displayed.</p>
+<dd class="field-even"><p>Readable, writable. Dictionary controlling closest-element searches. Recognized keys and defaults are: <code class="docutils literal notranslate"><span class="pre">tcl</span> <span class="pre">-interpolate</span> <span class="pre">yes</span> <span class="pre">-halo</span> <span class="pre">10</span> <span class="pre">-single</span> <span class="pre">yes</span> <span class="pre">-hide</span> <span class="pre">yes</span></code> At runtime, supply only the fields to change. The setter accepts the switches above and the plain dictionary keys returned by the getter. Changes also update active bindings. <code class="docutils literal notranslate"><span class="pre">-interpolate</span></code> is forwarded to <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">closest</span></code>. <code class="docutils literal notranslate"><span class="pre">-halo</span></code> is a nonnegative integer search distance in pixels. <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">yes</span></code> selects one globally closest result; <code class="docutils literal notranslate"><span class="pre">-single</span> <span class="pre">no</span></code> searches every visible element separately. <code class="docutils literal notranslate"><span class="pre">-hide</span></code> controls visibility of the ordinary RBC crosshair lines while closest annotations are displayed.</p>
 </dd>
 <dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">-crosshairsmarkboxopts</span></code><span class="colon">:</span></dt>
 <dd class="field-odd"><p>Readable, writable. Dictionary configuring the polygon background behind current and closest text annotations. Recognized keys are <code class="docutils literal notranslate"><span class="pre">-fill</span></code>, <code class="docutils literal notranslate"><span class="pre">-outline</span></code>, and <code class="docutils literal notranslate"><span class="pre">-linewidth</span></code>. If fill and outline are both empty, no background is drawn. Initial values come from the <code class="docutils literal notranslate"><span class="pre">gtbCrosshairsTextBox*</span></code> Tk option-database resources.</p>
@@ -2310,8 +2330,28 @@ with a pathname, the command result is the widget pathname.</p>
 <p class="rubric">Return value</p>
 <p>Tk button pathname.</p>
 </section>
+<section id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acrosshairs">
+<span id="index-10"></span><span id="id2"></span><h4><code class="docutils literal notranslate"><span class="pre">crosshairs</span></code><a class="headerlink" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3acrosshairs" title="Link to this heading"></a></h4>
+<p>Inspect or update crosshair settings as one validated batch.</p>
+<pre class="literal-block"><strong>GRAPHTOOLBAROBJ crosshairs</strong> <em>operation ?settings?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">operation</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Get, set, formats or reset.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">args</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>For set, a dictionary with any subset of mode, format, interpolate, halo, single and hide.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>The format list depends on representation and the custom closest callback. Reset restores
+the built-in defaults for the current representation. These operations leave the interaction
+enable flag, annotation styles and navigation history unchanged.</p>
+<p class="rubric">Return value</p>
+<p>Supported format names for formats, otherwise the complete settings dictionary.</p>
+</section>
 <section id="getaxisactivescale">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"></span><span id="index-11"></span><span id="index-10"></span><h4><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code><a class="headerlink" href="#getaxisactivescale" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agetaxisactivescale"></span><span id="index-12"></span><span id="index-11"></span><h4><code class="docutils literal notranslate"><span class="pre">getAxisActiveScale</span></code><a class="headerlink" href="#getaxisactivescale" title="Link to this heading"></a></h4>
 <p>Returns axes currently enabled for interactive scale toggling.
 List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ getAxisActiveScale</strong></pre>
@@ -2320,7 +2360,7 @@ List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 </section>
 <section id="graph">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"></span><span id="index-12"></span><h4><code class="docutils literal notranslate"><span class="pre">graph</span></code><a class="headerlink" href="#graph" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3agraph"></span><span id="index-13"></span><h4><code class="docutils literal notranslate"><span class="pre">graph</span></code><a class="headerlink" href="#graph" title="Link to this heading"></a></h4>
 <p>Forwards a command directly to the embedded RBC graph widget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ graph</strong> <em>?graphCommand ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2339,7 +2379,7 @@ List of axis names carrying the graphtoolbar active-scale binding tag.</p>
 <p>Result returned by the embedded graph command.</p>
 </section>
 <section id="history">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3ahistory"></span><span id="index-14"></span><span id="index-13"></span><h4><code class="docutils literal notranslate"><span class="pre">history</span></code><a class="headerlink" href="#history" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3ahistory"></span><span id="index-15"></span><span id="index-14"></span><h4><code class="docutils literal notranslate"><span class="pre">history</span></code><a class="headerlink" href="#history" title="Link to this heading"></a></h4>
 <p>Inspects or manages navigation history and external axis-change transactions.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ history</strong> <em>operation ?arg ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2359,7 +2399,7 @@ Transactions cover axis minimum, maximum, and logarithmic-scale settings.</p>
 <p>History data for get, its size for depth, a snapshot for begin, otherwise the new history depth.</p>
 </section>
 <section id="legend">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3alegend"></span><span id="index-15"></span><h4><code class="docutils literal notranslate"><span class="pre">legend</span></code><a class="headerlink" href="#legend" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3alegend"></span><span id="index-16"></span><h4><code class="docutils literal notranslate"><span class="pre">legend</span></code><a class="headerlink" href="#legend" title="Link to this heading"></a></h4>
 <p>Queries or changes an element’s coordinated legend and plot state.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ legend</strong> <em>operation element ?state?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2381,7 +2421,7 @@ The configured active-legend cycle applies to cycle, including when mouse legend
 <p>Persistent state for state/cycle; nothing for highlighting.</p>
 </section>
 <section id="names">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3anames"></span><span id="index-16"></span><h4><code class="docutils literal notranslate"><span class="pre">names</span></code><a class="headerlink" href="#names" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3anames"></span><span id="index-17"></span><h4><code class="docutils literal notranslate"><span class="pre">names</span></code><a class="headerlink" href="#names" title="Link to this heading"></a></h4>
 <p>Returns the names of all subwidgets created for this instance.
 List of subwidget names.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ names</strong></pre>
@@ -2393,7 +2433,7 @@ and <code class="docutils literal notranslate"><span class="pre">toolbarFrame</s
 List of subwidget names.</p>
 </section>
 <section id="setaxisactivescale">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-18"></span><span id="index-17"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-19"></span><span id="index-18"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
 <p>Configures interactive linear/logarithmic scale toggling for axes.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ setAxisActiveScale</strong> <em>axes ?-disabled? ?-event event? ?-background color?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2422,7 +2462,7 @@ finishes.</p>
 <p>Nothing.</p>
 </section>
 <section id="subwidget">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-20"></span><span id="index-19"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-21"></span><span id="index-20"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
 <p>Returns the Tk pathname of a named subwidget.
 Tk pathname of the requested subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ subwidget</strong> <em>name</em></pre>
@@ -2441,7 +2481,7 @@ In both mode, contextExportMenu identifies the separate context-menu export subm
 Tk pathname of the requested subwidget.</p>
 </section>
 <section id="view">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aview"></span><span id="index-21"></span><h4><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aview"></span><span id="index-22"></span><h4><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h4>
 <p>Queries or changes the displayed axis ranges through the shared navigation history.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ view</strong> <em>operation ?arg ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2460,7 +2500,7 @@ Each successful mutation records one undo step unless an external history transa
 <p>A state dictionary for get; otherwise the resulting state or the operation result.</p>
 </section>
 <section id="widgetcommand">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-23"></span><span id="index-22"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-24"></span><span id="index-23"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
 <p>Invokes a command on a named graphtoolbar subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ widgetcommand</strong> <em>subwidgetName ?command ...?</em></pre>
 <p class="rubric">Parameters</p>

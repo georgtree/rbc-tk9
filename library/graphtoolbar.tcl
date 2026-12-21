@@ -397,7 +397,9 @@ namespace eval ::rbc::graphtoolbar {
 
         The hull emits `<<GraphtoolbarViewChanged>>` and `<<GraphtoolbarHistoryChanged>>` for toolbar-managed navigation
         and history updates. Their `%d` payload is a dictionary containing `depth`. Persistent legend changes emit
-        `<<GraphtoolbarLegendChanged>>` with `element` and `state` keys. Events are queued, so applications should query
+        `<<GraphtoolbarLegendChanged>>` with `element` and `state` keys. The hull emits
+        `<<GraphtoolbarCrosshairsChanged>>` when crosshair settings or available formats change.
+        Read the current settings with `crosshairs get`. Events are queued, so applications should query
         current state when handling them. Direct native graph changes require `history push` or a transaction to
         produce toolbar notifications.
 
@@ -570,6 +572,24 @@ namespace eval ::rbc::graphtoolbar {
         - `disabled` - disable both the lines and the annotation marker.
 
         The default is `closest`.
+
+        Use the [crosshairs] method to inspect or change the mode, closest format and search settings
+        together. The `set` operation validates the entire dictionary before applying it. Changes to an
+        active search take effect on the next motion without having to toggle modes. A posted context
+        menu restores the new bindings on dismissal.
+
+        ```tcl
+        set saved [.gtb crosshairs get]
+        set formats [.gtb crosshairs formats]
+        .gtb crosshairs set {mode closest format axis interpolate false halo 16 single true hide false}
+        .gtb crosshairs set $saved
+        .gtb crosshairs reset
+        ```
+
+        The dictionary uses plain keys. Booleans are returned as zero or one. A successful batch
+        that changes settings queues one `<<GraphtoolbarCrosshairsChanged>>` event. A rejected or
+        unchanged batch queues none. Reset uses the current representation and Smith grid to choose
+        the default format. It leaves the `-crosshairs` interaction flag and marker appearance alone.
 
         In closest mode, `-crosshairsclosestopts` controls the search:
         - `-interpolate yes` allows a closest point on an interpolated trace.
@@ -1157,9 +1177,6 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         variable CoordMarkModes
         const CoordMarkModes {auto axis complex polar polardegrees gamma normalizedimpedance normalizedimpedanceri\
                                       normalizedadmittance normalizedadmittanceri}
-        variable CoordClosestMarkModes
-        const CoordClosestMarkModes {axis complex polar polardegrees gamma normalizedimpedance impedance\
-                                             normalizedadmittance admittance custom}
         variable CoordClosestMarkLabels
         const CoordClosestMarkLabels [dict create axis {Axis} complex {Complex} polar {Polar (radians)}\
                                               polardegrees {Polar (degrees)} gamma {Gamma}\
@@ -1462,8 +1479,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     -hide        yes
                     ```
 
+                    At runtime, supply only the fields to change. The setter accepts the switches above
+                    and the plain dictionary keys returned by the getter. Changes also update active bindings.
                     `-interpolate` is forwarded to `element closest`.
-                    `-halo` is the search distance in pixels.
+                    `-halo` is a nonnegative integer search distance in pixels.
                     `-single yes` selects one globally closest result;
                     `-single no` searches every visible element separately.
                     `-hide` controls visibility of the ordinary RBC crosshair lines while closest annotations are
@@ -1648,19 +1667,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         my SetInteractionOption scaletoggle $value
     }
     property crosshairsmode -set {
-        classvariable CrosshairsModeNames
-        if {$value ni $CrosshairsModeNames} {
-            return -code error "bad crosshairs mode '$value': must be [join $CrosshairsModeNames {, }]"
-        }
-        if {$RuntimeReady} {
-            my CancelTransientOperation {} {}
-        }
-        set crosshairsmode $value
-        set CrosshairsSelector [my CrosshairsModeLabel $value]
-        if {[info exists Subwidgets(graph)] && $RuntimeReady &&\
-                    (![info exists ContextMenuPosted] || !$ContextMenuPosted)} {
-            my ApplyCrosshairsMode
-        }
+        my crosshairs set [dict create mode $value]
     }
     property coordmark -set {
         classvariable CoordMarkModes
@@ -1684,10 +1691,13 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {$count==0} {
             set value {}
         }
+        set formatsChanged [expr {$RuntimeReady && (($closestcommand eq {}) != ($value eq {}))}]
         set closestcommand $value
         if {[info exists Subwidgets(graph)] && [info exists coordclosestmark]} {
             if {($value eq {}) && ($coordclosestmark eq {custom})} {
                 my configure -coordclosestmark [my DefaultClosestCoordinateMode]
+            } elseif {$formatsChanged} {
+                my NotifyCrosshairsChanged
             }
             my UpdateClosestCoordinateModes
             if {[info exists Subwidgets(contextMenu)] && [winfo exists $Subwidgets(contextMenu).closest]} {
@@ -1699,20 +1709,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
     }
     property coordclosestmark -set {
-        classvariable CoordClosestMarkModes
-        if {[info exists Subwidgets(graph)]} {
-            set modes [my ClosestCoordinateModes]
-        } else {
-            set modes $CoordClosestMarkModes
-        }
-        if {$value ni $modes} {
-            return -code error "bad closest coordinate marker mode '$value': must be [join $modes {, }]"
-        }
-        set coordclosestmark $value
-        set ClosestCoordSelector [my ClosestCoordinateLabel $value]
-        if {[info exists CrosshairsMarkerInfo]} {
-            my QueueCrosshairsRefresh
-        }
+        my crosshairs set [dict create format $value]
     }
     property zoomtitle -set {
         if {![string is boolean -strict $value]} {
@@ -1886,21 +1883,15 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
     }
     property crosshairsclosestopts -set {
-        if {[info exists crosshairsclosestopts]} {
-            dict for {option optionValue} $value {
-                if {[dict exists $crosshairsclosestopts $option]} {
-                    dict set crosshairsclosestopts $option $optionValue
-                } else {
-                    return -code error "option with name '$option' does not exists in crosshairsclosestopts"
-                }
+        set options {}
+        dict for {key setting} $value {
+            set name [regsub {^-} $key {}]
+            if {$name ni {interpolate halo single hide}} {
+                error "Unknown closest search option '$key'"
             }
-        } else {
-            set crosshairsclosestopts [argparse -inline {
-                {-interpolate= -default yes}
-                {-halo= -default 10}
-                {-single= -default yes}
-                {-hide= -default yes}} $value]
+            dict set options $name $setting
         }
+        my crosshairs set $options
     }
     property crosshairsmarkopts -set {
         if {[info exists crosshairsmarkopts]} {
@@ -2027,7 +2018,6 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         # with a pathname, the command result is the widget pathname.
         #
         # Synopsis: path ?option ...?
-        classvariable CrosshairsModes CoordClosestMarkModes
         set RuntimeReady false
         set arguments [argparse -inline -pfirst {
             path
@@ -2124,6 +2114,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             $Subwidgets(graph) grid configure -smithgrid [dict get $arguments smithgrid]
         }
         my configure -closestcommand [dict get $arguments closestcommand]
+        set crosshairsmode {}
+        set coordclosestmark {}
+        set crosshairsclosestopts {}
+        my crosshairs reset
         my configure -coordmark [dict get $arguments coordmark]\
                 -coordclosestmark [dict get $arguments coordclosestmark] -pointeropts [dict get $arguments pointeropts]
         my InitZoomStack
@@ -2266,6 +2260,98 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set menu [menu $parent.custom[incr CustomControlSerial] -tearoff no {*}$args]
         $parent add cascade -label $label -menu $menu
         return $menu
+    }
+    method crosshairs {operation args} {
+        # Inspect or update crosshair settings as one validated batch.
+        #  operation - get, set, formats or reset.
+        #  args - For set, a dictionary with any subset of mode, format, interpolate, halo, single and hide.
+        #
+        # The format list depends on representation and the custom closest callback. Reset restores
+        # the built-in defaults for the current representation. These operations leave the interaction
+        # enable flag, annotation styles and navigation history unchanged.
+        #
+        # Returns: Supported format names for formats, otherwise the complete settings dictionary.
+        # Synopsis: operation ?settings?
+        set current [dict create mode $crosshairsmode format $coordclosestmark {*}$crosshairsclosestopts]
+        if {$operation ne {set} && [llength $args]} {
+            error "Unexpected arguments to crosshairs $operation"
+        }
+        switch -- $operation {
+            get {
+                return $current
+            }
+            formats {
+                return [my ClosestCoordinateModes]
+            }
+            reset {
+                set next [dict create mode closest format [my DefaultClosestCoordinateMode] \
+                        interpolate 1 halo 10 single 1 hide 1]
+            }
+            set {
+                if {[llength $args] != 1} {
+                    error {Expected crosshairs set settings}
+                }
+                set next $current
+                dict for {key value} [lindex $args 0] {
+                    switch -- $key {
+                        mode {
+                            if {$value ni [my CrosshairsModes]} {
+                                error "bad crosshairs mode '$value': must be [join [my CrosshairsModes] {, }]"
+                            }
+                        }
+                        format {
+                            set modes [my ClosestCoordinateModes]
+                            if {$value ni $modes} {
+                                error "bad closest coordinate marker mode '$value': must be [join $modes {, }]"
+                            }
+                        }
+                        halo {
+                            if {![string is integer -strict $value] || $value < 0 || $value > 2147483647} {
+                                error {Expected a nonnegative integer pixel distance for halo}
+                            }
+                            set value [expr {int($value)}]
+                        }
+                        interpolate - single - hide {
+                            if {![string is boolean -strict $value]} {
+                                error "Expected a boolean for $key"
+                            }
+                            set value [expr {!!$value}]
+                        }
+                        default {
+                            error "Unknown crosshair setting '$key'"
+                        }
+                    }
+                    dict set next $key $value
+                }
+            }
+            default {
+                error "Unknown crosshairs operation '$operation': expected get, set, formats or reset"
+            }
+        }
+        if {$next eq $current} {
+            return $current
+        }
+        set mode [dict get $next mode]
+        set search [dict remove $next mode format]
+        set rebuild [expr {$mode ne $crosshairsmode || ($mode eq {closest} && $search ne $crosshairsclosestopts)}]
+        if {$RuntimeReady && $rebuild} {
+            my CancelTransientOperation {} {}
+        }
+        set crosshairsmode $mode
+        set coordclosestmark [dict get $next format]
+        set crosshairsclosestopts $search
+        set CrosshairsSelector [my CrosshairsModeLabel $mode]
+        set ClosestCoordSelector [my ClosestCoordinateLabel $coordclosestmark]
+        if {$RuntimeReady} {
+            if {$rebuild && (![info exists ContextMenuPosted] || !$ContextMenuPosted)} {
+                my ApplyCrosshairsMode
+            }
+            if {[info exists CrosshairsMarkerInfo]} {
+                my QueueCrosshairsRefresh
+            }
+            my NotifyCrosshairsChanged
+        }
+        return $next
     }
     method view {operation args} {
         # Queries or changes the displayed axis ranges through the shared navigation history.
@@ -4963,6 +5049,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {!$hide} {
             $graph crosshairs configure -position @${x},$y
         }
+    }
+    method NotifyCrosshairsChanged {} {
+        # Queue a hull event so observers can read the latest settings and format choices.
+        event generate [winfo parent $Subwidgets(graph)] <<GraphtoolbarCrosshairsChanged>> -when tail
     }
     method CrosshairsModeLabel {mode} {
         # Returns the user-visible label corresponding to an internal crosshair mode.
