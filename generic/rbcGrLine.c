@@ -9039,10 +9039,36 @@ static void ClosestPoint(Graph *graphPtr, Line *linePtr, ClosestSearch *searchPt
 
 /**
  * @ingroup line_mapping_pipeline
+ * @brief Select radial bounds for Cartesian pairs on an automatic Polar grid.
+ *
+ * Only the grid's own linear axis pair shares a radius. Preserve independent
+ * ranges for explicit aspect, manual viewports (including zoom and pan),
+ * scrolling constraints and the Smith representation.
+ *
+ * @param[in] elemPtr Borrowed element with resolved axis mappings.
+ * @return TRUE when both grid dimensions are fully automatic.
+ */
+static int UsePolarRadius(const Element *elemPtr) {
+    const Graph *graphPtr = elemPtr->graphPtr;
+    const Axis *x = elemPtr->axes.x;
+    const Axis *y = elemPtr->axes.y;
+
+    if ((graphPtr->classUid != rbcPolarElementUid) || !graphPtr->polarAutoAspect ||
+        (graphPtr->representation != POLAR_REPRESENTATION_POLAR) || (graphPtr->gridPtr == NULL) ||
+        (x == NULL) || (y == NULL) || (x != graphPtr->gridPtr->axes.x) || (y != graphPtr->gridPtr->axes.y)) {
+        return FALSE;
+    }
+    return !x->logScale && !y->logScale && !DEFINED(x->reqMin) && !DEFINED(x->reqMax) &&
+           !DEFINED(y->reqMin) && !DEFINED(y->reqMax) && !DEFINED(x->scrollMin) && !DEFINED(x->scrollMax) &&
+           !DEFINED(y->scrollMin) && !DEFINED(y->scrollMax) && (x->windowSize <= 0.0) && (y->windowSize <= 0.0);
+}
+
+/**
+ * @ingroup line_mapping_pipeline
  * @brief Compute source-domain bounds for axis ranging.
  *
- * Initializes empty sentinel extents. Complex data or polar-coordinate input
- * is converted pointwise to Cartesian coordinates and enclosed in a symmetric
+ * Initializes empty sentinel extents. Complex data, polar-coordinate input
+ * and Cartesian pairs on a fully automatic Polar grid use a symmetric
  * square using the largest finite-point radius; radius overflow clamps to
  * DBL_MAX. No valid points retain the empty sentinel bounds.
  *
@@ -9058,6 +9084,7 @@ static void ClosestPoint(Graph *graphPtr, Line *linePtr, ClosestSearch *searchPt
 static void GetLineExtents(Element *elemPtr, Extents2D *extsPtr) {
     Line *linePtr;
     Tcl_Size nPoints;
+    int radialInput;
 
     linePtr = LINE_FROM_CORE(elemPtr);
     extsPtr->top = extsPtr->left = DBL_MAX;
@@ -9066,7 +9093,8 @@ static void GetLineExtents(Element *elemPtr, Extents2D *extsPtr) {
     if (nPoints < 1) {
         return;
     }
-    if ((linePtr->dataMode == LINE_DATA_COMPLEX) || (linePtr->dataCoordinates == LINE_COORDINATES_POLAR)) {
+    radialInput = (linePtr->dataMode == LINE_DATA_COMPLEX) || (linePtr->dataCoordinates == LINE_COORDINATES_POLAR);
+    if (radialInput || UsePolarRadius(elemPtr)) {
         double radius;
         Tcl_Size i;
         int found;
@@ -9100,6 +9128,14 @@ static void GetLineExtents(Element *elemPtr, Extents2D *extsPtr) {
         extsPtr->right = radius;
         extsPtr->top = -radius;
         extsPtr->bottom = radius;
+        if (!radialInput) {
+            /* Cartesian error bars may extend past the sample circle. */
+            Rbc_ExpandErrorBarExtents(elemPtr, extsPtr);
+            radius = MAX(-extsPtr->left, extsPtr->right);
+            radius = MAX(radius, MAX(-extsPtr->top, extsPtr->bottom));
+            extsPtr->left = extsPtr->top = -radius;
+            extsPtr->right = extsPtr->bottom = radius;
+        }
         return;
     }
     extsPtr->right = elemPtr->x.max;

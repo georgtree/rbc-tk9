@@ -182,5 +182,96 @@ namespace eval polar.axis {
         destroy .polar1
     } -result {1}
 
+    test polar.axis.limits.8.1 {
+        Cartesian DC sweep with a small current keeps a centred, usable polar grid
+    } -setup {
+        polar .polar1 -width 800 -height 400
+        pack .polar1
+        .polar1 element create current -x {0 0.6 1.2} -y {0 -0.001 -0.003652275624021108}
+        update
+    } -body {
+        set r [expr {hypot(1.2, 0.003652275624021108)}]
+        lassign [.polar1 extents plotarea] left top width height
+        lassign [.polar1 transform 0 0] x y
+        set result [list [expr {$height > 100 && abs($width - $height) <= 1}] \
+                [expr {abs($x - $left - $width/2.0) <= 1 && abs($y - $top - $height/2.0) <= 1}]]
+        foreach axis {x y} {
+            lassign [.polar1 axis limits $axis] lo hi
+            lappend result [expr {abs($lo + $r) < 1e-10 && abs($hi - $r) < 1e-10}]
+        }
+        set result
+    } -cleanup {
+        destroy .polar1
+    } -result {1 1 1 1}
+
+    test polar.axis.limits.8.2 {
+        use paired radii, visible elements and updated samples including Cartesian error bars
+    } -setup {
+        polar .polar1 -invertxy yes
+        pack .polar1
+        .polar1 element create a -data {3 4 0 5}
+        .polar1 element create b -data {0 -8} -yerror {1}
+    } -body {
+        set result {}
+        foreach change {{} {b -hideplot yes} {a -data {-1 0 0 2}} {a -hide yes}} {
+            if {[llength $change]} {
+                .polar1 element configure {*}$change
+            }
+            update idletasks
+            foreach axis {x y} {
+                lappend result [.polar1 axis limits $axis]
+            }
+        }
+        set result
+    } -cleanup {
+        destroy .polar1
+    } -result {{-9.0 9.0} {-9.0 9.0} {-5.0 5.0} {-5.0 5.0} {-2.0 2.0} {-2.0 2.0} {-1.0 1.0} {-1.0 1.0}}
+
+    test polar.axis.limits.8.3 {
+        partial limits, zoom, pan, return to auto and explicit aspect retain their own policies
+    } -setup {
+        polar .polar1 -width 600 -height 400
+        pack .polar1
+        .polar1 element create a -data {0 0 3 4}
+        update
+    } -body {
+        .polar1 axis configure x -min -1
+        set result [list [.polar1 axis limits x] [.polar1 axis limits y]]
+        foreach {lo hi} {-1 1 1 3} {
+            .polar1 axis configure x -min $lo -max $hi
+            .polar1 axis configure y -min -0.5 -max 0.5
+            update
+            lassign [.polar1 transform $lo 0] x0 y0
+            lassign [.polar1 transform [expr {$lo + 1}] 0.5] x1 y1
+            lappend result [.polar1 axis limits x] [.polar1 axis limits y] \
+                    [expr {abs(abs($x1 - $x0) - 2 * abs($y1 - $y0)) <= 2}]
+        }
+        foreach axis {x y} {
+            .polar1 axis configure $axis -min {} -max {}
+        }
+        lappend result [.polar1 axis limits x] [.polar1 axis limits y]
+        .polar1 configure -aspect 1
+        lappend result [.polar1 axis limits x] [.polar1 axis limits y]
+    } -cleanup {
+        destroy .polar1
+    } -result {{-1.0 3.0} {0.0 4.0} {-1.0 1.0} {-0.5 0.5} 1 {1.0 3.0} {-0.5 0.5} 1 {-5.0 5.0} {-5.0 5.0} {0.0 3.0} {0.0 4.0}}
+
+    test polar.axis.limits.8.4 {
+        only the mapped polar grid pair uses radial Cartesian bounds
+    } -setup {
+        polar .polar1
+        pack .polar1
+        .polar1 element create a -data {0 0 3 4} -mapx x2 -mapy y2
+        update
+    } -body {
+        set result [list [.polar1 axis limits x2] [.polar1 axis limits y2]]
+        .polar1 grid configure -mapx x2 -mapy y2
+        lappend result [.polar1 axis limits x2] [.polar1 axis limits y2]
+        .polar1 configure -representation smith
+        lappend result [.polar1 axis limits x2] [.polar1 axis limits y2]
+    } -cleanup {
+        destroy .polar1
+    } -result {{0.0 3.0} {0.0 4.0} {-5.0 5.0} {-5.0 5.0} {-1.0 3.0} {-1.0 4.0}}
+
     cleanupTests
 }

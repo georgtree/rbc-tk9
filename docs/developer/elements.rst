@@ -613,8 +613,14 @@ Source extents
 
 :c:func:`rbcGrLineMapping.GetLineExtents` computes bounds from source data rather than reduced or smoothed screen
 geometry. Ordinary XY bounds include error bars and account for positive minimums on log axes. Complex input and
-polar-coordinate input instead use a symmetric square enclosing the maximum Cartesian radius. No valid data leaves empty
-sentinel bounds; the caller owns source synchronization and axis reset.
+polar-coordinate input use a symmetric square enclosing the maximum Cartesian radius. For Cartesian samples,
+:c:func:`rbcGrLineMapping.UsePolarRadius` selects the same scan when the element maps to both linear axes of an
+automatic Polar grid. The scan uses finite pairs up to the shorter input length. Cartesian error bars can enlarge
+the square symmetrically. No valid pairs leave empty sentinel bounds.
+
+Explicit aspect, requested endpoints, scroll bounds and sliding windows preserve independent Cartesian extents.
+The scan leaves requested limits and source vectors untouched. :c:func:`rbcGrAxisRanges.Rbc_ResetAxes` combines
+the bounds of visible elements before tick rounding. See :doc:`axes` for the later equal-unit layout step.
 
 Line-family picking and metadata
 --------------------------------

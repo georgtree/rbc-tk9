@@ -310,6 +310,36 @@ namespace eval ::rbc::GRAPHINST {
         Tick lists, label anchors, formatters, and Smith contour selection belong to [::rbc::GRID].
         Configure them with `.p grid configure`, not `.p configure` or widget creation options.
 
+        ### Automatic polar limits
+        With the default Polar representation, automatic aspect and fully automatic linear grid axes,
+        RBC centres Cartesian X/Y data on the origin. Both axes start with the same limits, from
+        `-R` to `+R`, where `R` is the largest distance of a visible sample from the origin.
+        RBC computes the distance from each paired X and Y value. For example, the points (3, 4)
+        and (0, 5) both have radius 5. A wide sweep with a very small Y signal therefore keeps a
+        usable circular grid. Cartesian error bars can expand both limits further.
+
+        ```tcl
+        rbc::polar .p
+        pack .p -fill both -expand yes
+        .p element create sweep -x {0 0.6 1.2} -y {0 -0.001 -0.00365}
+        .p axis limits x
+        .p axis limits y
+        ```
+
+        Setting any grid axis endpoint, scrolling bound, sliding window or explicit graph `-aspect`
+        restores independent Cartesian data bounds. Zoom and pan can move the origin off screen.
+        To resume automatic limits after a manual view, clear the endpoints on both mapped axes.
+
+        ```tcl
+        foreach axis {x y} {
+            .p axis configure $axis -min {} -max {}
+        }
+        ```
+
+        The shared radius applies to elements using both axes selected by the grid. Normal tick
+        rounding still applies. Complex and angle/radius input keep their existing radial bounds.
+        Smith charts retain their unit-circle policy.
+
         ### Automatic equal-unit aspect
         Polar and Smith geometry requires equal physical scaling of the Cartesian X and Y dimensions. Otherwise a
         circle in the complex plane would be displayed as an ellipse.
@@ -324,7 +354,7 @@ namespace eval ::rbc::GRAPHINST {
         is `1.0`, but the physical plotting-area width-to-height ratio is automatically derived from the current
         numerical spans of the grid's mapped X and Y axes.
 
-        For example, with:
+        For example, with explicit axis limits:
 
         ```text
         X range = -3.5 .. 1.3     span = 4.8
