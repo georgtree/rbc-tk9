@@ -878,7 +878,8 @@ The toolbar menu and context-menu submenu expose only the modes valid for the cu
 .PP
 polar displays radius and angle in radians; polardegrees displays radius and angle in degrees\&.
 The selector labels are \fBPolar (radians)\fP and \fBPolar (degrees)\fP\&. Both modes use the same Cartesian
-point\&. Custom closest callbacks receive angle in radians in the information dictionary\&.
+point\&. Custom closest callbacks receive the element's angle and angleUnits fields\&.
+The built-in display formats select their own output units independently\&.
 .SH "CUSTOM CLOSEST-POINT TEXT"
 .PP
 -closestcommand configures a Tcl command prefix for custom closest-point annotations\&. A nonempty prefix adds

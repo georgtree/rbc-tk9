@@ -1460,7 +1460,8 @@ representation:</p>
 <p>The toolbar menu and context-menu submenu expose only the modes valid for the current representation.</p>
 <p><code class="docutils literal notranslate"><span class="pre">polar</span></code> displays radius and angle in radians; <code class="docutils literal notranslate"><span class="pre">polardegrees</span></code> displays radius and angle in degrees.
 The selector labels are <strong>Polar (radians)</strong> and <strong>Polar (degrees)</strong>. Both modes use the same Cartesian
-point. Custom closest callbacks receive <code class="docutils literal notranslate"><span class="pre">angle</span></code> in radians in the information dictionary.</p>
+point. Custom closest callbacks receive the element’s <code class="docutils literal notranslate"><span class="pre">angle</span></code> and <code class="docutils literal notranslate"><span class="pre">angleUnits</span></code> fields.
+The built-in display formats select their own output units independently.</p>
 <details>
 <summary>Demo of closest point format for polar plot</summary><p><img alt="crosshairs_closest_point_format_polar" src="images/crosshairs_closest_point_format_polar.gif" /></p>
 </details></section>

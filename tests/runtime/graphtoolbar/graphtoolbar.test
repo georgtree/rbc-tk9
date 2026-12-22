@@ -3655,7 +3655,7 @@ test graphtoolbar.104.1 {polar closest marker supports axis, complex, and polar 
     $widget graph configure -title {polar closest marker representations} {*}$titleFont
     $widget graph axis configure x -min -6 -max 6
     $widget graph axis configure y -min -6 -max 6
-    $widget graph element create Element1 -data {3 4} -symbol circle
+    $widget graph element create Element1 -data {3 4} -symbol circle -angleunits degrees
     set graph [$widget subwidget graph]
 } -body {
     raise [winfo toplevel $graph]
@@ -5733,12 +5733,15 @@ test graphtoolbar.160.1 {closest selector and text support radians and degrees} 
         lappend results [expr {[namespace eval $objectNs [list my ClosestCoordinateLabel $mode]] eq $label}]
         set actual [namespace eval $objectNs [list my ClosestMarkerText Signal 0 -2 $options $closestInfo]]
         lappend results [expr {$actual eq "Signal\n[ExpectedPolarMarkerText 0 -2 .6g .6g $mode]"}]
+        set degrees [dict replace $closestInfo angle 270.0 angleUnits degrees]
+        set converted [namespace eval $objectNs [list my ClosestMarkerText Signal 0 -2 $options $degrees]]
+        lappend results [expr {$actual eq $converted}]
         lappend results [expr {[namespace eval $objectNs [list my ClosestCoordinateModeFromLabel $label]] eq $mode}]
     }
     set results
 } -cleanup {
     destroy $widget
-} -result {1 1 1 1 1 1}
+} -result {1 1 1 1 1 1 1 1}
 
 
 foreach type {graph stripchart polar barchart} {

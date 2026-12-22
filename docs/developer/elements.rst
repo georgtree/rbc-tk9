@@ -668,11 +668,12 @@ Collect before publishing
 parameter-vector notifications, mismatched lengths and invalid indices rather than dereferencing stale storage. For an
 interpolated hit, param remains the source-index value; it is not geometrically interpolated.
 
-:c:func:`rbcGrLinePicking.PolarClosestInfo` derives radius and normalized radian angle from the final Cartesian hit,
-plus the source representation name. Smith results also include gamma, reference impedance, and convertible normalized
-and physical impedance and admittance. Exact open/short singularities are represented with positive infinity; other
-failed conversions omit their respective fields. Parameter metadata follows the source index while these geometric
-fields follow the hit.
+:c:func:`rbcGrLinePicking.PolarClosestInfo` derives radius and angle from the final Cartesian hit.
+It reports the normalized angle in the element's units together with ``angleUnits`` and the source format. Smith
+results also include gamma, reference impedance, and convertible normalized and physical impedance and
+admittance. Exact open/short singularities are represented with positive infinity; other failed conversions omit
+their respective fields. Parameter metadata follows the source index while these geometric fields follow the
+hit.
 
 The closest-info helpers, including :c:func:`SetClosestInfoObj <rbcGrLinePicking.SetClosestInfoObj>` and
 :c:func:`SetClosestInfoPair <rbcGrLinePicking.SetClosestInfoPair>`, build dictionary entries, including two-double lists

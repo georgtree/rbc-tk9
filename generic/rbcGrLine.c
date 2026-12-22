@@ -233,6 +233,11 @@ typedef enum { LINE_COORDINATES_CARTESIAN, LINE_COORDINATES_POLAR } LineDataCoor
 
 static const char *lineDataCoordinateNames[] = {"cartesian", "polar", NULL};
 
+/** @ingroup selector_element
+ * @brief Angular units for the theta component of real polar input. */
+typedef enum { LINE_ANGLE_RADIANS, LINE_ANGLE_DEGREES } LineAngleUnits;
+static const char *lineAngleUnitNames[] = {"radians", "degrees", NULL};
+
 /** @brief Complex element data from an owned list allocation or a borrowed RBC vector. */
 typedef struct {
     Rbc_Vector *vecPtr; /**< Borrowed source vector, or NULL for list-owned storage. */
@@ -389,6 +394,7 @@ typedef struct {
     ElemVector param; /**< Parameter-vector source used for complex interpolation. */
     LineDataMode dataMode; /**< Real-pair or complex-input mode. */
     LineComplexDataFormat cDataFormat; /**< Interpretation of complex input values. */
+    LineAngleUnits angleUnits; /**< Theta input and closest angle units. */
     LineDataCoordinates dataCoordinates; /**< Interpretation of real input pairs. */
     double z0; /**< Reference impedance for Smith transformations. */
     /* Line smoothing */
@@ -1311,6 +1317,8 @@ static const Tk_OptionSpec activeLinePenOptionSpecs[] = {LINE_PEN_OPTION_ENTRIES
  * @hideinitializer
  */
 static const Tk_OptionSpec polarElemOptionSpecs[] = {
+    {TK_OPTION_STRING_TABLE, "-angleunits", "angleUnits", "AngleUnits", "radians", -1,
+     offsetof(Line, angleUnits), 0, (ClientData)lineAngleUnitNames, LINE_ELEM_MAP_ITEM_MASK},
     {TK_OPTION_STRING_TABLE, "-datacoordinates", "dataCoordinates", "DataCoordinates", "cartesian", -1,
      offsetof(Line, dataCoordinates), 0, (ClientData)lineDataCoordinateNames, LINE_ELEM_MAP_ITEM_MASK},
     LINE_ELEMENT_OPTION_ENTRIES(LINE_ELEMENT_AREA_OPTION_ENTRIES, LINE_ELEMENT_REDUCE_OPTION_ENTRY,
@@ -1797,7 +1805,7 @@ static Tcl_Size LinePointCount(Element *elemPtr) {
  *
  * Complex input delegates to GetComplexLineDataPoint. X/Y input checks cached
  * paired length and non-NULL arrays. Polar X/Y requires finite theta/radius and
- * converts radians to Cartesian coordinates; Cartesian X/Y copies directly,
+ * converts degrees to radians when requested. Cartesian X/Y copies directly,
  * without rejecting nonfinite values. Returns a boolean; callers must reject
  * unusable outputs and ensure borrowed arrays are synchronized before reading.
  *
@@ -1825,6 +1833,9 @@ static int GetLineDataPoint(Line *linePtr, Tcl_Size index, double *xPtr, double 
             radius = linePtr->core.y.valueArr[index];
             if ((!FINITE(theta)) || (!FINITE(radius))) {
                 return FALSE;
+            }
+            if (linePtr->angleUnits == LINE_ANGLE_DEGREES) {
+                theta = fmod(theta, 360.0) * (LINE_PI / 180.0);
             }
             *xPtr = radius * cos(theta);
             *yPtr = radius * sin(theta);
@@ -9669,7 +9680,7 @@ static int LineClosestInfo(Graph *graphPtr, Element *elemPtr, const ClosestSearc
  * @brief Collect polar or Smith metadata from the plotted hit coordinate.
  *
  * Appends optional source-index param first. Finite Cartesian hit coordinates
- * produce radius, a nonnegative radian angle normalized below a full turn,
+ * produce radius, angle normalized below a full turn in the element units,
  * and source dataFormat. A zero radius produces zero angle. Nonfinite hit
  * coordinates omit these fields without error.
  *
@@ -9736,7 +9747,14 @@ static int PolarClosestInfo(Graph *graphPtr, Element *elemPtr, const ClosestSear
     if (SetClosestInfoDouble(interp, resultObjPtr, "radius", radius) != TCL_OK) {
         return TCL_ERROR;
     }
-    if (SetClosestInfoDouble(interp, resultObjPtr, "angle", angle) != TCL_OK) {
+    if (linePtr->angleUnits == LINE_ANGLE_DEGREES) {
+        angle *= 180.0 / LINE_PI;
+        if (angle >= 360.0) {
+            angle = 0.0;
+        }
+    }
+    if ((SetClosestInfoDouble(interp, resultObjPtr, "angle", angle) != TCL_OK) ||
+        (SetClosestInfoString(interp, resultObjPtr, "angleUnits", lineAngleUnitNames[linePtr->angleUnits]) != TCL_OK)) {
         return TCL_ERROR;
     }
     /*

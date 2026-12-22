@@ -267,8 +267,8 @@ Polar grid or a Smith-chart representation\&.
 .PP
 Polar elements accept real lists or vectors through -xdata and -ydata, paired lists through -data,
 or first-class complex vectors through -cdata\&. With the default -datacoordinates cartesian, X and Y
-are real and imaginary components\&. With -datacoordinates polar, X supplies angles in radians and Y
-supplies radii; conversion to Cartesian coordinates occurs internally\&. Source lists and vectors remain
+are real and imaginary components\&. With -datacoordinates polar, X supplies angles in the element
+units and Y supplies radii\&. Conversion to Cartesian coordinates occurs internally\&. Source lists and vectors remain
 unchanged\&. Polar input coordinates cannot be combined with -cdata or error-bar data options\&.
 .PP
 Complex data can be interpreted as:
@@ -317,9 +317,9 @@ non-monotonic-X paths and loops\&. Catmull-Rom smoothing remains parametric as w
 Missing, non-finite, logarithmically invalid, or singular impedance/admittance points split a trace into
 continuous runs\&. Smoothing is performed independently on those runs and never bridges a gap\&.
 .PP
-element closest on a Polar widget additionally reports radius and angle\&. The angle field now uses
-radians in [0, 2*pi), including for Cartesian and complex-vector input; this deliberately replaces
-the previous degree result\&. The origin has angle zero, and returned X/Y coordinates remain Cartesian\&.
+element closest on a Polar widget reports radius, angle and angleUnits\&. The element option
+-angleunits selects radians in [0, 2*pi) by default or degrees in [0, 360) for any input\&.
+The origin has angle zero and returned X/Y coordinates remain Cartesian\&.
 Polar grid angular labels and their formatting callback continue to use degrees\&. In Smith representation,
 closest results also report Gamma and normalized and physical impedance and admittance quantities\&.
 .PP

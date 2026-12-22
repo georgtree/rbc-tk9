@@ -1094,8 +1094,8 @@ traditional Cartesian graph or scalar spline is required.</p>
 Polar grid or a Smith-chart representation.</p>
 <p>Polar elements accept real lists or vectors through <code class="docutils literal notranslate"><span class="pre">-xdata</span></code> and <code class="docutils literal notranslate"><span class="pre">-ydata</span></code>, paired lists through <code class="docutils literal notranslate"><span class="pre">-data</span></code>,
 or first-class complex vectors through <code class="docutils literal notranslate"><span class="pre">-cdata</span></code>. With the default <code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">cartesian</span></code>, X and Y
-are real and imaginary components. With <code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">polar</span></code>, X supplies angles in radians and Y
-supplies radii; conversion to Cartesian coordinates occurs internally. Source lists and vectors remain
+are real and imaginary components. With <code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">polar</span></code>, X supplies angles in the element
+units and Y supplies radii. Conversion to Cartesian coordinates occurs internally. Source lists and vectors remain
 unchanged. Polar input coordinates cannot be combined with <code class="docutils literal notranslate"><span class="pre">-cdata</span></code> or error-bar data options.</p>
 <p>Complex data can be interpreted as:</p>
 <ul class="simple">
@@ -1127,9 +1127,9 @@ instead of disappearing with their normal unit-circle label position.</p>
 non-monotonic-X paths and loops. Catmull-Rom smoothing remains parametric as well.</p>
 <p>Missing, non-finite, logarithmically invalid, or singular impedance/admittance points split a trace into
 continuous runs. Smoothing is performed independently on those runs and never bridges a gap.</p>
-<p><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">closest</span></code> on a Polar widget additionally reports radius and angle. The <code class="docutils literal notranslate"><span class="pre">angle</span></code> field now uses
-radians in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">2*pi)</span></code>, including for Cartesian and complex-vector input; this deliberately replaces
-the previous degree result. The origin has angle zero, and returned X/Y coordinates remain Cartesian.
+<p><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">closest</span></code> on a Polar widget reports radius, angle and angleUnits. The element option
+<code class="docutils literal notranslate"><span class="pre">-angleunits</span></code> selects radians in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">2*pi)</span></code> by default or degrees in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">360)</span></code> for any input.
+The origin has angle zero and returned X/Y coordinates remain Cartesian.
 Polar grid angular labels and their formatting callback continue to use degrees. In Smith representation,
 closest results also report Gamma and normalized and physical impedance and admittance quantities.</p>
 <p>Polar/Smith grid rendering, labels, custom formatter callbacks and smoothed element traces are supported by

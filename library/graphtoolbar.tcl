@@ -754,7 +754,8 @@ namespace eval ::rbc::graphtoolbar {
 
         `polar` displays radius and angle in radians; `polardegrees` displays radius and angle in degrees.
         The selector labels are **Polar (radians)** and **Polar (degrees)**. Both modes use the same Cartesian
-        point. Custom closest callbacks receive `angle` in radians in the information dictionary.
+        point. Custom closest callbacks receive the element's `angle` and `angleUnits` fields.
+        The built-in display formats select their own output units independently.
 
         #ruffopt excludedformats nroff
         <details>
@@ -5662,8 +5663,12 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     if {![dict exists $closestInfo radius] || ![dict exists $closestInfo angle]} {
                         return
                     }
+                    set angle [dict get $closestInfo angle]
+                    if {[dict exists $closestInfo angleUnits] && [dict get $closestInfo angleUnits] eq {degrees}} {
+                        set angle [expr {$angle * (acos(-1.0) / 180.0)}]
+                    }
                     set valueText [my FormatPolarMarkerValue [dict get $closestInfo radius]\
-                                           [dict get $closestInfo angle] $formatReal $formatImag $mode]
+                                           $angle $formatReal $formatImag $mode]
                 }
                 gamma {
                     if {![dict exists $closestInfo gamma]} {

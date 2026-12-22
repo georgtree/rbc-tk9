@@ -185,6 +185,64 @@ namespace eval polar.element.coordinates {
         vector destroy theta radius z
     } -result {1 {0 1 1 polar}}
 
+    test polar.element.coordinates.12.1 {degree lists, full turns and normalized closest degrees} -setup {
+        MakeGraph
+        .polar1 element create signal -data {450 2 -90 1 180 3} -datacoordinates polar -angleunits degrees
+    } -body {
+        set result [list [.polar1 element cget signal -angleunits] [Closest 0 2] [Closest 0 -1] [Closest -3 0]]
+        lassign [.polar1 transform 0 -1] x y
+        .polar1 element closest $x $y info -interpolate no -halo 3 signal
+        lappend result $info(angleUnits) [expr {abs($info(angle) - 270.0) < 1e-10}]
+    } -cleanup {
+        destroy .polar1
+        unset -nocomplain info
+    } -result {degrees {0 1 1 polar} {1 1 1 polar} {2 1 1 polar} degrees 1}
+
+    test polar.element.coordinates.12.2 {changing input units remaps live vectors without rewriting them} -setup {
+        MakeGraph
+        vector create theta radius
+        theta set {90}
+        radius set {2}
+        .polar1 element create signal -xdata theta -ydata radius -datacoordinates polar
+    } -body {
+        set x [expr {2*cos(90.0)}]
+        set y [expr {2*sin(90.0)}]
+        set result [list [.polar1 element cget signal -angleunits] [Closest $x $y]]
+        .polar1 element configure signal -angleunits degrees
+        lappend result [Closest 0 2] [theta index 0]
+        theta index 0 180
+        lappend result [Closest -2 0] [catch {.polar1 element configure signal -angleunits turns}] \
+                [.polar1 element cget signal -angleunits] [Closest -2 0]
+        .polar1 element configure signal -angleunits radians
+        lappend result [Closest [expr {2*cos(180.0)}] [expr {2*sin(180.0)}]]
+    } -cleanup {
+        destroy .polar1
+        vector destroy theta radius
+    } -result {radians {0 1 1 polar} {0 1 1 polar} 90.0 {0 1 1 polar} 1 degrees {0 1 1 polar} {0 1 1 polar}}
+
+    test polar.element.coordinates.12.3 {Cartesian and complex inputs retain geometry while closest follows units} -setup {
+        MakeGraph
+        graph .ordinary
+        vector create z -type complex
+        z set {{1 2}}
+    } -body {
+        .polar1 element create signal -data {1 2} -angleunits degrees
+        set result [list [Closest 1 2] [catch {.ordinary element create a -angleunits degrees}]]
+        .polar1 element configure signal -cdata z
+        lappend result [Closest 1 2]
+        lassign [.polar1 transform 1 2] x y
+        foreach units {degrees radians} {
+            .polar1 element configure signal -angleunits $units
+            update idletasks
+            .polar1 element closest $x $y info -interpolate no -halo 3 signal
+            lappend result $info(angleUnits) [format %.4f $info(angle)]
+        }
+        set result
+    } -cleanup {
+        unset -nocomplain info
+        destroy .ordinary .polar1
+        vector destroy z
+    } -result {{0 1 1 xy} 1 {0 1 1 gamma} degrees 63.4349 radians 1.1071}
 
 ::tcltest::cleanupTests
 }

@@ -21,7 +21,7 @@ other consumers. The data mode determines the adapter:
    * - Cartesian X/Y
      - Source X and Y directly
    * - Polar X/Y
-     - ``radius*cos(theta)``, ``radius*sin(theta)``; theta is in radians
+     - ``radius*cos(theta)``, ``radius*sin(theta)``; theta is converted to radians for mapping
    * - Complex gamma
      - Real and imaginary parts directly
    * - Complex impedance Z
@@ -29,8 +29,8 @@ other consumers. The data mode determines the adapter:
    * - Complex admittance Y
      - Normalize ``y = Y*Z0``, then ``Gamma = (1-y)/(1+y)``
 
-``-z0`` is validated as positive and finite. Grid angular tick values use degrees; this must not be confused with the
-radians used for polar element input. Axis inversion and screen scaling happen later through :c:func:`Rbc_Map2D`.
+``-z0`` is validated as positive and finite. Grid angular tick values use degrees independently of
+the per-element ``-angleunits`` setting. Axis inversion and screen scaling happen later through :c:func:`Rbc_Map2D`.
 
 The direct Cartesian/gamma adapters can return nonfinite coordinates; success only means that the source sample was
 available. Mapping callers still check finite values and domain validity. Complex conversion uses
@@ -148,10 +148,10 @@ counts. This makes validation independent of whether pending resize notification
 borrowed sample arrays nor delivers or cancels notifications. Real mismatches are still rejected before commit, and
 unrelated style changes retain the existing policy of permitting temporary data/parameter mismatch.
 
-Cartesian X/Y sample access returns source values without a finite check. Polar X/Y access checks finite theta and
-radius before converting radians; complex access delegates to its representation-specific converter. Callers must honor
-failure and validate mapped results. Source length, available cached sample and finite graph coordinate are separate
-conditions.
+Cartesian X/Y sample access returns source values without a finite check. Polar X/Y access checks finite theta
+and radius and converts degree input to radians locally before mapping. Complex access delegates to its
+representation-specific converter. Callers must honor failure and validate mapped results. Source length,
+available cached sample and finite graph coordinate are separate conditions.
 
 Complex mode selection and cleanup
 -----------------------------------
