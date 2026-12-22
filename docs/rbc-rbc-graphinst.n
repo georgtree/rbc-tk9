@@ -241,9 +241,9 @@ or complex gamma/impedance/admittance, for more details please check \fIPOLARELE
 It accepts polar (the default) or smith\&. The graph also owns -aspect\&.
 Tick lists, label anchors, formatters, and Smith contour selection belong to \fI::rbc::GRID\fP\&.
 Configure them with \&.p grid configure, not \&.p configure or widget creation options\&.
-.SS "AUTOMATIC POLAR LIMITS"
+.SS "AUTOMATIC POLAR AND SMITH LIMITS"
 .PP
-With the default Polar representation, automatic aspect and fully automatic linear grid axes,
+With automatic aspect and fully automatic linear grid axes in either representation,
 RBC centres Cartesian X/Y data on the origin\&. Both axes start with the same limits, from
 -R to +R, where R is the largest distance of a visible sample from the origin\&.
 RBC computes the distance from each paired X and Y value\&. For example, the points (3, 4)
@@ -274,7 +274,11 @@ foreach axis {x y} {
 .PP
 The shared radius applies to elements using both axes selected by the grid\&. Normal tick
 rounding still applies\&. Complex and angle/radius input keep their existing radial bounds\&.
-Smith charts retain their unit-circle policy\&.
+On Smith charts, the shared radius is at least 1 so the complete unit circle stays
+visible\&. For example, a Cartesian Gamma sample of (3, 4) expands both axes to ±5,
+just like the equivalent complex Gamma sample\&. A sample of (0\&.3, 0\&.4) by itself
+leaves both axes at ±1\&. This applies to impedance, admittance and combined grids\&.
+Manual limits can still zoom into part of the chart\&.
 .SS "AUTOMATIC EQUAL-UNIT ASPECT"
 .PP
 Polar and Smith geometry requires equal physical scaling of the Cartesian X and Y dimensions\&. Otherwise a

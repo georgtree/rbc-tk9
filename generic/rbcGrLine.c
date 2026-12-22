@@ -9050,11 +9050,11 @@ static void ClosestPoint(Graph *graphPtr, Line *linePtr, ClosestSearch *searchPt
 
 /**
  * @ingroup line_mapping_pipeline
- * @brief Select radial bounds for Cartesian pairs on an automatic Polar grid.
+ * @brief Select radial bounds for Cartesian pairs on an automatic Polar or Smith grid.
  *
  * Only the grid's own linear axis pair shares a radius. Preserve independent
  * ranges for explicit aspect, manual viewports (including zoom and pan),
- * scrolling constraints and the Smith representation.
+ * and scrolling constraints. Axis ranging separately includes the Smith unit circle.
  *
  * @param[in] elemPtr Borrowed element with resolved axis mappings.
  * @return TRUE when both grid dimensions are fully automatic.
@@ -9064,8 +9064,7 @@ static int UsePolarRadius(const Element *elemPtr) {
     const Axis *x = elemPtr->axes.x;
     const Axis *y = elemPtr->axes.y;
 
-    if ((graphPtr->classUid != rbcPolarElementUid) || !graphPtr->polarAutoAspect ||
-        (graphPtr->representation != POLAR_REPRESENTATION_POLAR) || (graphPtr->gridPtr == NULL) ||
+    if ((graphPtr->classUid != rbcPolarElementUid) || !graphPtr->polarAutoAspect || (graphPtr->gridPtr == NULL) ||
         (x == NULL) || (y == NULL) || (x != graphPtr->gridPtr->axes.x) || (y != graphPtr->gridPtr->axes.y)) {
         return FALSE;
     }
@@ -9079,7 +9078,7 @@ static int UsePolarRadius(const Element *elemPtr) {
  * @brief Compute source-domain bounds for axis ranging.
  *
  * Initializes empty sentinel extents. Complex data, polar-coordinate input
- * and Cartesian pairs on a fully automatic Polar grid use a symmetric
+ * and Cartesian pairs on a fully automatic Polar or Smith grid use a symmetric
  * square using the largest finite-point radius; radius overflow clamps to
  * DBL_MAX. No valid points retain the empty sentinel bounds.
  *

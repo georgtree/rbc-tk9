@@ -271,7 +271,55 @@ namespace eval polar.axis {
         lappend result [.polar1 axis limits x2] [.polar1 axis limits y2]
     } -cleanup {
         destroy .polar1
-    } -result {{0.0 3.0} {0.0 4.0} {-5.0 5.0} {-5.0 5.0} {-1.0 3.0} {-1.0 4.0}}
+    } -result {{0.0 3.0} {0.0 4.0} {-5.0 5.0} {-5.0 5.0} {-5.0 5.0} {-5.0 5.0}}
+
+    foreach grid {impedance admittance both} {
+        test polar.axis.limits.9.1-$grid {
+            narrow Cartesian Smith data scales like equivalent complex Gamma
+        } -setup {
+            polar .polar1 -width 950 -height 600 -representation smith
+            pack .polar1
+            .polar1 grid configure -smithgrid $grid
+            .polar1 element create a -x {0 50 100} -y {0 0.001 0.002}
+            vector create z -type complex
+            z set {{0 0} {50 0.001} {100 0.002}}
+            update
+        } -body {
+            lassign [.polar1 extents plotarea] left top width height
+            lassign [.polar1 transform 0 0] x y
+            set result [list [expr {$height > 100 && abs($width - $height) <= 1}] \
+                    [expr {abs($x - $left - $width/2.0) <= 1 && abs($y - $top - $height/2.0) <= 1}]]
+            set limits [list [.polar1 axis limits x] [.polar1 axis limits y]]
+            .polar1 element delete a
+            .polar1 element create b -cdata z
+            update
+            lappend result [expr {$limits eq [list [.polar1 axis limits x] [.polar1 axis limits y]]}]
+        } -cleanup {
+            destroy .polar1
+            vector destroy z
+        } -result {1 1 1}
+    }
+
+    test polar.axis.limits.9.2 {
+        Smith auto range includes the unit circle, honours manual zoom and shrinks after data changes
+    } -setup {
+        polar .polar1 -representation smith
+        pack .polar1
+        .polar1 element create a -data {0 0 3 4}
+        update
+    } -body {
+        .polar1 axis configure x -min 0.1 -max 0.6
+        .polar1 axis configure y -min -0.3 -max 0.2
+        set result [list [.polar1 axis limits x] [.polar1 axis limits y]]
+        foreach axis {x y} {
+            .polar1 axis configure $axis -min {} -max {}
+        }
+        lappend result [.polar1 axis limits x] [.polar1 axis limits y]
+        .polar1 element configure a -data {0 0 0.3 0.4}
+        lappend result [.polar1 axis limits x] [.polar1 axis limits y]
+    } -cleanup {
+        destroy .polar1
+    } -result {{0.1 0.6} {-0.3 0.2} {-5.0 5.0} {-5.0 5.0} {-1.0 1.0} {-1.0 1.0}}
 
     cleanupTests
 }
