@@ -6633,6 +6633,33 @@ test graphtoolbar.196.1 {empty trackgraph disables all three autoscale choices} 
     destroy $widget
 } -result {disabled disabled disabled}
 
+test graphtoolbar.196.2 {autoscale follows the sole remaining track and expands again for two} -setup {
+    set widget [graphtoolbar .gtb -type trackgraph -autoscale]
+    set g [$widget subwidget graph]
+    set menu [$widget subwidget autoscaleMenu]
+    foreach axis {current voltage power} {
+        $g axis create $axis -max 9
+    }
+    $g track create first -yaxes current
+    $g track create second -yaxes voltage -y2axes power
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    set result [list [$menu type {All axes}]]
+    $g track delete first
+    uplevel #0 [$menu cget -postcommand]
+    set y [$menu entrycget {Autoscale Y} -menu]
+    lappend result [$menu type {All axes}] [MenuDescription $y]
+    $y invoke power
+    lappend result [$g axis cget power -max] [$g axis cget voltage -max]
+    $menu invoke {All axes}
+    lappend result [$g axis cget voltage -max]
+    $g track create third -yaxes current
+    uplevel #0 [$menu cget -postcommand]
+    lappend result [$menu type {All axes}]
+} -cleanup {
+    destroy $widget
+} -result {cascade command {{command voltage} {command power}} {} 9 {} cascade}
+
 test graphtoolbar.197.1 {Previous view restores a half-automatic axis and ignores repeated autoscale} -setup {
     set widget [graphtoolbar .gtb -interactive]
     set graph [$widget subwidget graph]

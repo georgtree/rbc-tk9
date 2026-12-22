@@ -164,10 +164,11 @@ namespace eval ::rbc::graphtoolbar {
         Enable `-autoscale` to add an **Autoscale** menu button. Use **Autoscale X** or **Autoscale Y** to select one
         axis.  A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
         Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
-        On a trackgraph, choose the track first. Y choices come from that track's `-yaxes` and `-y2axes`, while X choices
-        are shared across tracks. The menu follows the current track order and axis mappings each time it opens.
+        With multiple tracks, choose the track first. A single track exposes its axes directly.
+        Y choices come from the track's `-yaxes` and `-y2axes`. X choices are shared across tracks.
+        The menu follows the current track order and axis mappings each time it opens.
 
-        **All axes** autoscales every eligible X and Y axis together. On a trackgraph, choose **All axes**
+        **All axes** autoscales every eligible X and Y axis together. With multiple tracks, choose **All axes**
         and then the track name to autoscale the shared X axes and all Y axes owned by that track.
         Polar and Smith charts offer only **All axes** so their X and Y limits return to automatic scaling together.
 
@@ -3450,8 +3451,15 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set graph $Subwidgets(graph)
         set xAxes [my UsedAxes x no]
-        if {$GraphType ne {trackgraph}} {
-            set yAxes [my UsedAxes y no]
+        if {$GraphType eq {trackgraph}} {
+            set tracks [$graph track order]
+        }
+        if {$GraphType ne {trackgraph} || [llength $tracks] == 1} {
+            if {$GraphType eq {trackgraph}} {
+                set yAxes [my TrackYAxes [lindex $tracks 0]]
+            } else {
+                set yAxes [my UsedAxes y no]
+            }
             if {$GraphType ne {polar}} {
                 my AddAutoscaleAxes $menu {Autoscale X} $xAxes
                 my AddAutoscaleAxes $menu {Autoscale Y} $yAxes
@@ -3459,7 +3467,6 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my AddAutoscaleCommand $menu {All axes} [concat $xAxes $yAxes]
             return
         }
-        set tracks [$graph track order]
         foreach {key label} {x {Autoscale X} y {Autoscale Y} all {All axes}} {
             if {![llength $tracks]} {
                 $menu add command -label $label -state disabled

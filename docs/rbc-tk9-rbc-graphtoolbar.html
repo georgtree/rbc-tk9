@@ -963,9 +963,10 @@ representation, including Polar radians/degrees and configured Custom text.</p>
 <p>Enable <code class="docutils literal notranslate"><span class="pre">-autoscale</span></code> to add an <strong>Autoscale</strong> menu button. Use <strong>Autoscale X</strong> or <strong>Autoscale Y</strong> to select one
 axis.  A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
 Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
-On a trackgraph, choose the track first. Y choices come from that track’s <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code> and <code class="docutils literal notranslate"><span class="pre">-y2axes</span></code>, while X choices
-are shared across tracks. The menu follows the current track order and axis mappings each time it opens.</p>
-<p><strong>All axes</strong> autoscales every eligible X and Y axis together. On a trackgraph, choose <strong>All axes</strong>
+With multiple tracks, choose the track first. A single track exposes its axes directly.
+Y choices come from the track’s <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code> and <code class="docutils literal notranslate"><span class="pre">-y2axes</span></code>. X choices are shared across tracks.
+The menu follows the current track order and axis mappings each time it opens.</p>
+<p><strong>All axes</strong> autoscales every eligible X and Y axis together. With multiple tracks, choose <strong>All axes</strong>
 and then the track name to autoscale the shared X axes and all Y axes owned by that track.
 Polar and Smith charts offer only <strong>All axes</strong> so their X and Y limits return to automatic scaling together.</p>
 <p>Autoscaling clears <code class="docutils literal notranslate"><span class="pre">-min</span></code> and <code class="docutils literal notranslate"><span class="pre">-max</span></code> on each selected axis so its limits follow the data again.  Each autoscale
