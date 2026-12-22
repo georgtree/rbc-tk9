@@ -59,6 +59,10 @@ int Rbc_ConfigureTrackGraph(Graph *graphPtr, int scrollCommandChanged) {
     if (scrollCommandChanged) {
         graphPtr->trackFirst = -1.0;
     }
+    if (graphPtr->trackGap < 0 || graphPtr->trackGap > 1000000) {
+        Tcl_SetObjResult(graphPtr->interp, Tcl_NewStringObj("track gap must be between 0 and 1000000 pixels", -1));
+        return TCL_ERROR;
+    }
     if (graphPtr->trackSeparatorWidth < 1) {
         Tcl_SetObjResult(graphPtr->interp, Tcl_NewStringObj("track separator width must be positive", -1));
         return TCL_ERROR;
@@ -150,8 +154,11 @@ void Rbc_LayoutTracks(Graph *graphPtr) {
         graphPtr->trackExtent = graphPtr->trackOffset = 0.0;
         return;
     }
-    gap = graphPtr->trackScroll ? 12 : MIN(12, MAX(0, range / (n * 4)));
-    available = MAX(0, range - gap * (n - 1));
+    gap = graphPtr->trackGap;
+    if (!graphPtr->trackScroll) {
+        gap = MIN(gap, MAX(0, range / (n * 4)));
+    }
+    available = graphPtr->trackScroll ? 0 : MAX(0, range - gap * (n - 1));
     graphPtr->trackExtent = graphPtr->trackScroll ? requested + gap * (double)(n - 1) : range;
     offset = graphPtr->trackScroll ? CLAMP(graphPtr->trackOffset, 0.0, MAX(0.0, graphPtr->trackExtent - range)) : 0.0;
     if (!(graphPtr->flags & GRAPH_EXPORT)) {
@@ -1136,9 +1143,17 @@ int Rbc_TrackOp(Graph *graphPtr, Tcl_Interp *interp, Tcl_Size objc, Tcl_Obj *con
         if (x >= (graphPtr->inverted ? graphPtr->top : graphPtr->left) &&
             x <= (graphPtr->inverted ? graphPtr->bottom : graphPtr->right)) {
             for (track = graphPtr->tracks; track != NULL && track->next != NULL; track = track->next) {
+                int end = TrackEnd(graphPtr, track);
+                int start = TrackStart(graphPtr, track->next);
+                int center = end + (start - end) / 2;
+                /* Keep narrow dividers draggable without changing track identification. */
+                int inHandle = graphPtr->trackResize && graphPtr->trackGap < 12 &&
+                               center >= (graphPtr->inverted ? graphPtr->left : graphPtr->top) &&
+                               center <= (graphPtr->inverted ? graphPtr->right : graphPtr->bottom) &&
+                               y > center - 6 && y < center + 6;
                 if (y >= (graphPtr->inverted ? graphPtr->left : graphPtr->top) &&
-                    y <= (graphPtr->inverted ? graphPtr->right : graphPtr->bottom) && y > TrackEnd(graphPtr, track) &&
-                    y < TrackStart(graphPtr, track->next)) {
+                    y <= (graphPtr->inverted ? graphPtr->right : graphPtr->bottom) &&
+                    ((y > end && y < start) || inHandle)) {
                     Tcl_SetObjResult(interp, Tcl_NewStringObj(track->name, -1));
                     return TCL_OK;
                 }

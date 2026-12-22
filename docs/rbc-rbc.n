@@ -3786,7 +3786,7 @@ Returns the layout order, or sets a complete permutation of all track names\&. I
 Returns or moves the separator after the named track\&. Its coordinate is physical Y normally, physical X when inverted\&. The last track has no separator\&.
 .TP
 \fIseparator\fP
-Returns the track before the separator gap at physical widget coordinates, or an empty string\&.
+Returns the track before the separator hit area at physical widget coordinates, or an empty string\&.
 .TP
 \fItransform\fP
 Maps data coordinates through the shared X axis and local Y axis into physical widget coordinates\&. Defaults to axis x and the first owned Y axis\&.
@@ -4195,7 +4195,7 @@ inverted\&. The last track has no separator\&.
 \fBTRACKGRAPH separator\fR (::rbc)
 .RE
 .PP
-Returns the track before the separator gap at physical widget coordinates, or an empty string\&.
+Returns the track before the separator hit area at physical widget coordinates, or an empty string\&.
 .RS 4n
 \fBTRACKGRAPH separator\fP \fIx y\fP
 .br
@@ -4213,7 +4213,7 @@ Y coordinate\&.
 .PP
 \fBReturn value\fR
 .PP
-Returns the track before the separator gap at physical widget coordinates, or an empty string\&.
+Returns the track before the separator hit area at physical widget coordinates, or an empty string\&.
 .PP
 .RS -4n
 \fBTRACKGRAPH transform\fR (::rbc)

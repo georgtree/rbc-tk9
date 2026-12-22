@@ -3898,6 +3898,10 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {![$graph inside $x $y]} {
             return
         }
+        # The resize handle can extend into a track when the divider is narrow.
+        if {[$graph cget -trackresize] && ([$graph track separator [expr {round($x)}] [expr {round($y)}]] ne {})} {
+            return
+        }
         return [$graph track identify [expr {round([$graph cget -invertxy] ? $x : $y)}]]
     }
     method TrackDragging {} {

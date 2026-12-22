@@ -514,6 +514,7 @@ struct GraphStruct {
     int polarAutoAspect; /**< If non-zero, Polar/Smith layout preserves equal physical X/Y data-unit scales. */
     PolarRepresentation representation; /**< Polar or Smith presentation selector; data coordinates remain Cartesian. */
     XColor *trackSeparatorColor; /**< NULL disables visible track dividers. */
+    int trackGap; /**< Requested spacing between adjacent tracks in pixels. */
     int trackSeparatorWidth; /**< Track divider stroke width in pixels. */
     int trackScroll; /**< Preserve requested track sizes instead of fitting. */
     Tcl_Obj *trackScrollCmdObj; /**< Retained Tcl scrollbar callback prefix, or NULL; governed by widget options. */

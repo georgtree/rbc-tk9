@@ -184,6 +184,8 @@ static const Tk_OptionSpec graphOptionSpecs[] = {
      offsetof(Graph, trackScrollCmdObj), -1, TK_OPTION_NULL_OK, NULL, GRAPH_TRACK_SCROLL_MASK | GRAPH_REDRAW_MASK},
     {TK_OPTION_COLOR, "-trackseparatorcolor", "trackSeparatorColor", "TrackSeparatorColor", NULL, -1,
      offsetof(Graph, trackSeparatorColor), TK_OPTION_NULL_OK, NULL, GRAPH_TRACK_SEPARATOR_MASK | GRAPH_REDRAW_MASK},
+    {TK_OPTION_PIXELS, "-trackgap", "trackGap", "TrackGap", "12", -1, offsetof(Graph, trackGap), 0, NULL,
+     GRAPH_LAYOUT_MASK | GRAPH_REDRAW_MASK},
     {TK_OPTION_PIXELS, "-trackseparatorwidth", "trackSeparatorWidth", "TrackSeparatorWidth", "1", -1,
      offsetof(Graph, trackSeparatorWidth), 0, NULL, GRAPH_TRACK_SEPARATOR_MASK | GRAPH_REDRAW_MASK},
     {TK_OPTION_BOOLEAN, "-trackresize", "trackResize", "TrackResize", "0", -1, offsetof(Graph, trackResize), 0, NULL,

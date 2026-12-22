@@ -1462,7 +1462,7 @@ namespace eval ::rbc::TRACKGRAPH {
         ### Scrolling tracks and their data
         The default `-tracklayout fit` divides the available plot space using `-weight` and `-minheight`, as before.
         With `-tracklayout scroll`, each track retains `max(-height, -minheight)` pixels and adjacent tracks have
-        a 12-pixel gap. Content may extend beyond the visible viewport. Track weights are ignored in this mode.
+        the spacing specified by `-trackgap`. Content may extend beyond the visible viewport. Track weights are ignored in this mode.
         Scrolling moves tracks vertically, or horizontally with `-invertxy yes`; shared X axes remain fixed.
         Tracks do not change their data ranges or rescale when partially visible. Drawing and picking use only
         the visible part. `bbox` returns that visible rectangle; a fully hidden track has zero size along the
@@ -1532,7 +1532,7 @@ namespace eval ::rbc::TRACKGRAPH {
         an error; individual `axis transform` and `axis invtransform` operations remain available.
 
         The layout fits the available height. After minimum heights, spare space is distributed by weight.
-        Tracks have a 12-pixel gap, reduced in very small windows. If minimum heights do not fit, they are scaled
+        Fit mode reduces `-trackgap` in very small windows. If minimum heights do not fit, they are scaled
         proportionally to avoid forcing the window larger. Resizing and export recompute the layout. Elements and
         closest-point searches are restricted to their own track; normal, descending and logarithmic Y scales work
         independently. Horizontal zoom or pan is performed through the shared X axes; vertical navigation uses the
@@ -1628,6 +1628,12 @@ namespace eval ::rbc::TRACKGRAPH {
         on the next motion or release, without restoring obsolete weights. Destroying the widget removes its gesture
         state. These dependency-free bindings are loaded with `package require rbc`.
 
+        `-trackgap` (`trackGap`, `TrackGap`) sets the distance between adjacent track boundaries in either
+        orientation. It accepts a Tk distance from 0 to 1000000 pixels and defaults to 12. Use 2 for a single
+        divider pixel between the endpoints or 0 for a shared boundary without a divider. When resizing is
+        enabled and the requested gap is below 12, `track separator` also accepts points up to five pixels
+        either side of the visible sash position. `track identify` still uses the actual track bounds.
+
         Optional divider lines make separator gaps visible. `-trackseparatorcolor` (database name
         `trackSeparatorColor`, class `TrackSeparatorColor`) defaults to empty, disabling the lines.
         `-trackseparatorwidth` (`trackSeparatorWidth`, `TrackSeparatorWidth`) defaults to `1` and accepts a positive Tk
@@ -1642,7 +1648,7 @@ namespace eval ::rbc::TRACKGRAPH {
         exports when `-decorations yes` is selected.
 
         Applications may call the native order and separator operations regardless of `-trackresize`; the option
-        controls only the supplied mouse bindings. Custom interaction code can leave it disabled and use the same
+        enables the supplied mouse bindings and the wider hit area for narrow gaps. Custom interaction code can leave it disabled and use the same
         commands. Keep the `Trackgraph` class in `bindtags` to use the standard bindings; a widget binding that returns
         `break` before the class binding can intentionally suppress them.
 
@@ -1715,7 +1721,7 @@ namespace eval ::rbc::TRACKGRAPH {
     }
 
     proc separator {x y} {
-        # Returns the track before the separator gap at physical widget coordinates, or an empty string.
+        # Returns the track before the separator hit area at physical widget coordinates, or an empty string.
         # x - X coordinate.
         # y - Y coordinate.
         # Synopsis: x y

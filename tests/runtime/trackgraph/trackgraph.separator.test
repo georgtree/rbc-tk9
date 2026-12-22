@@ -55,6 +55,40 @@ namespace eval trackgraph.separator {
                 [catch {.tg track sashpos voltage bad}]
     } -cleanup {destroy .tg} -result {voltage {} {} {} 1 1}
 
+    test trackgraph.separator.2.2 {gap changes in fit and scroll layouts and both orientations} -setup {
+        Create
+    } -body {
+        set result [list [.tg cget -trackgap]]
+        foreach layout {fit scroll} {
+            foreach inverted {0 1} {
+                .tg configure -tracklayout $layout -invertxy $inverted
+                foreach gap {2 0 12} {
+                    .tg configure -trackgap $gap
+                    update
+                    lassign [.tg track bbox voltage] l t r b
+                    lassign [.tg track bbox current] x y
+                    lappend result [expr {$inverted ? $x-$r : $y-$b}]
+                }
+            }
+        }
+        lappend result [catch {.tg configure -trackgap -1}] [.tg cget -trackgap]
+    } -cleanup {destroy .tg} -result {12 2 0 12 2 0 12 2 0 12 2 0 12 1 12}
+
+    test trackgraph.separator.2.3 {compact resize handles leave track identification intact} -setup {
+        Create
+        .tg configure -trackgap 2
+        update
+    } -body {
+        set y [.tg track sashpos voltage]
+        set result [list [.tg track separator 200 $y] [.tg track separator 200 [expr {$y-3}]]]
+        .tg configure -trackresize yes
+        foreach offset {-3 3 6} {
+            set at [expr {$y+$offset}]
+            lappend result [.tg track separator 200 $at] [.tg track identify $at]
+        }
+        set result
+    } -cleanup {destroy .tg} -result {voltage {} voltage voltage voltage current {} current}
+
     test trackgraph.separator.3.1 {minimum-height compression leaves no space to redistribute} -setup {
         Create
         .tg track configure voltage -minheight 1000
