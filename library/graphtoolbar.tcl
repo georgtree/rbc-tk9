@@ -170,6 +170,10 @@ namespace eval ::rbc::graphtoolbar {
         button always offers all tracks. A single track exposes its axes directly without a heading.
         Y choices come from the track's `-yaxes` and `-y2axes`. X choices are shared across tracks.
         The menu follows the current track order and axis mappings each time it opens.
+        Individual axis choices include the physical side, for example **Left · Voltage**.
+        With `-invertxy`, X and X2 appear on the left and right, and Y and Y2 on the bottom and top.
+        An axis used by an element without a margin shows its name alone. The side prefix applies
+        only to menu choices, including those named by `-axislabelcommand`.
 
         **All axes** autoscales the shared X axes and the chosen track's Y axes together. Outside a track,
         choose the track from the **All axes** submenu. On ordinary graphs this action covers all eligible axes.
@@ -3467,13 +3471,15 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         if {$GraphType ne {trackgraph} || [llength $tracks] == 1} {
             if {$GraphType eq {trackgraph}} {
-                set yAxes [my TrackYAxes [lindex $tracks 0]]
+                set track [lindex $tracks 0]
+                set yAxes [my TrackYAxes $track]
             } else {
+                set track {}
                 set yAxes [my UsedAxes y no]
             }
             if {$GraphType ne {polar}} {
-                my AddAutoscaleAxes $menu {Autoscale X} $xAxes
-                my AddAutoscaleAxes $menu {Autoscale Y} $yAxes
+                my AddAutoscaleAxes $menu {Autoscale X} $xAxes x
+                my AddAutoscaleAxes $menu {Autoscale Y} $yAxes y $track
             }
             my AddAutoscaleCommand $menu {All axes} [concat $xAxes $yAxes]
             return
@@ -3488,16 +3494,18 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         foreach track $tracks {
             set yAxes [my TrackYAxes $track]
-            my AddAutoscaleAxes $trackMenu(x) $track $xAxes
-            my AddAutoscaleAxes $trackMenu(y) $track $yAxes
+            my AddAutoscaleAxes $trackMenu(x) $track $xAxes x
+            my AddAutoscaleAxes $trackMenu(y) $track $yAxes y $track
             my AddAutoscaleCommand $trackMenu(all) $track [concat $xAxes $yAxes]
         }
     }
-    method AddAutoscaleAxes {menu label axes} {
+    method AddAutoscaleAxes {menu label axes dimension {track {}}} {
         # Adds a command for one axis or a submenu for multiple axes.
         #  menu - parent menu pathname.
         #  label - dimension or track label.
         #  axes - ordered axis names for this choice.
+        #  dimension - Logical X or Y dimension.
+        #  track - Owner of local Y axes, empty for graph margins.
         #
         # Returns: Nothing.
         if {[llength $axes] <= 1} {
@@ -3506,8 +3514,28 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         set axisMenu [menu $menu.axes[llength [winfo children $menu]] -tearoff no]
         $menu add cascade -label $label -menu $axisMenu
+        set graph $Subwidgets(graph)
+        if {$track ne {}} {
+            set primary [$graph track cget $track -yaxes]
+            set secondary [$graph track cget $track -y2axes]
+        } else {
+            set primary [$graph ${dimension}axis use]
+            set secondary [$graph ${dimension}2axis use]
+        }
+        set horizontal [expr {[$graph cget -invertxy] ? "y" : "x"}]
+        if {$dimension eq $horizontal} {
+            lassign {Bottom Top} first second
+        } else {
+            lassign {Left Right} first second
+        }
         foreach axis $axes {
-            my AddAutoscaleCommand $axisMenu [my AxisDisplayLabel $axis] [list $axis]
+            set text [my AxisDisplayLabel $axis]
+            if {$axis in $primary} {
+                set text "$first · $text"
+            } elseif {$axis in $secondary} {
+                set text "$second · $text"
+            }
+            my AddAutoscaleCommand $axisMenu $text [list $axis]
         }
     }
     method AxisDisplayLabel {axis} {

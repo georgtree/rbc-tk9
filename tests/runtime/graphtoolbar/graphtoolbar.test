@@ -6474,7 +6474,7 @@ test graphtoolbar.194.1 {refreshing the menu picks up a hidden element axis and 
     list $before $labels $limits [$menu type {Autoscale Y}]
 } -cleanup {
     destroy $widget
-} -result {command {{command y} {command {gain (dB)}}} {{} {} 1 10} command}
+} -result {command {{command {Left · y}} {command {gain (dB)}}} {{} {} 1 10} command}
 
 test graphtoolbar.195.1 {track choices follow order, owned Y axes and shared X axes} -setup {
     lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
@@ -6488,15 +6488,15 @@ test graphtoolbar.195.1 {track choices follow order, owned Y axes and shared X a
     set yMenu [$rows entrycget upper -menu]
     set xRows [$menu entrycget {Autoscale X} -menu]
     set xMenu [$xRows entrycget lower -menu]
-    $yMenu invoke power
-    $xMenu invoke samples
+    $yMenu invoke {Left · power}
+    $xMenu invoke {Top · samples}
     list [MenuDescription $rows] [MenuDescription $yMenu] [MenuDescription $xMenu]\
             [$graph axis cget power -max] [$graph axis cget samples -max] [$graph axis cget x -max]\
             [$graph axis cget volts -max] [$graph axis cget amps -max]
 } -cleanup {
     destroy $widget
-} -result [list {{command lower} {cascade upper}} {{command volts} {command power}}\
-                {{command x} {command samples}} {} {} 10 1 10]
+} -result [list {{command lower} {cascade upper}} {{command {Left · volts}} {command {Left · power}}}\
+                {{command {Bottom · x}} {command {Top · samples}}} {} {} 10 1 10]
 
 test graphtoolbar.195.2 {autoscale offers secondary axes on their owning track} -setup {
     lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
@@ -6507,11 +6507,11 @@ test graphtoolbar.195.2 {autoscale offers secondary axes on their owning track} 
     uplevel #0 [$menu cget -postcommand]
     set rows [$menu entrycget {Autoscale Y} -menu]
     set yMenu [$rows entrycget upper -menu]
-    $yMenu invoke power
+    $yMenu invoke {Right · power}
     list [MenuDescription $yMenu] [$graph axis cget power -max] [$graph axis cget volts -max]
 } -cleanup {
     destroy $widget
-} -result {{{command volts} {command power}} {} 1}
+} -result {{{command {Left · volts}} {command {Right · power}}} {} 1}
 
 test graphtoolbar.195.3 {axis labels refresh on post and leave the target untouched} -setup {
     set prefix [list apply {{key graph axis} {return [$graph axis cget $axis $key]}} -title]
@@ -6531,7 +6531,7 @@ test graphtoolbar.195.3 {axis labels refresh on post and leave the target untouc
     lappend result [MenuDescription [$menu entrycget {Autoscale Y} -menu]]
 } -cleanup {
     destroy $widget
-} -result {{{command y} {command {Output [V]}}} {} 9 {{command y} {command y2}}}
+} -result {{{command {Left · y}} {command {Right · Output [V]}}} {} 9 {{command {Left · y}} {command {Right · y2}}}}
 
 test graphtoolbar.195.4 {duplicate track labels still resolve to distinct axis IDs} -setup {
     lassign [SetupTrackToolbar -controlmode contextmenu] widget graph objectNs
@@ -6546,7 +6546,30 @@ test graphtoolbar.195.4 {duplicate track labels still resolve to distinct axis I
     list [MenuDescription $choices] [$graph axis cget power -max] [$graph axis cget volts -max]
 } -cleanup {
     destroy $widget
-} -result {{{command Signal} {command Signal}} {} 1}
+} -result {{{command {Left · Signal}} {command {Right · Signal}}} {} 1}
+
+test graphtoolbar.195.8 {autoscale follows physical margins after inversion without changing axis targets} -setup {
+    lassign [SetupTrackToolbar -controlmode toolbar] widget graph objectNs
+    set menu [$widget subwidget autoscaleMenu]
+    $graph axis create power -min 1 -max 5
+    $graph track configure upper -y2axes power
+} -body {
+    set result {}
+    foreach inverted {0 1} {
+        $graph configure -invertxy $inverted
+        uplevel #0 [$menu cget -postcommand]
+        foreach dimension {X Y} {
+            set tracks [$menu entrycget "Autoscale $dimension" -menu]
+            set choices [$tracks entrycget upper -menu]
+            lappend result [MenuDescription $choices]
+        }
+    }
+    $choices invoke {Top · power}
+    lappend result [$graph axis cget power -max] [$graph axis cget volts -max]
+} -cleanup {
+    destroy $widget
+} -result [list {{command {Bottom · x}} {command {Top · samples}}} {{command {Left · volts}} {command {Right · power}}}\
+                {{command {Left · x}} {command {Right · samples}}} {{command {Bottom · volts}} {command {Top · power}}} {} 1]
 
 test graphtoolbar.195.5 {current and zoom markers resolve live labels and retain original mappings} \
         -constraints {isInteractive isCrosshairs isZoom} -setup {
@@ -6649,7 +6672,7 @@ test graphtoolbar.196.2 {autoscale follows the sole remaining track and expands 
     uplevel #0 [$menu cget -postcommand]
     set y [$menu entrycget {Autoscale Y} -menu]
     lappend result [$menu type {All axes}] [MenuDescription $y]
-    $y invoke power
+    $y invoke {Right · power}
     lappend result [$g axis cget power -max] [$g axis cget voltage -max]
     $menu invoke {All axes}
     lappend result [$g axis cget voltage -max]
@@ -6658,7 +6681,7 @@ test graphtoolbar.196.2 {autoscale follows the sole remaining track and expands 
     lappend result [$menu type {All axes}]
 } -cleanup {
     destroy $widget
-} -result {cascade command {{command voltage} {command power}} {} 9 {} cascade}
+} -result {cascade command {{command {Left · voltage}} {command {Right · power}}} {} 9 {} cascade}
 
 test graphtoolbar.197.1 {Previous view restores a half-automatic axis and ignores repeated autoscale} -setup {
     set widget [graphtoolbar .gtb -interactive]
@@ -6690,7 +6713,7 @@ test graphtoolbar.198.1 {Reset view restores autoscaled axes from different trac
     $rows invoke upper
     $rows invoke lower
     set tracks [$menu entrycget {Autoscale X} -menu]
-    [$tracks entrycget upper -menu] invoke samples
+    [$tracks entrycget upper -menu] invoke {Top · samples}
     $graph axis configure x -max 23
     update idletasks
     lassign [TrackToolbarPoint $graph lower] x y
@@ -7417,7 +7440,7 @@ test graphtoolbar.234.4 {right-click scopes autoscale to the clicked track and p
     destroy $widget
     unset -nocomplain ::graphtoolbar::posting
 } -result [list {{command lower} {separator {}} {cascade {Autoscale X}} {command {Autoscale Y}} {command {All axes}}}\
-                disabled {{command x} {command samples}} {{command upper} {command lower}} {} {} 1 {}]
+                disabled {{command {Bottom · x}} {command {Top · samples}}} {{command upper} {command lower}} {} {} 1 {}]
 
 test graphtoolbar.234.5 {inverted track, narrow handle, divider and margin use the current posting point} -setup {
     lassign [SetupTrackToolbar -controlmode contextmenu -menupostcommand [list ::graphtoolbar::CapturePopup test]] widget graph ns
@@ -7446,7 +7469,7 @@ test graphtoolbar.234.5 {inverted track, narrow handle, divider and margin use t
 } -cleanup {
     destroy $widget
     unset -nocomplain ::graphtoolbar::posting
-} -result [list upper {{command volts} {command power}} {Autoscale X} {{cascade upper} {command lower}}\
+} -result [list upper {{command {Bottom · volts}} {command {Top · power}}} {Autoscale X} {{cascade upper} {command lower}}\
                 lower {Autoscale X} {{cascade upper} {command lower}}]
 
 test graphtoolbar.234.6 {a single track keeps the compact autoscale menu inside and outside the plot} -setup {

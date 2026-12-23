@@ -968,7 +968,11 @@ Its name appears above the actions. The target is fixed by the original click, e
 moves into the submenu. Right-click a divider or a margin to choose from all tracks. The toolbar
 button always offers all tracks. A single track exposes its axes directly without a heading.
 Y choices come from the track’s <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code> and <code class="docutils literal notranslate"><span class="pre">-y2axes</span></code>. X choices are shared across tracks.
-The menu follows the current track order and axis mappings each time it opens.</p>
+The menu follows the current track order and axis mappings each time it opens.
+Individual axis choices include the physical side, for example <strong>Left · Voltage</strong>.
+With <code class="docutils literal notranslate"><span class="pre">-invertxy</span></code>, X and X2 appear on the left and right, and Y and Y2 on the bottom and top.
+An axis used by an element without a margin shows its name alone. The side prefix applies
+only to menu choices, including those named by <code class="docutils literal notranslate"><span class="pre">-axislabelcommand</span></code>.</p>
 <p><strong>All axes</strong> autoscales the shared X axes and the chosen track’s Y axes together. Outside a track,
 choose the track from the <strong>All axes</strong> submenu. On ordinary graphs this action covers all eligible axes.
 Polar and Smith charts offer only <strong>All axes</strong> so their X and Y limits return to automatic scaling together.</p>

@@ -242,6 +242,10 @@ moves into the submenu\&. Right-click a divider or a margin to choose from all t
 button always offers all tracks\&. A single track exposes its axes directly without a heading\&.
 Y choices come from the track's -yaxes and -y2axes\&. X choices are shared across tracks\&.
 The menu follows the current track order and axis mappings each time it opens\&.
+Individual axis choices include the physical side, for example \fBLeft · Voltage\fP\&.
+With -invertxy, X and X2 appear on the left and right, and Y and Y2 on the bottom and top\&.
+An axis used by an element without a margin shows its name alone\&. The side prefix applies
+only to menu choices, including those named by -axislabelcommand\&.
 .PP
 \fBAll axes\fP autoscales the shared X axes and the chosen track's Y axes together\&. Outside a track,
 choose the track from the \fBAll axes\fP submenu\&. On ordinary graphs this action covers all eligible axes\&.
