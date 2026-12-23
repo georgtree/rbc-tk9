@@ -7393,6 +7393,86 @@ test graphtoolbar.234.3 {late callbacks cannot affect a later posting or a destr
     lappend result [catch {{*}$second $menu destroy}]
 } -cleanup {destroy .gtb} -result {true 0}
 
+test graphtoolbar.234.4 {right-click scopes autoscale to the clicked track and preserves the toolbar} -setup {
+    lassign [SetupTrackToolbar -controlmode both -menupostcommand [list ::graphtoolbar::CapturePopup test]] widget graph ns
+    set toolbar [$widget subwidget autoscaleMenu]
+    set popup [$widget subwidget contextMenu]
+    set menu [$popup entrycget Autoscale -menu]
+    lassign [TrackToolbarPoint $graph lower] x y
+} -body {
+    event generate $graph <ButtonPress-3> -x $x -y $y
+    set close [lindex $::graphtoolbar::posting end]
+    uplevel #0 [$menu cget -postcommand]
+    uplevel #0 [$toolbar cget -postcommand]
+    set result [list [MenuDescription $menu] [$menu entrycget 0 -state] [MenuDescription [$menu entrycget {Autoscale X} -menu]]]
+    lappend result [MenuDescription [$toolbar entrycget {All axes} -menu]]
+    $menu invoke {All axes}
+    {*}$close $popup invoke
+    update idletasks
+    foreach axis {x samples volts amps} {
+        lappend result [$graph axis cget $axis -max]
+    }
+    set result
+} -cleanup {
+    destroy $widget
+    unset -nocomplain ::graphtoolbar::posting
+} -result [list {{command lower} {separator {}} {cascade {Autoscale X}} {command {Autoscale Y}} {command {All axes}}}\
+                disabled {{command x} {command samples}} {{command upper} {command lower}} {} {} 1 {}]
+
+test graphtoolbar.234.5 {inverted track, narrow handle, divider and margin use the current posting point} -setup {
+    lassign [SetupTrackToolbar -controlmode contextmenu -menupostcommand [list ::graphtoolbar::CapturePopup test]] widget graph ns
+    set popup [$widget subwidget contextMenu]
+    set menu [$popup entrycget Autoscale -menu]
+    $graph configure -invertxy yes -trackgap 2
+    $graph axis create power
+    $graph track configure upper -y2axes power
+    update
+    set sash [$graph track sashpos upper]
+    lassign [TrackToolbarPoint $graph upper] x y
+} -body {
+    set result {}
+    foreach click [list [expr {$sash-3}] $sash [expr {$sash+3}] 0] {
+        event generate $graph <ButtonPress-3> -x $click -y $y
+        set close [lindex $::graphtoolbar::posting end]
+        uplevel #0 [$menu cget -postcommand]
+        lappend result [$menu entrycget 0 -label]
+        if {[$menu type {Autoscale Y}] eq {cascade}} {
+            lappend result [MenuDescription [$menu entrycget {Autoscale Y} -menu]]
+        }
+        {*}$close $popup cancel
+        update idletasks
+    }
+    set result
+} -cleanup {
+    destroy $widget
+    unset -nocomplain ::graphtoolbar::posting
+} -result [list upper {{command volts} {command power}} {Autoscale X} {{cascade upper} {command lower}}\
+                lower {Autoscale X} {{cascade upper} {command lower}}]
+
+test graphtoolbar.234.6 {a single track keeps the compact autoscale menu inside and outside the plot} -setup {
+    lassign [SetupTrackToolbar -controlmode contextmenu -menupostcommand [list ::graphtoolbar::CapturePopup test]] widget graph ns
+    set popup [$widget subwidget contextMenu]
+    set menu [$popup entrycget Autoscale -menu]
+    $graph element delete voltage
+    $graph track delete upper
+    update
+} -body {
+    set result {}
+    foreach point [list [TrackToolbarPoint $graph lower] {0 0}] {
+        lassign $point x y
+        event generate $graph <ButtonPress-3> -x $x -y $y
+        set close [lindex $::graphtoolbar::posting end]
+        uplevel #0 [$menu cget -postcommand]
+        lappend result [MenuDescription $menu]
+        {*}$close $popup cancel
+        update idletasks
+    }
+    set result
+} -cleanup {
+    destroy $widget
+    unset -nocomplain ::graphtoolbar::posting
+} -result [lrepeat 2 {{cascade {Autoscale X}} {command {Autoscale Y}} {command {All axes}}}]
+
 test graphtoolbar.235.1 {runtime search changes rebuild the active motion bindings immediately} -setup {
     set widget [graphtoolbar .gtb -interactive -crosshairsclosestopts {-halo 1 -interpolate no}]
     set graph [$widget subwidget graph]

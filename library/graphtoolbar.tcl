@@ -164,12 +164,15 @@ namespace eval ::rbc::graphtoolbar {
         Enable `-autoscale` to add an **Autoscale** menu button. Use **Autoscale X** or **Autoscale Y** to select one
         axis.  A single eligible axis is rescaled immediately. With multiple axes, select the axis by name.
         Choices include visible margin axes and axes mapped by elements or the Polar/Smith grid.
-        With multiple tracks, choose the track first. A single track exposes its axes directly.
+        On a multi-track graph, right-click inside a track to open **Autoscale** for that track.
+        Its name appears above the actions. The target is fixed by the original click, even when the pointer
+        moves into the submenu. Right-click a divider or a margin to choose from all tracks. The toolbar
+        button always offers all tracks. A single track exposes its axes directly without a heading.
         Y choices come from the track's `-yaxes` and `-y2axes`. X choices are shared across tracks.
         The menu follows the current track order and axis mappings each time it opens.
 
-        **All axes** autoscales every eligible X and Y axis together. With multiple tracks, choose **All axes**
-        and then the track name to autoscale the shared X axes and all Y axes owned by that track.
+        **All axes** autoscales the shared X axes and the chosen track's Y axes together. Outside a track,
+        choose the track from the **All axes** submenu. On ordinary graphs this action covers all eligible axes.
         Polar and Smith charts offer only **All axes** so their X and Y limits return to automatic scaling together.
 
         Autoscaling clears `-min` and `-max` on each selected axis so its limits follow the data again.  Each autoscale
@@ -1998,7 +2001,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             ActiveLegendMode ExportFormat ExportData CrosshairsSelector crosshairsmarkopts crosshairsmarkboxopts\
             crosshairsclosestopts crosshairsopts crosshairsbarlineopts CursorOverride CrosshairsMarkerInfo pointeropts closestcommand\
             CrosshairsSelector ClosestCoordSelector CrosshairsRefreshAfter CrosshairsRefreshTag CrosshairsRefreshTop\
-            CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted\
+            CrosshairsCleanupAfter AxisScaleInfo SavedToolbarStates CustomControlSerial ContextMenuPosted ContextMenuTrack\
             axislabelcommand menupostcommand ContextMenuSerial ContextMenuIdle NativeMenuSerial\
             InteractionOptions RuntimeReady ContextControls HistoryTransaction
 
@@ -3453,6 +3456,14 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         set xAxes [my UsedAxes x no]
         if {$GraphType eq {trackgraph}} {
             set tracks [$graph track order]
+            # Only the popup has an originating track. Recheck ownership when the cascade opens.
+            if {[llength $tracks] > 1 && [info exists ContextMenuPosted] && $ContextMenuPosted &&\
+                    [winfo parent $menu] eq $Subwidgets(contextMenu) && $ContextMenuTrack ne {} &&\
+                    $ContextMenuTrack in $tracks} {
+                $menu add command -label $ContextMenuTrack -state disabled
+                $menu add separator
+                set tracks [list $ContextMenuTrack]
+            }
         }
         if {$GraphType ne {trackgraph} || [llength $tracks] == 1} {
             if {$GraphType eq {trackgraph}} {
@@ -3889,8 +3900,11 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     -state disabled {*}$boxOptions
         }
     }
-    method TrackAt {x y} {
-        # Returns the row under a plot point; gaps and margins have no owner.
+    method TrackAt {x y {excludeHandle true}} {
+        # Returns the track under a plot point. Gaps and margins have no owner.
+        #  x - Graph-local X coordinate.
+        #  y - Graph-local Y coordinate.
+        #  excludeHandle - Reserve the extended resize handle for left-button drags.
         if {($GraphType ne {trackgraph}) || ($x eq {}) || ($y eq {})} {
             return
         }
@@ -3899,7 +3913,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             return
         }
         # The resize handle can extend into a track when the divider is narrow.
-        if {[$graph cget -trackresize] && ([$graph track separator [expr {round($x)}] [expr {round($y)}]] ne {})} {
+        if {$excludeHandle && [$graph cget -trackresize] &&\
+                ([$graph track separator [expr {round($x)}] [expr {round($y)}]] ne {})} {
             return
         }
         return [$graph track identify [expr {round([$graph cget -invertxy] ? $x : $y)}]]
@@ -4576,6 +4591,8 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
             my RemoveBindTag $graph [my BindTagName crosshairs]
         }
         try {
+            # A right-click can target data next to a narrow resize handle.
+            set ContextMenuTrack [my TrackAt $x $y false]
             my UpdateContextMenu
             if {[llength $menupostcommand]} {
                 # A presenter can outlive the graph. Never dispatch to a replacement at the same pathname.
