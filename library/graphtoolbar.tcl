@@ -118,6 +118,9 @@ namespace eval ::rbc::graphtoolbar {
          for `x` and `y`; call `setAxisActiveScale all` after creating custom axes, or pass an explicit list of
          names. Newly created axes are not automatically added to that list.
 
+        The resize handle can extend past a narrow divider. Only pan and rectangle zoom starts
+        reserve that extra space. Cursor queries, crosshairs, wheel zoom and context menus
+        use the actual track boundaries in either orientation.
         Separator gaps do not start toolbar navigation. Native separator dragging remains available when `-trackresize
         yes` is configured. Changing track order, ownership, weights, minimum heights, orientation, or widget size
         during a box selection or pan cancels the gesture on its next motion or release. A cancelled pan restores its
@@ -251,6 +254,10 @@ namespace eval ::rbc::graphtoolbar {
         This option affects graph right-click menus in `contextmenu` and `both` modes. Toolbar menubuttons
         are unchanged. Crosshairs remain suspended until dismissal and resume at idle after the selected
         command has run. A posting error also schedules recovery and propagates to the caller.
+
+        Use `$toolbar postcontext $x $y` with a pixel inside the mapped graph widget to post the
+        same menu from a script. It uses the installed presenter, including its dismissal and waiting
+        behaviour. A margin or separator click offers every track. The pointer need not move.
 
         The `exportMenu` subwidget is available in all control modes. Toolbar and both modes also expose
         `exportButton`. In both mode, `exportMenu` belongs to the toolbar and `contextExportMenu` belongs to
@@ -2278,6 +2285,21 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         $parent add cascade -label $label -menu $menu
         return $menu
     }
+    method postcontext {x y} {
+        # Post the graph context menu using the same presenter and target as a right-click.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        # Synopsis: x y
+        if {$ControlMode eq {toolbar}} {
+            error {postcontext requires a context menu}
+        }
+        set graph $Subwidgets(graph)
+        if {![winfo ismapped $graph] || ![string is integer -strict $x] || ![string is integer -strict $y] ||
+                $x < 0 || $y < 0 || $x >= [winfo width $graph] || $y >= [winfo height $graph]} {
+            error {Expected a pixel inside the mapped graph widget}
+        }
+        my PostContextMenu $x $y [expr {[winfo rootx $graph]+$x}] [expr {[winfo rooty $graph]+$y}]
+    }
     method cursor {operation args} {
         # Inspect graph-local pixels or display the current crosshair tool without moving the pointer.
         #  operation - coordinates, closest, set, info or clear.
@@ -3928,7 +3950,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
                     -state disabled {*}$boxOptions
         }
     }
-    method TrackAt {x y {excludeHandle true}} {
+    method TrackAt {x y {excludeHandle false}} {
         # Returns the track under a plot point. Gaps and margins have no owner.
         #  x - Graph-local X coordinate.
         #  y - Graph-local Y coordinate.
@@ -4620,7 +4642,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         }
         try {
             # A right-click can target data next to a narrow resize handle.
-            set ContextMenuTrack [my TrackAt $x $y false]
+            set ContextMenuTrack [my TrackAt $x $y]
             my UpdateContextMenu
             if {[llength $menupostcommand]} {
                 # A presenter can outlive the graph. Never dispatch to a replacement at the same pathname.
@@ -6962,7 +6984,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {[my ZoomPointInLegend $x $y]} {
             return
         }
-        set ZoomInfo(track) [my TrackAt $x $y]
+        set ZoomInfo(track) [my TrackAt $x $y true]
         if {($GraphType eq {trackgraph}) && (($ZoomInfo(track) eq {}) || [my TrackDragging] ||\
                                                      ![llength [my NavigationAxes y $ZoomInfo(track)]] ||\
                                                      ![llength [my UsedAxes x]])} {
@@ -7139,7 +7161,7 @@ oo::configurable create ::rbc::graphtoolbar::graphtoolbar {
         if {[my ZoomPointInLegend $x $y]} {
             return false
         }
-        set track [my TrackAt $x $y]
+        set track [my TrackAt $x $y true]
         if {($GraphType eq {trackgraph}) && (($track eq {}) || [my TrackDragging])} {
             return false
         }

@@ -7453,9 +7453,9 @@ test graphtoolbar.234.5 {inverted track, narrow handle, divider and margin use t
     set sash [$graph track sashpos upper]
     lassign [TrackToolbarPoint $graph upper] x y
 } -body {
-    set result {}
+    set result [list [catch {$widget postcontext -1 0}]]
     foreach click [list [expr {$sash-3}] $sash [expr {$sash+3}] 0] {
-        event generate $graph <ButtonPress-3> -x $click -y $y
+        $widget postcontext $click $y
         set close [lindex $::graphtoolbar::posting end]
         uplevel #0 [$menu cget -postcommand]
         lappend result [$menu entrycget 0 -label]
@@ -7469,7 +7469,7 @@ test graphtoolbar.234.5 {inverted track, narrow handle, divider and margin use t
 } -cleanup {
     destroy $widget
     unset -nocomplain ::graphtoolbar::posting
-} -result [list upper {{command {Bottom · volts}} {command {Top · power}}} {Autoscale X} {{cascade upper} {command lower}}\
+} -result [list 1 upper {{command {Bottom · volts}} {command {Top · power}}} {Autoscale X} {{cascade upper} {command lower}}\
                 lower {Autoscale X} {{cascade upper} {command lower}}]
 
 test graphtoolbar.234.6 {a single track keeps the compact autoscale menu inside and outside the plot} -setup {
@@ -7495,6 +7495,34 @@ test graphtoolbar.234.6 {a single track keeps the compact autoscale menu inside 
     destroy $widget
     unset -nocomplain ::graphtoolbar::posting
 } -result [lrepeat 2 {{cascade {Autoscale X}} {command {Autoscale Y}} {command {All axes}}}]
+
+test graphtoolbar.234.7 {cursor queries see the data inside a narrow resize handle} -setup {
+    lassign [SetupTrackToolbar] widget graph ns
+    $graph configure -trackgap 6
+    $graph line create edge -track upper -mapy volts -data {0 -1 10 -1} -symbol none
+} -body {
+    set result {}
+    foreach inverted {0 1} {
+        $graph configure -invertxy $inverted
+        update
+        set sash [$graph track sashpos upper]
+        lassign [TrackToolbarPoint $graph upper] x y
+        set coordinate [expr {$inverted ? "x" : "y"}]
+        set $coordinate [expr {$sash-4}]
+        lappend result [$graph track separator $x $y] [dict get [$widget cursor coordinates $x $y] track]
+        lappend result [dict get [$widget cursor set $x $y] track]
+        $widget cursor clear
+        lappend result [namespace eval $ns [list my TrackAt $x $y true]]
+        if {!$inverted} {
+            lappend result [dict get [$widget cursor closest $x $y -halo 10 -interpolate true] name]
+        }
+        set $coordinate $sash
+        lappend result [$widget cursor coordinates $x $y]
+    }
+    set result
+} -cleanup {
+    destroy $widget
+} -result {upper upper upper {} edge {} upper upper upper {} {}}
 
 test graphtoolbar.235.1 {runtime search changes rebuild the active motion bindings immediately} -setup {
     set widget [graphtoolbar .gtb -interactive -crosshairsclosestopts {-halo 1 -interpolate no}]

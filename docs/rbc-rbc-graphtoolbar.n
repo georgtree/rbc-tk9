@@ -47,6 +47,8 @@ rbc::graphtoolbar - Commands in namespace rbc::graphtoolbar
 .br
 \fBGRAPHTOOLBAROBJ names\fP
 .br
+\fBGRAPHTOOLBAROBJ postcontext\fP \fIx y\fP
+.br
 \fBGRAPHTOOLBAROBJ setAxisActiveScale\fP \fIaxes ?-disabled? ?-event event? ?-background color?\fP
 .br
 \fBGRAPHTOOLBAROBJ subwidget\fP \fIname\fP
@@ -187,6 +189,9 @@ pack \&.gtb -fill both -expand yes
 \(bu
 \fBScale toggling\fP operates on each enabled axis separately\&. -interactive initially enables scale toggling for x and y; call setAxisActiveScale all after creating custom axes, or pass an explicit list of names\&. Newly created axes are not automatically added to that list\&.
 .PP
+The resize handle can extend past a narrow divider\&. Only pan and rectangle zoom starts
+reserve that extra space\&. Cursor queries, crosshairs, wheel zoom and context menus
+use the actual track boundaries in either orientation\&.
 Separator gaps do not start toolbar navigation\&. Native separator dragging remains available when -trackresize
 yes is configured\&. Changing track order, ownership, weights, minimum heights, orientation, or widget size
 during a box selection or pan cancels the gesture on its next motion or release\&. A cancelled pan restores its
@@ -343,6 +348,10 @@ package require ttkmenu 0\&.2
 This option affects graph right-click menus in contextmenu and both modes\&. Toolbar menubuttons
 are unchanged\&. Crosshairs remain suspended until dismissal and resume at idle after the selected
 command has run\&. A posting error also schedules recovery and propagates to the caller\&.
+.PP
+Use $toolbar postcontext $x $y with a pixel inside the mapped graph widget to post the
+same menu from a script\&. It uses the installed presenter, including its dismissal and waiting
+behaviour\&. A margin or separator click offers every track\&. The pointer need not move\&.
 .PP
 The exportMenu subwidget is available in all control modes\&. Toolbar and both modes also expose
 exportButton\&. In both mode, exportMenu belongs to the toolbar and contextExportMenu belongs to
@@ -1275,6 +1284,9 @@ Queries or changes an element's coordinated legend and plot state\&.
 names
 Returns the names of all subwidgets created for this instance\&. List of subwidget names\&.
 .TP
+postcontext
+Post the graph context menu using the same presenter and target as a right-click\&.
+.TP
 setAxisActiveScale
 Configures interactive linear/logarithmic scale toggling for axes\&.
 .TP
@@ -1869,6 +1881,26 @@ and toolbarFrame always # exist\&.
 .PP
 Returns the names of all subwidgets created for this instance\&.
 List of subwidget names\&.
+.PP
+.RS -4n
+\fBpostcontext\fR (::rbc::graphtoolbar::graphtoolbar)
+.RE
+.PP
+Post the graph context menu using the same presenter and target as a right-click\&.
+.RS 4n
+\fBGRAPHTOOLBAROBJ postcontext\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.RE
 .PP
 .RS -4n
 \fBsetAxisActiveScale\fR (::rbc::graphtoolbar::graphtoolbar)

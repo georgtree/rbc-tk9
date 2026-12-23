@@ -404,6 +404,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#history"><code class="docutils literal notranslate"><span class="pre">history</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#legend"><code class="docutils literal notranslate"><span class="pre">legend</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#names"><code class="docutils literal notranslate"><span class="pre">names</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#postcontext"><code class="docutils literal notranslate"><span class="pre">postcontext</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#setaxisactivescale"><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#subwidget"><code class="docutils literal notranslate"><span class="pre">subwidget</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#view"><code class="docutils literal notranslate"><span class="pre">view</span></code></a></li>
@@ -923,7 +924,10 @@ axis names:</p>
 <li><p><strong>Active legend</strong> operates on the global legend and any visible track-local legends.</p></li>
 <li><p><strong>Scale toggling</strong> operates on each enabled axis separately. <code class="docutils literal notranslate"><span class="pre">-interactive</span></code> initially enables scale toggling for <code class="docutils literal notranslate"><span class="pre">x</span></code> and <code class="docutils literal notranslate"><span class="pre">y</span></code>; call <code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span> <span class="pre">all</span></code> after creating custom axes, or pass an explicit list of names. Newly created axes are not automatically added to that list.</p></li>
 </ul>
-<p>Separator gaps do not start toolbar navigation. Native separator dragging remains available when <code class="docutils literal notranslate"><span class="pre">-trackresize</span>
+<p>The resize handle can extend past a narrow divider. Only pan and rectangle zoom starts
+reserve that extra space. Cursor queries, crosshairs, wheel zoom and context menus
+use the actual track boundaries in either orientation.
+Separator gaps do not start toolbar navigation. Native separator dragging remains available when <code class="docutils literal notranslate"><span class="pre">-trackresize</span>
 <span class="pre">yes</span></code> is configured. Changing track order, ownership, weights, minimum heights, orientation, or widget size
 during a box selection or pan cancels the gesture on its next motion or release. A cancelled pan restores its
 saved limits. Toolbar and context-menu modes share these behaviors, including <code class="docutils literal notranslate"><span class="pre">-controlmode</span> <span class="pre">both</span></code>.</p>
@@ -1038,6 +1042,9 @@ cancellation. The reason is informational. The widget owns the menu and its entr
 <p>This option affects graph right-click menus in <code class="docutils literal notranslate"><span class="pre">contextmenu</span></code> and <code class="docutils literal notranslate"><span class="pre">both</span></code> modes. Toolbar menubuttons
 are unchanged. Crosshairs remain suspended until dismissal and resume at idle after the selected
 command has run. A posting error also schedules recovery and propagates to the caller.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">$toolbar</span> <span class="pre">postcontext</span> <span class="pre">$x</span> <span class="pre">$y</span></code> with a pixel inside the mapped graph widget to post the
+same menu from a script. It uses the installed presenter, including its dismissal and waiting
+behaviour. A margin or separator click offers every track. The pointer need not move.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">exportMenu</span></code> subwidget is available in all control modes. Toolbar and both modes also expose
 <code class="docutils literal notranslate"><span class="pre">exportButton</span></code>. In both mode, <code class="docutils literal notranslate"><span class="pre">exportMenu</span></code> belongs to the toolbar and <code class="docutils literal notranslate"><span class="pre">contextExportMenu</span></code> belongs to
 the context menu.</p>
@@ -2028,6 +2035,8 @@ the embedded graph.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3anames"><span class="std std-ref">names</span></a></dt><dd><p>Returns the names of all subwidgets created for this instance. List of subwidget names.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3apostcontext"><span class="std std-ref">postcontext</span></a></dt><dd><p>Post the graph context menu using the same presenter and target as a right-click.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"><span class="std std-ref">setAxisActiveScale</span></a></dt><dd><p>Configures interactive linear/logarithmic scale toggling for axes.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"><span class="std std-ref">subwidget</span></a></dt><dd><p>Returns the Tk pathname of a named subwidget. Tk pathname of the requested subwidget.</p>
@@ -2500,8 +2509,22 @@ and <code class="docutils literal notranslate"><span class="pre">toolbarFrame</s
 <p>Returns the names of all subwidgets created for this instance.
 List of subwidget names.</p>
 </section>
+<section id="postcontext">
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3apostcontext"></span><span id="index-23"></span><span id="index-22"></span><h4><code class="docutils literal notranslate"><span class="pre">postcontext</span></code><a class="headerlink" href="#postcontext" title="Link to this heading"></a></h4>
+<p>Post the graph context menu using the same presenter and target as a right-click.</p>
+<pre class="literal-block"><strong>GRAPHTOOLBAROBJ postcontext</strong> <em>x y</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="field-list simple">
+<dt class="field-odd"><code class="docutils literal notranslate"><span class="pre">x</span></code><span class="colon">:</span></dt>
+<dd class="field-odd"><p>Graph-local horizontal pixel.</p>
+</dd>
+<dt class="field-even"><code class="docutils literal notranslate"><span class="pre">y</span></code><span class="colon">:</span></dt>
+<dd class="field-even"><p>Graph-local vertical pixel.</p>
+</dd>
+</dl>
+</section>
 <section id="setaxisactivescale">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-23"></span><span id="index-22"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asetaxisactivescale"></span><span id="index-25"></span><span id="index-24"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisActiveScale</span></code><a class="headerlink" href="#setaxisactivescale" title="Link to this heading"></a></h4>
 <p>Configures interactive linear/logarithmic scale toggling for axes.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ setAxisActiveScale</strong> <em>axes ?-disabled? ?-event event? ?-background color?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2530,7 +2553,7 @@ finishes.</p>
 <p>Nothing.</p>
 </section>
 <section id="subwidget">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-25"></span><span id="index-24"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3asubwidget"></span><span id="index-27"></span><span id="index-26"></span><h4><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h4>
 <p>Returns the Tk pathname of a named subwidget.
 Tk pathname of the requested subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ subwidget</strong> <em>name</em></pre>
@@ -2549,7 +2572,7 @@ In both mode, contextExportMenu identifies the separate context-menu export subm
 Tk pathname of the requested subwidget.</p>
 </section>
 <section id="view">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aview"></span><span id="index-26"></span><h4><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3aview"></span><span id="index-28"></span><h4><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h4>
 <p>Queries or changes the displayed axis ranges through the shared navigation history.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ view</strong> <em>operation ?arg ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2568,7 +2591,7 @@ Each successful mutation records one undo step unless an external history transa
 <p>A state dictionary for get; otherwise the resulting state or the operation result.</p>
 </section>
 <section id="widgetcommand">
-<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-28"></span><span id="index-27"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3arbc3a3agraphtoolbar3a3agraphtoolbar3a3awidgetcommand"></span><span id="index-30"></span><span id="index-29"></span><h4><code class="docutils literal notranslate"><span class="pre">widgetcommand</span></code><a class="headerlink" href="#widgetcommand" title="Link to this heading"></a></h4>
 <p>Invokes a command on a named graphtoolbar subwidget.</p>
 <pre class="literal-block"><strong>GRAPHTOOLBAROBJ widgetcommand</strong> <em>subwidgetName ?command ...?</em></pre>
 <p class="rubric">Parameters</p>
